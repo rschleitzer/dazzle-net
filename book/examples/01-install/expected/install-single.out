@@ -1,8 +1,8 @@
-== install-program.cs, PublishSingleFile
-install-program.pdf: False
-== install-program.cs, PublishAot
-install-program.pdf: False
-== install-catalog.cs, PublishSingleFile
-install-catalog.pdf: True
-== install-catalog.cs, PublishAot
-install-catalog.pdf: True
+== PublishSingleFile
+install-program.pdf: True
+sgml
+single
+== PublishAot
+install-program.pdf: True
+sgml
+single

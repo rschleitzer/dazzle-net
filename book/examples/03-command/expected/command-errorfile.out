@@ -1,2 +1,3 @@
 [exit 1]
-0
+dazzle:command-wrong.sgml:7:19:E: element 'B' undefined
+dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined

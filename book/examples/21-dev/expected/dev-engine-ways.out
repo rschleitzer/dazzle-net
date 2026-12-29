@@ -1,2 +1,3 @@
-dev-engine-tool: [exit 0]
+dazzle:E: span 2 in a column-set-sequence: an area spans one column only
+dev-engine-tool: [exit 1]
 dev-engine-map: [exit 0]

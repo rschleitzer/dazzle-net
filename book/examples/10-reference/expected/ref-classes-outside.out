@@ -1,7 +1,7 @@
 table-part: status 0
-table-row: status 0
+table-row: status 1
 dazzle:E: tableRowOutsideTable
-table-cell: status 134
-Unhandled exception. System.ArgumentOutOfRangeException
-table-column: status 134
-Unhandled exception. System.ArgumentOutOfRangeException
+table-cell: status 1
+dazzle:E: the engine stopped at something it does not take: ArgumentOutOfRangeException
+table-column: status 1
+dazzle:E: the engine stopped at something it does not take: ArgumentOutOfRangeException

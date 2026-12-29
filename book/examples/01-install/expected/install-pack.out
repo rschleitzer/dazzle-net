@@ -1,10 +1,11 @@
-Dazzle.Cli.0.2.1-local.nupkg
+Dazzle.Cli.0.15.1-local.nupkg
 Skipping NuGet package signature verification.
 You can invoke the tool using the following command: dazzle
-Tool 'dazzle.cli' (version '0.2.1-local') was successfully installed.
-Package Id      Version          Commands
------------------------------------------
-dazzle.cli      0.2.1-local      dazzle
-tools/.store/dazzle.cli/0.2.1-local/dazzle.cli/0.2.1-local/tools/net10.0/any/sgml/xml.dcl
+Tool 'dazzle.cli' (version '0.15.1-local') was successfully installed.
+Package Id      Version           Commands
+------------------------------------------
+dazzle.cli      0.15.1-local      dazzle
+tools/.store/dazzle.cli/0.15.1-local/dazzle.cli/0.15.1-local/tools/net10.0/any/sgml/xml.dcl
 [exit 0]
-Tool 'dazzle.cli' (version '0.2.1-local') was successfully uninstalled.
+asks for the runtime 10.0.0
+Tool 'dazzle.cli' (version '0.15.1-local') was successfully uninstalled.

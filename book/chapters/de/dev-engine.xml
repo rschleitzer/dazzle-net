@@ -498,12 +498,16 @@ endNode</screen>
 
   <section xml:id="dev-engine-ways">
     <title>Zwei Wege in die Engine</title>
-    <para><indexterm><primary><classname>DazzleApp</classname></primary></indexterm><indexterm><primary><classname>DssslProcessor</classname></primary></indexterm>Das Werkzeug ist von einer Anwendung abgeleitet, die die Engine
+    <para><indexterm><primary><classname>DazzleApp</classname></primary></indexterm><indexterm><primary><classname>DssslProcessor</classname></primary></indexterm><indexterm><primary><classname>StylesheetRun</classname></primary></indexterm>Das Werkzeug ist von einer Anwendung abgeleitet, die die Engine
       mitbringt: <classname>DazzleApp</classname> ist eine
-      <code>DssslApp</code>. Die API erzeugt deren Teile einzeln, in
-      <methodname>DssslProcessor.Generate</methodname>. Dasselbe Dokument
-      und dasselbe Stylesheet können dabei verschiedene Ergebnisse
-      liefern:</para>
+      <code>DssslApp</code> und übernimmt von ihr die Optionen, den Parser
+      für das Dokument und die Ausgabe der Meldungen. Die API erzeugt diese
+      Teile einzeln, in <methodname>DssslProcessor.Generate</methodname>.
+      Das Stylesheet lesen beide mit derselben Klasse,
+      <classname>StylesheetRun</classname>, und führen es mit ihr aus
+      (<xref linkend="dev-engine-builtins"/>); es bedeutet darum für beide
+      dasselbe. Verschieden ist, was hineingeht und wie ein Fehler
+      herauskommt:</para>
     <informaltable>
       <tgroup cols="3">
         <thead>
@@ -552,9 +556,15 @@ endNode</screen>
           <row>
             <entry><literal>builtins.dsl</literal>,
               <literal>read-entity</literal></entry>
-            <entry>wird gelesen</entry>
-            <entry>nicht vorhanden
-              (<xref linkend="dev-engine-builtins"/>)</entry>
+            <entry>aus den mitgelieferten Dateien, sonst unter dem
+              angegebenen Namen</entry>
+            <entry>aus dem Verzeichnis des angegebenen Katalogs, sonst wie
+              beim Werkzeug</entry>
+          </row>
+          <row>
+            <entry>Definitionen von außen</entry>
+            <entry><option>-V</option></entry>
+            <entry>keine</entry>
           </row>
           <row>
             <entry>Fehler im Dokument</entry>
@@ -565,40 +575,45 @@ endNode</screen>
           <row>
             <entry>Fehler im Stylesheet, die die Engine
               meldet</entry>
-            <entry>werden ausgegeben; Status 0</entry>
+            <entry>werden ausgegeben; das PDF wird trotzdem geschrieben;
+              Status 1</entry>
             <entry>Ausnahme</entry>
           </row>
           <row>
             <entry>was das Backend nicht setzen kann,
               <property>Errors</property></entry>
-            <entry>wird nicht beachtet; Status 0</entry>
+            <entry>wird am Ende ausgegeben, bevor das PDF geschrieben wird;
+              Status 1</entry>
             <entry>Ausnahme</entry>
           </row>
           <row>
-            <entry>eine Ausnahme aus dem Umbruch</entry>
-            <entry>niemand fängt sie ab: Das Programm bricht mit einer
-              Aufrufliste ab</entry>
-            <entry>erreicht den Aufrufer</entry>
+            <entry>eine Ausnahme aus der Engine oder dem Umbruch</entry>
+            <entry>eine Zeile, <literal>dazzle:E:</literal>, Status 1, kein
+              PDF</entry>
+            <entry>erreicht den Aufrufer unverändert</entry>
           </row>
           <row>
-            <entry>keine Seitenfolge</entry>
-            <entry>keine Datei, Status 0</entry>
-            <entry>in den Stream wird nichts geschrieben, keine
-              Ausnahme</entry>
+            <entry>keine Seite</entry>
+            <entry>ebenso: eine Zeile, Status 1, kein PDF</entry>
+            <entry><classname>DssslProcessingException</classname></entry>
           </row>
         </tbody>
       </tgroup>
     </informaltable>
-    <para><indexterm><primary><option>-V</option></primary></indexterm>Die Anwendung der Engine nimmt die Option <option>-V</option>
-      zwar an, aber die Option bleibt ohne Wirkung: Die Engine sammelt die
-      Definitionen, wertet sie aber nicht aus. Die API hat nichts
-      dergleichen.</para>
+    <para><indexterm><primary><option>-V</option></primary></indexterm>Die Anwendung der Engine nimmt <option>-V</option> an, sammelt die
+      Definitionen und wertet sie nie aus. Darum liest
+      <classname>DazzleApp</classname> die Option selbst und gibt jede
+      Definition an <methodname>StylesheetRun.Define</methodname> weiter;
+      <methodname>Parse</methodname> liest sie nach dem Stylesheet, und so
+      gehen die Definitionen der Kommandozeile denen des Stylesheets
+      vor.</para>
     <para>Eine eigene Option des Werkzeugs wird im Konstruktor von
       <classname>DazzleApp</classname> angemeldet, mit einem Wort für ihr
       Argument, wenn sie eines hat, und in
       <methodname>processOption</methodname> gelesen. Die Liste der
       Optionen in <methodname>printUsage</methodname>, in derselben Datei,
-      ruft niemand auf.</para>
+      gibt <option>-h</option> aus; sie ist von Hand geschrieben, eine neue
+      Option wird also auch dort eingetragen.</para>
     <para>Zwei Stylesheets zeigen den Unterschied. Das erste verlangt
       einen Absatz über zwei Spalten, den das Backend nicht setzen kann;
       das zweite verwendet <literal>map</literal>, das in
@@ -609,7 +624,8 @@ for sheet in dev-engine-tool dev-engine-map; do
   dazzle -t pdf -o $sheet-cli.pdf -d $sheet.dsl "$DAZZLE_SGML/xml.dcl" dev-engine.xml
   echo "$sheet: [exit $?]"
 done</programlisting>
-    <screen>dev-engine-tool: [exit 0]
+    <screen>dazzle:E: span 2 in a column-set-sequence: an area spans one column only
+dev-engine-tool: [exit 1]
 dev-engine-map: [exit 0]</screen>
     <programlisting language="csharp">using Dazzle.Pdf;
 
@@ -617,8 +633,8 @@ foreach (var sheet in new[] { "dev-engine-tool", "dev-engine-map" })
 {
     try
     {
-        var pdf = DssslProcessor.GeneratePdfBytes("dev-engine.xml", sheet + ".dsl");
-        Console.WriteLine($"{sheet}: {pdf.Length} bytes");
+        DssslProcessor.GeneratePdf("dev-engine.xml", sheet + ".dsl", sheet + "-api.pdf");
+        Console.WriteLine($"{sheet}: {sheet}-api.pdf");
     }
     catch (DssslProcessingException e)
     {
@@ -627,19 +643,23 @@ foreach (var sheet in new[] { "dev-engine-tool", "dev-engine-map" })
 }</programlisting>
     <screen>dev-engine-tool: DSSSL processing failed:
 span 2 in a column-set-sequence: an area spans one column only
-dev-engine-map: 0 bytes</screen>
+dev-engine-map: dev-engine-map-api.pdf</screen>
     <para>Das Werkzeug hat zwei PDF-Dateien geschrieben. In der ersten
-      steht der Absatz in einer einzigen Spalte, und niemand hat davon
-      erfahren.</para>
+      steht der Absatz in einer einzigen Spalte, und die Meldung und der
+      Status sagen, dass etwas anderes verlangt war. Die API hat eines
+      geschrieben: Löst sie eine Ausnahme aus, gibt es kein PDF.</para>
     <para><indexterm><primary>Grove</primary></indexterm><indexterm><primary><classname>SimpleGroveManager</classname></primary></indexterm>Damit die Engine an andere Dokumente und Dateien gelangt, bekommt
       sie einen <classname>SimpleGroveManager</classname>; diese Klasse
-      steht am Ende von <filename>src/pdf/DssslProcessor.cs</filename>.
-      Von ihren drei Methoden ruft die Engine zwei auf:
-      <methodname>readEntity</methodname>, das antwortet, es sei nichts
-      da, und <methodname>mapSysid</methodname>, das nichts ändert.
-      <methodname>load</methodname> würde ein weiteres Dokument in einen
-      eigenen Grove parsen; die Engine hat aber keine Prozedur, die danach
-      verlangt, und ruft die Methode daher nie auf.</para>
+      steht am Ende von <filename>src/pdf/DssslProcessor.cs</filename>. Das
+      Werkzeug hat dafür eine eigene, <classname>Files</classname> in
+      <filename>src/cli/DazzleApp.cs</filename>. Von den drei Methoden ruft
+      die Engine zwei auf: <methodname>readEntity</methodname>, das in
+      beiden Klassen mit <methodname>SgmlFiles.Read</methodname> antwortet,
+      und <methodname>mapSysid</methodname>, das nichts ändert.
+      <methodname>load</methodname> würde ein weiteres Dokument als Grove
+      liefern; die Engine hat aber keine Prozedur, die danach verlangt. Die
+      Methode liefert <literal>false</literal> und wird nie
+      aufgerufen.</para>
   </section>
 
   <section xml:id="dev-engine-messages">
@@ -652,7 +672,10 @@ dev-engine-map: 0 bytes</screen>
           einen <code>Messenger</code>. Beim Werkzeug ist das die
           Anwendung; sie schreibt auf die Standardfehlerausgabe, mit einer
           Zeilennummer, die meist um eins zu hoch ist
-          (<xref linkend="command-messages"/>). Bei der API ist es einer,
+          (<xref linkend="command-messages"/>). Sie zählt nur die Fehler im
+          Dokument; für die im Stylesheet vermerkt ein zwischengeschalteter
+          Messenger, <classname>Counting</classname>, dass es einen gab, und
+          der Status wird 1. Bei der API ist es einer,
           der Text sammelt, und <methodname>ThrowOnErrors</methodname>
           holt diesen Text nach dem Dokument, nach dem Stylesheet und nach
           der Verarbeitung ab. Ist irgendetwas da, so wird eine Ausnahme
@@ -664,15 +687,18 @@ dev-engine-map: 0 bytes</screen>
           etwas stoßen, was er nicht setzen kann, während die Engine noch
           läuft. Eine Stelle im Stylesheet, die er nennen könnte, hat er
           nicht; darum fügt er <property>Errors</property> einen Satz
-          hinzu und macht weiter. <methodname>Generate</methodname> sieht
-          dort nach, wenn die Engine fertig ist.</para>
+          hinzu und macht weiter. <methodname>Generate</methodname> und
+          <methodname>DazzleApp.processGrove</methodname> sehen dort nach,
+          wenn die Engine fertig ist.</para>
       </listitem>
       <listitem>
         <para><indexterm><primary><classname>DssslProcessingException</classname></primary></indexterm><emphasis>Der Umbruch löst eine Ausnahme aus.</emphasis> Es
           ist eine <classname>DssslProcessingException</classname>, und
           sie kommt, wenn eine Seite kein Modell hat, wenn ein Spaltensatz
-          steht, wo keiner stehen kann, oder wenn keine Schrift gefunden
-          wird.</para>
+          steht, wo keiner stehen kann, wenn keine Schrift gefunden wird
+          oder wenn es gar keine Seite gibt. Beim Werkzeug fängt
+          <methodname>DazzleApp.Run</methodname> sie ab, ebenso jede andere
+          Ausnahme, und macht eine Zeile daraus.</para>
       </listitem>
     </orderedlist>
     <para>Zu diesen dreien kommt ein vierter Weg: das Schweigen. Einen
@@ -906,30 +932,66 @@ page 1: 595.3 x 841.9
         <property>Errors</property> sieht nur ein Aufrufer, der nachsieht; ein
         Programm, das <classname>PdfFOTBuilder</classname> selbst
         verwendet, sieht vor <methodname>Finish</methodname> nach, wie es
-        <methodname>Generate</methodname> tut und
-        <classname>DazzleApp</classname> nicht. Das Beispiel
+        <methodname>Generate</methodname> und
+        <classname>DazzleApp</classname> tun. Beim Werkzeug gehört zweierlei
+        zu einer Meldung: eine Zeile, die mit <literal>dazzle:E:</literal>
+        beginnt, und ein Status, der nicht 0 ist. Das Beispiel
         <literal>dev-engine-ways-api</literal> weiter oben sichert den
         einen Fall, <literal>dev-engine-ways</literal> den anderen.</para>
     </section>
 
     <section xml:id="dev-engine-builtins">
-      <title>Die API hat kein builtins.dsl</title>
-      <para><indexterm><primary><filename>src/pdf/sgml/builtins.dsl</filename></primary></indexterm>Die Engine verlangt <literal>builtins.dsl</literal> von ihrer
-        Grove-Verwaltung, über <methodname>readEntity</methodname>. Die
-        Anwendung der Engine sucht neben dem Programm, in
-        <filename role="made">sgml/</filename>, und findet die Datei.
-        <methodname>SimpleGroveManager.readEntity</methodname> antwortet
-        immer, dass es so etwas nicht gibt. In einem Stylesheet, das die
-        API bekommt, sind die Prozeduren aus
-        <filename>src/pdf/sgml/builtins.dsl</filename> daher unbekannte
-        Namen, darunter <literal>map</literal> und
-        <literal>cadr</literal>, und ein unbekannter Name wird nicht
-        gemeldet: Das Beispiel weiter oben ergibt 0 Byte. Solange diese
-        Methode nicht mit der Datei antwortet, definiert ein Stylesheet
-        für die API selbst, was es braucht, und ein Stylesheet, das mit
-        dem Werkzeug erprobt ist, ist damit noch nicht für die API
-        erprobt. An dem Tag, an dem sich das ändert, gibt
-        <literal>dev-engine-ways-api</literal> etwas anderes aus.</para>
+      <title>Werkzeug und API führen ein Stylesheet mit derselben Klasse aus</title>
+      <para><indexterm><primary><filename>src/pdf/sgml/builtins.dsl</filename></primary></indexterm><indexterm significance="preferred"><primary><classname>StylesheetRun</classname></primary></indexterm>Was ein Stylesheet bedeutet, entscheidet sich in
+        <classname>StylesheetRun</classname>, in
+        <filename>src/pdf/StylesheetRun.cs</filename>: Die Klasse erzeugt den
+        Interpreter, liest die Teile des Stylesheets und die Definitionen
+        der Kommandozeile und verarbeitet das Dokument. Sie tut, was
+        <code>StyleEngine</code> in der Engine tut, und dazu das, was dort
+        fehlt: Sie wertet die Definitionen aus. Sie ist nur intern
+        sichtbar; das Werkzeug kann sie verwenden, weil
+        <filename>src/pdf/Dazzle.Pdf.csproj</filename> es ihm ausdrücklich
+        erlaubt. Alles Neue daran, wie ein Stylesheet gelesen wird, gehört
+        hierher und nicht in <classname>DazzleApp</classname> oder
+        <classname>DssslProcessor</classname>: Sonst wäre ein Stylesheet,
+        das mit dem Werkzeug erprobt ist, für die API noch nicht
+        erprobt.</para>
+      <para>Dazu gehören auch die Prozeduren aus
+        <literal>builtins.dsl</literal>. Die Engine verlangt die Datei von
+        ihrer Grove-Verwaltung, über <methodname>readEntity</methodname>,
+        und wenn diese antwortet, es gebe keine, wird das nicht gemeldet:
+        <literal>map</literal> und <literal>cadr</literal> sind dann
+        unbekannte Namen, und Regeln gehen ohne Meldung verloren. Darum
+        antworten beide Grove-Verwaltungen mit
+        <methodname>SgmlFiles.Read</methodname>. Diese Methode findet die
+        Datei neben dem Katalog oder unter den mitgelieferten, auch in einem
+        Programm aus einer einzigen Datei oder einem nativ kompilierten, in
+        dem die Assembly keinen eigenen Ort hat. Die Beispiele
+        <literal>dev-engine-ways</literal> und
+        <literal>dev-engine-ways-api</literal> sichern die Regel; ihr
+        zweites Stylesheet ergibt ohne <literal>map</literal> keine
+        Seite.</para>
+    </section>
+
+    <section xml:id="dev-engine-again">
+      <title>Die API lehnt kein Dokument ab, das sie früher gesetzt hat</title>
+      <para>Programme schreiben mit der API Rechnungen, die niemand ansieht.
+        Vor 0.15.0 las sie <literal>builtins.dsl</literal> nicht, und für
+        einen Namen, den die Engine nicht kennt, setzt sie eine Prozedur
+        ein, die ihr erstes Argument ergibt. Damit kann ein Stylesheet
+        auch für ein Dokument richtig gewesen sein, in dem etwas fehlt.
+        Endet ein Lauf mit einer Ausnahme, macht
+        <classname>DssslProcessor</classname> darum einen zweiten, dessen
+        Grove-Verwaltung kein <literal>builtins.dsl</literal> hat, und löst
+        die erste Ausnahme nur aus, wenn auch der zweite Lauf mit einer
+        endet. Das gilt nicht, wenn der Stream des Aufrufers versagt: Er
+        kann schon einen Teil des PDFs enthalten. Es gilt auch nicht, wenn
+        keine Schrift gefunden wird, denn daran änderte ein zweiter Lauf
+        nichts. Das Werkzeug, dessen
+        Meldungen ein Mensch liest, kennt keinen zweiten Lauf. Wer aus
+        etwas, das bisher ohne Meldung durchging, einen Fehler macht, fragt
+        zuerst, welche Dokumente damit richtig herauskamen. Das Beispiel
+        <literal>library-absent</literal> sichert die Regel.</para>
     </section>
   </section>
 </chapter>

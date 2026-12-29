@@ -109,7 +109,8 @@ python3 book/tools/build.py --check      # write nothing; say what differs</prog
     <programlisting language="sh">book/examples/run.sh                       # all
 book/examples/run.sh 05-pages 07-tables    # two directories
 book/examples/run.sh --record 05-pages     # write what they give now</programlisting>
-    <para>Das Skript kopiert <filename>src/</filename> in ein temporäres
+    <para>Das Skript kopiert <filename>src/</filename> und
+      <filename>Directory.Build.props</filename> in ein temporäres
       Verzeichnis und baut den Befehl dort, in der Konfiguration Release.
       <envar>DOTNET</envar> nennt ein anderes <command>dotnet</command>
       als das im <envar role="system">PATH</envar>;
@@ -176,8 +177,8 @@ book/examples/run.sh --record 05-pages     # write what they give now</programli
       <literal># facts: brief</literal> und wird allein an seinen Seiten,
       Schriften, Seitenbezeichnungen und Links geprüft. Auch ein PDF,
       dessen Kenndaten vorliegen und das nicht mehr geschrieben wird, ist
-      ein Fehlschlag: Einem Stylesheet kann seine Seite ohne Meldung und
-      mit Status 0 verloren gehen.</para>
+      ein Fehlschlag: Ein Beispiel kann auch ohne dieses
+      PDF mit Status 0 enden.</para>
     <para><option>--record</option> schreibt
       <filename role="made">expected/</filename> neu. Gedacht ist das
       dafür, nach einer Änderung am Programm mit
@@ -444,10 +445,8 @@ DAZZLE=<replaceable>dazzle</replaceable> book/tools/set.sh html <replaceable>out
       <para>Zwei Programme heißen <command>dazzle</command>: der Befehl,
         den dieses Repository baut, und die Portierung nach Scaly. Die
         Stylesheets der Ausstattung sind für das zweite geschrieben.
-        dazzle-net lehnt in den Stylesheets für den Druck einige Formen
-        ab, schreibt mit denen für HTML nichts und lässt die Option
-        <option>-V</option> ohne Wirkung, mit der
-        <filename>book/tools/set.sh</filename> angibt, was zu setzen ist.
+        dazzle-net lehnt einige der Formen ab, die sie verwenden, und endet
+        mit einem Fehler.
         Liegt im <envar role="system">PATH</envar> der Befehl dieses
         Repositorys, wird das andere Programm in <envar>DAZZLE</envar> genannt.
         <filename>book/tools/set.sh</filename> fragt die Satzmaschine

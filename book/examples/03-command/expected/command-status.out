@@ -6,22 +6,17 @@ dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined
 [exit 1]
 $ dazzle -t pdf -o command-three.pdf -d command-missing.dsl command-note.sgml
 dazzle:E: cannot open command-missing.dsl (File not found)
-[exit 0]
+dazzle:E: there is no page: the stylesheet made no page sequence for the document: command-three.pdf is not written
+[exit 1]
 $ dazzle -t pdf -o command-four.pdf -d command-text.dsl command-note.sgml
-[exit 0]
-$ dazzle -t text -d command-text.dsl command-note.sgml
-Error: Unknown output type: text
-[exit 0]
-$ dazzle -c command-missing.cat -d command-text.dsl command-note.sgml
-dazzle:E: cannot open command-missing.cat (File not found)
-dazzle:E: cannot open command-missing.cat (File not found)
+dazzle:E: there is no page: the stylesheet made no page sequence for the document: command-four.pdf is not written
 [exit 1]
 $ dazzle -t pdf -o command-five.pdf -d command-page.dsl command-missing.sgml
 dazzle:E: cannot open command-missing.sgml (File not found)
-Unhandled exception. System.InvalidOperationException: Cannot save a PDF document with no pages.
-[exit 134]
-$ dazzle -t pdf -o command-missing/six.pdf -d command-page.dsl command-note.sgml
-Unhandled exception. System.IO.DirectoryNotFoundException: Could not find a part of the path './command-missing/six.pdf'.
-[exit 134]
-command-one.pdf
-command-two.pdf
+dazzle:E: there is no page: the page sequence has nothing in it that can be set: command-five.pdf is not written
+[exit 1]
+$ dazzle -t text -d command-text.dsl command-note.sgml
+dazzle:E: unknown output type "text": it is sgml, xml or pdf
+[exit 1]
+command-one.pdf is there
+command-two.pdf is there

@@ -1,2 +1,2 @@
-[exit 134]
-Unhandled exception. System.ArgumentException: The value cannot be an empty string. (Parameter 'path')
+dazzle:E: the engine stopped at something it does not take: ArgumentException: The value cannot be an empty string. (Parameter 'path')
+[exit 1]

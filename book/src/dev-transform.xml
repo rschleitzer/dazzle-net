@@ -56,7 +56,7 @@
       <methodname>charactersFromNode</methodname>, which only calls it,
       escape and write; <methodname>formattingInstruction</methodname>
       writes without a look. <methodname>endParagraph</methodname>
-      writes a line feed. Display groups, scrolls and sequences do
+      writes a line end if the output is the standard output. Display groups, scrolls and sequences do
       nothing but keep their pair of
       <methodname>start</methodname> and <methodname>end</methodname>.
       Every other flow object of the standard falls to the engine's own
@@ -68,20 +68,25 @@
     <title>The Streams</title>
     <para><indexterm><primary>text backend</primary><secondary>its streams</secondary></indexterm>All writing goes through the field
       <property>os_</property>, a character stream of the parser's
-      library. There are two kinds of it:</para>
+      library, and to it through the method
+      <methodname>put</methodname>. The stream is always a
+      <code>RecordOutputCharStream</code> over an encoder over a stream of
+      bytes. It translates: a carriage return becomes a line feed, on
+      every system, and a line feed is dropped. What lies below differs:</para>
     <itemizedlist>
       <listitem>
         <para>At first it is the standard output, made by
-          <code>makeStdOut</code> in the constructor: an encoder over a
-          byte stream with a buffer of 8192 bytes. Characters are written
-          as they are. With <option>-t xml</option> the constructor
-          writes the XML declaration into it.</para>
+          <code>makeStdOut</code> in the constructor, and kept in
+          <property>topOs_</property>, so that a method can ask whether it
+          writes there. With <option>-t xml</option>
+          <methodname>put</methodname> writes the XML declaration before
+          the first character that goes to it. It also puts a carriage
+          return before a line feed that has none, so that a line feed is
+          a line end here.</para>
       </listitem>
       <listitem>
-        <para><indexterm><primary>line end</primary><secondary>in a file</secondary></indexterm>In an <literal>entity</literal> it is a
-          <code>RecordOutputCharStream</code> over an encoder over a
-          file. This one translates: a carriage return becomes a line
-          feed, and a line feed is dropped.</para>
+        <para><indexterm><primary>line end</primary><secondary>in a file</secondary></indexterm>In an <literal>entity</literal> it is the file, opened by
+          <methodname>startEntity</methodname>.</para>
       </listitem>
     </itemizedlist>
     <para><indexterm><primary>stack</primary><secondary>of open files</secondary></indexterm><methodname>startEntity</methodname> keeps the stream it finds
@@ -94,9 +99,18 @@
       directories, each already joined to the one below it, so
       <methodname>startEntity</methodname> looks at the top one only. An
       absolute path wins by the rules of <code>Path.Combine</code>.</para>
-    <para>A path that fails is written to the standard error directly and
-      not through the messenger of the engine. It has no place in the
-      stylesheet, and the exit status does not know of it.</para>
+    <para>A path that fails does not go through the messenger of the
+      engine, so the message has no place in the stylesheet. The builder
+      counts it in <property>ErrorCount</property> and hands it to
+      <property>Report</property>, which writes it to the standard error
+      unless the program sets another: the tool's writes it among its other
+      messages and makes the exit status 1.</para>
+    <para><indexterm><primary>standard output</primary></indexterm>At the end of the document a program that uses the builder calls
+      <methodname>Finish</methodname>. It writes the line end that is due
+      and flushes the standard output; without it the end of that output is
+      lost, and all of it where it is short. The tool does it in
+      <methodname>DazzleApp.processGrove</methodname>, also when the engine
+      has thrown an exception.</para>
   </section>
 
   <section xml:id="dev-transform-state">
@@ -134,17 +148,15 @@
     <para>Whatever is written next calls
       <methodname>flushPendingRe</methodname> first, which writes the
       carriage return that is due.
-      <methodname>characters</methodname> calls it once, before its loop,
-      and not again inside. Hence what a user sees as an odd rule: a line
-      end in the middle of a string comes out behind the string, and a
-      second one while the first is due becomes a character reference
-      through <methodname>flushPendingReCharRef</methodname>, which takes
-      the place of both. Six files show the cases, each line feed printed
-      as <literal>$</literal>:</para>
+      <methodname>characters</methodname> calls it before its loop, and in
+      the loop before every character: before one that is no line end, so
+      that the line end stands in front of it, and before another line end,
+      so that there are two. Six files show the cases, each line end
+      printed as <literal>$</literal>:</para>
     <programlisting language="dsssl">@@flines 21-dev/dev-transform-line-ends.dsl 10 29@@</programlisting>
     <screen>@@exp 21-dev/dev-transform-line-ends.out@@</screen>
-    <para>The first is a line end at the end of one string: right. The
-      second and third are strings with line ends inside. The fourth has
+    <para>The first has a line end at the end of one string, the second one
+      inside a string, the third two in a row. The fourth has
       the line end an end tag brings, and one behind a start tag, which
       is held back like any other. The fifth has it before an end tag;
       it is written there, where SGML ignores it. The sixth is the line
@@ -156,9 +168,10 @@
     <para><indexterm><primary>engine</primary><secondary>its own backends</secondary></indexterm>The package OpenJade has a
       <classname>TransformFOTBuilder</classname> too, in the namespace
       <code>OpenJade.Jade</code>, and the one here began as a copy of it.
-      The two write alike. This one has the stack of directories and the
-      class <literal>directory</literal>, and it is in this repository,
-      where it can be changed. The tool uses this one only:
+      This one has gone on since: it has the stack of directories and the
+      class <literal>directory</literal>, it writes attributes, and it
+      puts a line end inside a string and the end of the standard output
+      where they belong, which the engine's does not. The tool uses this one only:
       <methodname>DazzleApp.makeFOTBuilder</methodname> makes it, and
       gives the engine its table.</para>
     <para>The classes of the flow objects have the same names in both as
@@ -184,7 +197,7 @@
       entry in the table. The example is a comment,
       <literal>(make comment data: "...")</literal>. Its flow object has
       one characteristic and no content:</para>
-    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 32 54@@</programlisting>
+    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 37 59@@</programlisting>
     <variablelist>
       <varlistentry>
         <term>the base class</term>
@@ -239,16 +252,11 @@
       the library, because the methods of the builder are public. The
       example does that. It is an application of the engine like
       <classname>DazzleApp</classname>, and its table is that of the
-      library with two entries more:</para>
-    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 8 30@@</programlisting>
-    <para>The second entry is an <literal>element</literal> that takes its
-      attributes. The builder can write them:
-      <classname>ElementNIC</classname> has a list for names and values in
-      turn, and <methodname>startElement</methodname> writes it, escaped.
-      Only <classname>ElementFlowObj</classname> and
-      <classname>EmptyElementFlowObj</classname> never fill it. This
-      class does, and is otherwise the same:</para>
-    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 56 84@@</programlisting>
+      library with one entry more. When the document has been processed, it
+      calls <methodname>Finish</methodname>:</para>
+    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 8 35@@</programlisting>
+    <para>The stylesheet uses the new class beside one of the
+      library's:</para>
     <programlisting language="dsssl">@@flines 21-dev/dev-transform-comment.dsl 5 19@@</programlisting>
     <screen>@@exp 21-dev/dev-transform-comment.out@@</screen>
   </section>
@@ -256,14 +264,6 @@
   <section xml:id="dev-transform-unused">
     <title>What Is There and Not Used</title>
     <itemizedlist>
-      <listitem>
-        <para><indexterm><primary>standard output</primary></indexterm>Nobody flushes the standard output. The builder has no
-          method for the end of the run, and
-          <methodname>DazzleApp.processGrove</methodname> finishes the
-          PDF builder only. What is left in the two buffers when the
-          process ends is lost: the last part of the output, or all of
-          it if it is shorter than a buffer.</para>
-      </listitem>
       <listitem>
         <para><property>options_</property> holds what
           <classname>DazzleApp</classname> cuts from the output type
@@ -311,9 +311,11 @@
         is never handed over, and nobody is told: the engine passes over
         a keyword it does not know. Where it says yes and
         <methodname>setNIC</methodname> does nothing, the stylesheet has
-        a characteristic that is accepted and has no effect;
-        <literal>attributes:</literal> is one
-        (<literal>generate-attributes</literal>).</para>
+        a characteristic that is accepted and has no effect. An example
+        with the characteristic in it, as
+        <literal>generate-attributes</literal> is for
+        <literal>attributes:</literal>, shows the one and the
+        other.</para>
     </section>
 
     <section xml:id="dev-transform-base">
@@ -351,21 +353,23 @@
         inner file before it closes it. Without the call the line end
         comes out later, in another file.
         <methodname>endParagraph</methodname> is the exception: it
-        writes its line feed without the call, which shows on the
-        standard output only.
+        writes its line end without the call, on the standard output
+        only.
         <literal>dev-transform-line-ends</literal> and
         <literal>generate-paths</literal> hold the places.</para>
     </section>
 
     <section xml:id="dev-transform-cr">
       <title>A Line End for a File Is a Carriage Return</title>
-      <para><indexterm><primary>line end</primary><secondary>in a file</secondary></indexterm>The stream of a file drops line feeds. A line end that is to
-        be seen in a file is written as <literal>\r</literal>. The line
-        feed behind a document type declaration and that of
-        <methodname>endParagraph</methodname> are seen on the standard
-        output only: in the output of
-        <literal>generate-classes</literal> the element stands on the
-        line of the declaration.</para>
+      <para><indexterm><primary>line end</primary><secondary>in a file</secondary></indexterm>The stream drops line feeds; only on the standard output
+        does <methodname>put</methodname> make a line end of one. A line end
+        that is to be seen is written as <literal>\r</literal>. The one behind a document type declaration
+        and that of <methodname>endParagraph</methodname> are for the
+        standard output only, by the method
+        <methodname>outputLineEnd</methodname>: in the output of
+        <literal>generate-classes</literal>, a file, the element stands on
+        the line of the declaration. Files never had these two, and a line
+        end more would change every file that stylesheets write.</para>
     </section>
 
     <section xml:id="dev-transform-pairs">
@@ -389,8 +393,10 @@
         <methodname>endEntity</methodname> flushes the outermost, which
         hands on to the next, and then closes the file, which empties its
         own buffer only. Closing alone would lose what the two others
-        hold. The standard output is where nobody does this
-        (<literal>generate-output</literal>).</para>
+        hold. For the standard output <methodname>Finish</methodname>
+        does this; <literal>generate-stdout</literal> holds it for a short
+        output, <literal>generate-output</literal> for a long
+        one.</para>
     </section>
 
     <section xml:id="dev-transform-raw">

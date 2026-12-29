@@ -18,8 +18,9 @@
       Enthält die Länge einen Anteil von <literal>(display-size)</literal>,
       geht das Merkmal verloren (<xref linkend="text-indents"/>) und, wenn es nicht vererbt wird, das ganze Flow-Objekt (<xref linkend="tables-widths-computed"/>).</para>
     <para><indexterm><primary>Invalid value for characteristic (Meldung)</primary></indexterm>Ein Wert der
-      falschen Art wird gemeldet, das Merkmal behält den Wert, den es hatte,
-      und das PDF wird geschrieben:</para>
+      falschen Art wird gemeldet, und das Merkmal behält den Wert, den es
+      hatte. Der Befehl schreibt das PDF und endet mit dem Status 1; die
+      Bibliothek löst eine Ausnahme aus:</para>
     <programlisting language="dsssl">@@flines 10-reference/ref-characteristics-refused.dsl 5 14@@</programlisting>
     <screen>@@wexp 10-reference/ref-characteristics-refused.out@@</screen>
     <screen>@@lines 10-reference/ref-characteristics-refused.pdf.facts 4 9@@</screen>
@@ -222,7 +223,7 @@
             <entry><xref linkend="pages-columns"/></entry></row>
           <row><entry><literal>span</literal></entry>
             <entry><literal>1</literal></entry>
-            <entry>über mehrere Spalten hinweg wird nichts gesetzt: Einen anderen Wert als 1 in einer <literal>column-set-sequence</literal> lehnt die Bibliothek ab; der Befehl läuft ohne Meldung weiter</entry>
+            <entry>über mehrere Spalten hinweg wird nichts gesetzt: Ein anderer Wert als 1 in einer <literal>column-set-sequence</literal> ist ein Fehler. Der Befehl setzt den Absatz trotzdem, in seine eine Spalte, mit dem Status 1; die Bibliothek löst eine Ausnahme aus</entry>
             <entry><xref linkend="pages-columns"/></entry></row>
         </tbody>
       </tgroup>

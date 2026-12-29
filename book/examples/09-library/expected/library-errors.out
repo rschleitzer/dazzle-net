@@ -1,29 +1,29 @@
 -- tags.xml, ../library-letter.dsl
-DssslProcessingException: XML document parsing failed:
+XML document parsing failed:
 library-wrong/tags.xml:11:8:E: there is no attribute id
 library-wrong/tags.xml:11:13:E: element 'par' undefined
 library-wrong/tags.xml:11:37:E: end tag for element 'para' which is not open
 library-wrong/tags.xml:12:8:W: end tag for 'par' omitted, but OMITTAG NO
 -- gone.xml, ../library-letter.dsl
-DssslProcessingException: XML document parsing failed:
+XML document parsing failed:
 E: cannot open library-wrong/gone.xml (File not found)
 <program>/out/sgml/xml.dcl:180:2:E: document end in prolog
 -- ../library-letter.xml, gone.dsl
-DssslProcessingException: DSSSL stylesheet parsing failed:
+DSSSL stylesheet parsing failed:
 E: cannot open library-wrong/gone.dsl (File not found)
 -- ../library-letter.xml, bare.dsl
-DssslProcessingException: DSSSL stylesheet parsing failed:
+DSSSL stylesheet parsing failed:
 library-wrong/bare.dsl:2:0:E: invalid character '(' in prolog
 library-wrong/bare.dsl:2:36:E: document end in prolog
 -- ../library-letter.xml, value.dsl
-DssslProcessingException: DSSSL stylesheet parsing failed:
+DSSSL stylesheet parsing failed:
 library-wrong/value.dsl:25:24:E: Invalid value for characteristic space-after
 -- ../library-letter.xml, string.dsl
-DssslProcessingException: DSSSL processing failed:
+DSSSL processing failed:
 library-wrong/string.dsl:25:17:E: notAString: argument 0: OpenJade.Style.IntegerObj
 library-wrong/string.dsl:25:17:E: notAString: argument 0: OpenJade.Style.IntegerObj
 library-wrong/string.dsl:25:17:E: notAString: argument 0: OpenJade.Style.IntegerObj
 -- ../library-letter.xml, nothing.dsl
-InvalidOperationException: Cannot save a PDF document with no pages.
+there is no page: the page sequence has nothing in it that can be set
 -- ../library-letter.xml, nopage.dsl
-no exception, no bytes
+there is no page: the stylesheet made no page sequence for the document

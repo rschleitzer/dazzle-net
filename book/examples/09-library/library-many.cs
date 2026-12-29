@@ -15,9 +15,8 @@ Parallel.For(1, 41, i =>
 {
     try
     {
-        byte[] pdf = DssslProcessor.GeneratePdfBytes($"library-letters/{i}.xml", "library-letter.dsl");
-        if (pdf.Length > 0)
-            done.Add(i);
+        DssslProcessor.GeneratePdfBytes($"library-letters/{i}.xml", "library-letter.dsl");
+        done.Add(i);
     }
     catch (DssslProcessingException e)
     {

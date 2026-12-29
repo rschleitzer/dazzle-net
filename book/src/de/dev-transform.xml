@@ -58,8 +58,8 @@
       <methodname>charactersFromNode</methodname>, das nur die zuerst
       genannte Methode aufruft, maskieren und schreiben;
       <methodname>formattingInstruction</methodname> schreibt ungeprüft.
-      <methodname>endParagraph</methodname> schreibt einen
-      Zeilenvorschub. Abgesetzte Gruppen, Scroll-Objekte und Sequenzen tun
+      <methodname>endParagraph</methodname> schreibt ein Zeilenende,
+      wenn die Ausgabe die Standardausgabe ist. Abgesetzte Gruppen, Scroll-Objekte und Sequenzen tun
       nichts, als <methodname>start</methodname> und
       <methodname>end</methodname> paarweise aufzurufen. Für jedes andere
       Flow-Objekt der Norm sind die Methoden der Engine selbst zuständig,
@@ -69,21 +69,27 @@
   <section xml:id="dev-transform-streams">
     <title>Die Streams</title>
     <para><indexterm><primary>Text-Backend</primary><secondary>seine Streams</secondary></indexterm>Geschrieben wird immer über das Feld <property>os_</property>,
-      einen Zeichen-Stream aus der Bibliothek des Parsers. Davon gibt es
-      zwei Arten:</para>
+      einen Zeichen-Stream aus der Bibliothek des Parsers, und zwar mit der
+      Methode <methodname>put</methodname>. Der Stream ist stets ein
+      <code>RecordOutputCharStream</code> über einem Encoder über einem
+      Byte-Stream. Er setzt um: Ein Wagenrücklauf wird auf jedem System zum
+      Zeilenvorschub, und ein Zeilenvorschub wird weggelassen. Was darunter
+      liegt, ist verschieden:</para>
     <itemizedlist>
       <listitem>
         <para>Anfangs ist es die Standardausgabe, die
-          <code>makeStdOut</code> im Konstruktor erzeugt: ein Encoder über
-          einem Byte-Stream mit einem Puffer von 8192 Byte. Die Zeichen
-          werden geschrieben, wie sie sind. Mit <option>-t xml</option>
-          schreibt der Konstruktor die XML-Deklaration hinein.</para>
+          <code>makeStdOut</code> im Konstruktor erzeugt. Sie bleibt in
+          <property>topOs_</property> festgehalten, damit eine Methode
+          fragen kann, ob sie dorthin schreibt. Mit
+          <option>-t xml</option> schreibt <methodname>put</methodname> vor
+          das erste Zeichen, das dorthin geht, die XML-Deklaration. Vor
+          einen Zeilenvorschub ohne Wagenrücklauf setzt die Methode einen
+          solchen; hier ist also auch ein Zeilenvorschub ein
+          Zeilenende.</para>
       </listitem>
       <listitem>
-        <para><indexterm><primary>Zeilenende</primary><secondary>in einer Datei</secondary></indexterm>In einer <literal>entity</literal> ist es ein
-          <code>RecordOutputCharStream</code> über einem Encoder über einer
-          Datei. Dieser setzt um: Ein Wagenrücklauf wird zum
-          Zeilenvorschub, und ein Zeilenvorschub wird weggelassen.</para>
+        <para><indexterm><primary>Zeilenende</primary><secondary>in einer Datei</secondary></indexterm>In einer <literal>entity</literal> ist es die Datei, die
+          <methodname>startEntity</methodname> geöffnet hat.</para>
       </listitem>
     </itemizedlist>
     <para><indexterm><primary>Stack</primary><secondary>der offenen Dateien</secondary></indexterm><methodname>startEntity</methodname> hält den Stream, den es
@@ -98,10 +104,20 @@
       beachtet <methodname>startEntity</methodname> nur den obersten. Ein
       absoluter Pfad setzt sich durch, nach den Regeln von
       <code>Path.Combine</code>.</para>
-    <para>Scheitert ein Pfad, so wird das unmittelbar auf der
-      Standardfehlerausgabe gemeldet und nicht über den Messenger der
-      Engine. Die Meldung nennt keine Stelle im Stylesheet, und auf den
-      Beendigungsstatus hat der Fehler keinen Einfluss.</para>
+    <para>Scheitert ein Pfad, so wird das nicht über den Messenger der
+      Engine gemeldet; die Meldung nennt also keine Stelle im Stylesheet.
+      Der Builder zählt den Fehler in <property>ErrorCount</property> und
+      übergibt die Meldung an <property>Report</property>. Wenn das Programm
+      nichts anderes festlegt, kommt sie auf die Standardfehlerausgabe; das
+      Werkzeug schreibt sie zu seinen übrigen Meldungen und setzt den
+      Beendigungsstatus auf 1.</para>
+    <para><indexterm><primary>Standardausgabe</primary></indexterm>Am Ende des Dokuments ruft ein Programm, das den Builder
+      verwendet, <methodname>Finish</methodname> auf. Diese Methode schreibt
+      das ausstehende Zeilenende und leert die Puffer der Standardausgabe;
+      ohne sie geht das Ende dieser Ausgabe verloren und, wenn sie kurz ist,
+      die ganze. Das Werkzeug tut das in
+      <methodname>DazzleApp.processGrove</methodname>, auch wenn die Engine
+      eine Ausnahme ausgelöst hat.</para>
   </section>
 
   <section xml:id="dev-transform-state">
@@ -142,19 +158,15 @@
     <para>Welche Methode auch immer als Nächstes schreibt, sie ruft zuerst
       <methodname>flushPendingRe</methodname> auf, das den ausstehenden
       Wagenrücklauf schreibt. <methodname>characters</methodname> ruft es
-      einmal auf, vor seiner Schleife, und darin nicht noch einmal. Daher
-      kommt, was dem Benutzer als seltsame Regel erscheint: Ein Zeilenende
-      mitten in einer Zeichenkette kommt hinter der Zeichenkette heraus,
-      und ein zweites wird, solange das erste noch aussteht, zu einer
-      Zeichenreferenz, und zwar durch
-      <methodname>flushPendingReCharRef</methodname>; sie tritt an die
-      Stelle beider. Sechs Dateien zeigen die Fälle; jeder Zeilenvorschub
-      ist als <literal>$</literal> ausgegeben:</para>
+      vor seiner Schleife auf und in der Schleife vor jedem Zeichen: vor
+      einem, das kein Zeilenende ist, damit das Zeilenende davor steht, und
+      vor einem weiteren Zeilenende, damit es zwei werden. Sechs Dateien
+      zeigen die Fälle; jedes Zeilenende ist als <literal>$</literal>
+      ausgegeben:</para>
     <programlisting language="dsssl">@@flines 21-dev/dev-transform-line-ends.dsl 10 29@@</programlisting>
     <screen>@@exp 21-dev/dev-transform-line-ends.out@@</screen>
-    <para>Die erste hat ein Zeilenende am Ende einer Zeichenkette, und das
-      ist richtig. Die zweite und die dritte enthalten Zeichenketten mit
-      Zeilenenden im Inneren. Die vierte hat das Zeilenende, das ein
+    <para>Die erste hat ein Zeilenende am Ende einer Zeichenkette, die
+      zweite eines im Inneren, die dritte zwei hintereinander. Die vierte hat das Zeilenende, das ein
       End-Tag mitbringt, und eines hinter einem Start-Tag, das wie jedes
       andere zurückgehalten wird. In der fünften steht es vor einem
       End-Tag; dort wird es auch geschrieben, und SGML übergeht es an
@@ -167,9 +179,11 @@
     <para><indexterm><primary>Engine</primary><secondary>ihre eigenen Backends</secondary></indexterm>Auch das Paket OpenJade hat einen
       <classname>TransformFOTBuilder</classname>, im Namensraum
       <code>OpenJade.Jade</code>, und der hiesige ist als Kopie davon
-      entstanden. Beide schreiben gleich. Der hiesige hat zusätzlich den
-      Stack der Verzeichnisse und die Klasse <literal>directory</literal>,
-      und er liegt in diesem Repository, wo er sich ändern lässt. Das
+      entstanden. Seither wurde er weiterentwickelt: Er hat den Stack der
+      Verzeichnisse und die Klasse <literal>directory</literal>, er
+      schreibt Attribute, und ein Zeilenende im Inneren einer Zeichenkette
+      und das Ende der Standardausgabe kommen bei ihm dorthin, wohin sie
+      gehören, bei dem der Engine nicht. Das
       Werkzeug verwendet nur den hiesigen:
       <methodname>DazzleApp.makeFOTBuilder</methodname> erzeugt ihn und
       gibt der Engine seine Tabelle.</para>
@@ -197,7 +211,7 @@
       Methoden und einem Eintrag in der Tabelle. Das Beispiel ist ein
       Kommentar, <literal>(make comment data: "...")</literal>. Sein
       Flow-Objekt hat ein Merkmal und keinen Inhalt:</para>
-    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 32 54@@</programlisting>
+    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 37 59@@</programlisting>
     <variablelist>
       <varlistentry>
         <term>die Basisklasse</term>
@@ -252,17 +266,11 @@
       Bibliothek zu ändern, denn die Methoden des Builders sind öffentlich.
       Das Beispiel tut das. Es ist eine Anwendung der Engine wie
       <classname>DazzleApp</classname>, und seine Tabelle ist die der
-      Bibliothek mit zwei weiteren Einträgen:</para>
-    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 8 30@@</programlisting>
-    <para>Der zweite Eintrag ist ein <literal>element</literal>, das seine
-      Attribute auch verwendet. Der Builder kann sie schreiben:
-      <classname>ElementNIC</classname> hat eine Liste, in der Namen und
-      Werte abwechseln, und <methodname>startElement</methodname> schreibt
-      sie, maskiert. Allerdings füllen
-      <classname>ElementFlowObj</classname> und
-      <classname>EmptyElementFlowObj</classname> diese Liste nie. Die
-      Klasse des Beispiels tut es und ist sonst gleich:</para>
-    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 56 84@@</programlisting>
+      Bibliothek mit einem weiteren Eintrag. Ist das Dokument verarbeitet,
+      ruft es <methodname>Finish</methodname> auf:</para>
+    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 8 35@@</programlisting>
+    <para>Das Stylesheet verwendet die neue Klasse neben einer aus der
+      Bibliothek:</para>
     <programlisting language="dsssl">@@flines 21-dev/dev-transform-comment.dsl 5 19@@</programlisting>
     <screen>@@exp 21-dev/dev-transform-comment.out@@</screen>
   </section>
@@ -270,14 +278,6 @@
   <section xml:id="dev-transform-unused">
     <title>Was da ist und nicht verwendet wird</title>
     <itemizedlist>
-      <listitem>
-        <para><indexterm><primary>Standardausgabe</primary></indexterm>Niemand leert die Puffer der Standardausgabe. Der Builder
-          hat keine Methode für das Ende des Laufs, und
-          <methodname>DazzleApp.processGrove</methodname> schließt nur den
-          PDF-Builder ab. Was in den beiden Puffern steht, wenn der Prozess
-          endet, ist verloren: der letzte Teil der Ausgabe oder, wenn sie
-          kürzer als ein Puffer ist, die ganze.</para>
-      </listitem>
       <listitem>
         <para><property>options_</property> enthält, was
           <classname>DazzleApp</classname> hinter einem Bindestrich vom
@@ -328,9 +328,10 @@
         übergeben, und niemand erfährt davon: Die Engine übergeht ein
         Schlüsselwort, das sie nicht kennt. Sagt es ja und tut
         <methodname>setNIC</methodname> nichts, so hat das Stylesheet ein
-        Merkmal, das angenommen wird und ohne Wirkung bleibt;
-        <literal>attributes:</literal> ist ein solches
-        (<literal>generate-attributes</literal>).</para>
+        Merkmal, das angenommen wird und ohne Wirkung bleibt. Beides zeigt
+        sich an einem Beispiel, in dem das Merkmal vorkommt, wie
+        <literal>attributes:</literal> in
+        <literal>generate-attributes</literal>.</para>
     </section>
 
     <section xml:id="dev-transform-base">
@@ -367,23 +368,27 @@
         Stream wechselt; <methodname>endEntity</methodname> schreibt das
         der inneren Datei, bevor es diese schließt. Ohne den Aufruf kommt
         das Zeilenende später heraus, in einer anderen Datei. Die Ausnahme
-        ist <methodname>endParagraph</methodname>: Es schreibt seinen
-        Zeilenvorschub ohne den Aufruf, was sich nur in der
-        Standardausgabe zeigt.
+        ist <methodname>endParagraph</methodname>: Es schreibt sein
+        Zeilenende ohne den Aufruf, und das nur in die
+        Standardausgabe.
         <literal>dev-transform-line-ends</literal> und
         <literal>generate-paths</literal> sichern diese Stellen.</para>
     </section>
 
     <section xml:id="dev-transform-cr">
       <title>Ein Zeilenende für eine Datei ist ein Wagenrücklauf</title>
-      <para><indexterm><primary>Zeilenende</primary><secondary>in einer Datei</secondary></indexterm>Der Stream einer Datei lässt Zeilenvorschübe weg. Ein
-        Zeilenende, das in einer Datei erscheinen soll, wird als
-        <literal>\r</literal> geschrieben. Der Zeilenvorschub hinter einer
-        Dokumenttypdeklaration und der von
-        <methodname>endParagraph</methodname> erscheinen nur in der
-        Standardausgabe: In der Ausgabe von
-        <literal>generate-classes</literal> steht das Element in der Zeile
-        der Deklaration.</para>
+      <para><indexterm><primary>Zeilenende</primary><secondary>in einer Datei</secondary></indexterm>Der Stream lässt Zeilenvorschübe weg; nur in der
+        Standardausgabe macht <methodname>put</methodname> aus einem
+        Zeilenvorschub ein Zeilenende. Ein Zeilenende, das erscheinen soll, wird als
+        <literal>\r</literal> geschrieben. Das hinter einer
+        Dokumenttypdeklaration und das von
+        <methodname>endParagraph</methodname> sind nur für die
+        Standardausgabe da; dafür sorgt die Methode
+        <methodname>outputLineEnd</methodname>: In der Ausgabe von
+        <literal>generate-classes</literal>, einer Datei, steht das Element
+        in der Zeile der Deklaration. Dateien hatten diese beiden nie, und
+        ein Zeilenende mehr würde jede Datei ändern, die Stylesheets
+        schreiben.</para>
     </section>
 
     <section xml:id="dev-transform-pairs">
@@ -409,7 +414,10 @@
         nächsten weitergibt, und schließt dann die Datei, was nur deren
         eigenen Puffer leert. Würde sie bloß geschlossen, ginge verloren,
         was die beiden anderen enthalten. Bei der Standardausgabe tut das
-        niemand (<literal>generate-output</literal>).</para>
+        <methodname>Finish</methodname>;
+        <literal>generate-stdout</literal> sichert es für eine kurze
+        Ausgabe, <literal>generate-output</literal> für eine
+        lange.</para>
     </section>
 
     <section xml:id="dev-transform-raw">

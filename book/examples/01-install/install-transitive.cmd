@@ -1,13 +1,10 @@
 # A package that depends on Dazzle.Pdf, and a program that uses that package.
 # needs: network
-export NUGET_PACKAGES="$PWD/nuget"
-mkdir -p chain && cd chain
-cat > nuget.config <<XML
-<configuration>
-  <packageSources><add key="feed" value="feed" /></packageSources>
-</configuration>
-XML
+. ./install-feed.sh
+feed chain && cd chain
 mkdir feed
+sed -i.bak -e 's|<clear />|&<add key="feed" value="feed" />|' \
+  -e 's|<packageSourceMapping>|&<packageSource key="feed"><package pattern="Reports" /></packageSource>|' nuget.config
 dotnet new classlib -n Reports > new.log
 rm Reports/Class1.cs
 cat > Reports/Letter.cs <<CS
@@ -19,11 +16,18 @@ public static class Letter
         Dazzle.Pdf.DssslProcessor.GeneratePdf(xml, dsl, pdf);
 }
 CS
-dotnet add Reports package Dazzle.Pdf --version 0.14.0 > add.log || cat add.log
+dotnet add Reports package Dazzle.Pdf --version $version > add.log || cat add.log
 dotnet new console -n app > new.log
 cat > app/Program.cs <<CS
-Reports.Letter.Write("../install-letter.xml", "../install-letter.dsl", args[0]);
-Console.WriteLine(new FileInfo(args[0]).Length > 0 ? "written" : "0 bytes");
+try
+{
+    Reports.Letter.Write("../install-letter.xml", "../install-letter.dsl", args[0]);
+    Console.WriteLine("written");
+}
+catch (Exception e)
+{
+    Console.WriteLine(e.Message.Replace(AppContext.BaseDirectory, "./"));
+}
 CS
 
 echo "== the package as it is made without a word"

@@ -138,14 +138,21 @@
       around it has a port for, a misspelt one for instance, is no error:
       its content is set where it stands. But content for a port that this
       backend does not offer, and a <literal>multi-mode</literal> that names a mode
-      in <literal>multi-modes</literal>, end the run with an exception of
-      .NET and without a PDF:</para>
+      in <literal>multi-modes</literal>, end the run without a PDF. The
+      command says so in one line and has the status 1. The line names the
+      exception of .NET the engine ended with, not the class or the port;
+      it is cut off behind that name here:</para>
     <screen>@@lines 10-reference/ref-classes-ports.out 1 14@@</screen>
     <para><indexterm><primary>table cell</primary><secondary>outside a table</secondary></indexterm>So do a cell and a column that stand in no table. A row outside a
       table is a message, and what is in it is set; a part outside a table is
       a sequence:</para>
     <screen>@@exp 10-reference/ref-classes-outside.out@@</screen>
-    <para><indexterm><primary>exception</primary></indexterm>An <literal>external-graphic</literal> without a file name stops
+    <para><indexterm><primary>exception</primary></indexterm>To a program that uses the library such an exception comes through as
+      it is, a <code>NullReferenceException</code> or an
+      <code>ArgumentOutOfRangeException</code>, not as a
+      <classname>DssslProcessingException</classname>
+      (<xref linkend="library-errors"/>).</para>
+    <para>An <literal>external-graphic</literal> without a file name stops
       the program as well (<xref linkend="tables-graphics-names"/>),
       and so do a table with a header in a header row (<xref linkend="tables-nested"/>), a
       <literal>column-set-sequence</literal> where none can be
@@ -174,7 +181,7 @@
       <literal>simple-page-sequence</literal> comes four times, before the
       content. Ports there are none at all: a header or a footer in a
       <literal>table-part</literal>, which is right for a PDF, stops the
-      program here, with the same exception as a numerator.</para>
+      program here, with the same message as a numerator.</para>
     <screen>@@lines 10-reference/ref-classes-ports.out 15 16@@</screen>
   </section>
 </appendix>

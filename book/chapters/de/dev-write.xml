@@ -32,6 +32,10 @@
           aus (<xref linkend="dev-layout-passes"/>).</para>
       </listitem>
       <listitem>
+        <para>Sie löst eine Ausnahme aus, wenn der letzte Lauf keine Seite
+          ergeben hat (<xref linkend="dev-write-no-page"/>).</para>
+      </listitem>
+      <listitem>
         <para>Sie übernimmt <property>Locations</property> aus dem letzten
           Lauf.</para>
       </listitem>
@@ -447,38 +451,54 @@ without the numbers in the metadata: the same</screen>
       <title>Der Stream gehört dem Aufrufer</title>
       <para><indexterm><primary>Stream</primary></indexterm>In den Stream wird geschrieben, und er bleibt offen;
         <methodname>GeneratePdfBytes</methodname> selbst liest ihn danach.
-        Er muss seine Position angeben und zurückgehen können, weil
-        PDFsharp das verlangt. Ein Stream, der nur vorwärts geht, etwa ein
-        komprimierender oder die Antwort eines Webservers, führt zu einer
-        <code>NotSupportedException</code>: Ein Programm mit einem solchen
-        Stream lässt sich die Bytes geben und kopiert sie. Das Beispiel
+        Er muss nicht zurückgehen können. PDFsharp fragt nach der Position
+        und geht zurück; darum prüft
+        <methodname>PdfFOTBuilder.Finish</methodname> den Wert von
+        <code>CanSeek</code>, und bei einem Stream, der nur vorwärts geht,
+        etwa einem komprimierenden oder der Antwort eines Webservers,
+        schreibt die Methode das PDF erst in den Speicher und kopiert es
+        dann. Wer <methodname>PdfRenderer.Render</methodname> selbst
+        aufruft, muss einen Stream mit wahlfreiem Zugriff übergeben. Das
+        Beispiel
         <filename>book/examples/21-dev/dev-write-streams.cs</filename>
-        sichert die Regel; es versucht es erst mit einem solchen Stream und
-        dann mit einem, der zurückgehen kann:</para>
-      <screen>not supported
+        sichert die Regel; es schreibt erst in einen Stream der einen, dann
+        in einen der anderen Art:</para>
+      <screen>packed, and still open: True
+it holds %PDF-...
 written, and still open: True</screen>
     </section>
 
     <section xml:id="dev-write-no-page">
-      <title>Ein Dokument ohne Seite ist ein Fehler, und nicht unserer</title>
-      <para><indexterm><primary>leeres Dokument</primary></indexterm>Eine Seitenfolge, die nichts zeigt, ergibt keine Seite, und
-        PDFsharp lehnt es ab, ein Dokument ohne Seiten zu speichern. Weder
-        <methodname>Render</methodname> noch seine Aufrufer prüfen das. Die
-        Ausnahme stammt von PDFsharp und ist keine
-        <classname>DssslProcessingException</classname>; das Werkzeug
-        bricht mit einer Aufrufliste ab und hinterlässt die leere Datei,
-        die es angelegt hatte:</para>
-      <programlisting language="sh">{ dazzle -t pdf -o dev-write-empty.pdf -d dev-write-empty.dsl \
-  "$DAZZLE_SGML/xml.dcl" dev-layout.xml 2&gt; dev-write-empty.log; } 2&gt; /dev/null
+      <title>Ein Dokument ohne Seite ist ein Fehler, und die Datei bleibt, wie sie war</title>
+      <para><indexterm><primary>leeres Dokument</primary></indexterm>Dass es keine Seite gibt, kann zwei Gründe haben. Entweder erzeugt
+        das Stylesheet keine Seitenfolge: Dann löst
+        <methodname>PdfFOTBuilder.Finish</methodname> eine Ausnahme aus,
+        bevor etwas gesetzt wird. Oder keine Seitenfolge enthält etwas, was
+        sich setzen lässt: Dann löst <methodname>Render</methodname> sie
+        nach dem Umbruch aus, bevor PDFsharp ein Dokument ohne Seiten
+        speichern soll, was es mit einer eigenen Ausnahme ablehnt. Beide
+        Male ist es eine <classname>DssslProcessingException</classname>,
+        die den Grund nennt. Käme eine der Methoden ohne Meldung zurück,
+        hielte ein Aufrufer eine leere Datei für ein PDF.</para>
+      <para>Eine Datei wird erst geöffnet, wenn das PDF fertig ist, in
+        <methodname>Finish</methodname> ohne Argument ebenso wie in
+        <methodname>GeneratePdf</methodname> mit einem Pfad; ein Fehler
+        zerstört also nichts:</para>
+      <programlisting language="sh">echo "the PDF of yesterday" &gt; dev-write-empty.pdf
+dazzle -t pdf -o dev-write-empty.pdf -d dev-write-empty.dsl \
+  "$DAZZLE_SGML/xml.dcl" dev-layout.xml
 echo "[exit $?]"
-head -1 dev-write-empty.log
-wc -c &lt; dev-write-empty.pdf | tr -d ' '</programlisting>
-      <screen>[exit 134]
-Unhandled exception. System.InvalidOperationException: Cannot save a PDF document with no pages.
-0</screen>
-      <para>Anders ist es bei einem Dokument ganz ohne Seitenfolge:
-        <methodname>PdfFOTBuilder.Finish</methodname> kehrt zurück, bevor
-        etwas geschrieben wird.</para>
+cat dev-write-empty.pdf
+rm dev-write-empty.pdf</programlisting>
+      <screen>dazzle:E: there is no page: the page sequence has nothing in it that can be
+    set: dev-write-empty.pdf is not written
+[exit 1]
+the PDF of yesterday</screen>
+      <para>Dieses Beispiel sichert die Regel, dazu
+        <filename>book/examples/05-pages/pages-empty.cmd</filename>, das
+        auch den ersten Grund enthält, und für die API
+        <filename>book/examples/09-library/library-errors.cs</filename> und
+        <filename>book/examples/09-library/library-file.cs</filename>.</para>
     </section>
   </section>
 </chapter>

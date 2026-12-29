@@ -11,4 +11,4 @@ dazzle:E: notAList: argument 0: OpenJade.Style.StringObj
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
 dazzle:docbook/dsssl/dazy.dsl:113:E: notANumber: argument 0: OpenJade.Style.StringObj
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
-[exit 0]
+[exit 1]

@@ -506,8 +506,9 @@
       <screen>@@lines 07-tables/tables-names.pdf.facts 4 8@@</screen>
       <para>The name often comes from an attribute, by
         <literal>(attribute-string "file")</literal>. If the element does not
-        have it there is no name, and that is not passed over: the program
-        stops and writes no PDF.</para>
+        have it there is no name, and that is not passed over: the run ends
+        with an error, and no PDF is written. The message names neither the
+        element nor the place in the stylesheet:</para>
       <screen>@@wexp 07-tables/tables-no-name.out@@</screen>
       <para>A stylesheet asks first, with <literal>(if (attribute-string
         "file") ... (empty-sosofo))</literal>.</para>

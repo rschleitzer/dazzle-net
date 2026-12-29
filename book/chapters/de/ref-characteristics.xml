@@ -18,8 +18,9 @@
       Enthält die Länge einen Anteil von <literal>(display-size)</literal>,
       geht das Merkmal verloren (<xref linkend="text-indents"/>) und, wenn es nicht vererbt wird, das ganze Flow-Objekt (<xref linkend="tables-widths-computed"/>).</para>
     <para><indexterm><primary>Invalid value for characteristic (Meldung)</primary></indexterm>Ein Wert der
-      falschen Art wird gemeldet, das Merkmal behält den Wert, den es hatte,
-      und das PDF wird geschrieben:</para>
+      falschen Art wird gemeldet, und das Merkmal behält den Wert, den es
+      hatte. Der Befehl schreibt das PDF und endet mit dem Status 1; die
+      Bibliothek löst eine Ausnahme aus:</para>
     <programlisting language="dsssl">(root
   (make simple-page-sequence
     page-width: 300pt page-height: 200pt
@@ -38,7 +39,7 @@ dazzle:ref-characteristics-refused.dsl:15:58:E: Invalid value for
     characteristic break-before
 dazzle:ref-characteristics-refused.dsl:15:58:E: notSupportedInPageModel:
     justify-spread? other than its initial value
-[exit 0]</screen>
+[exit 1]</screen>
     <screen>  text 50.0-66.7 y 29.9 Arial 10: "one"
   text 50.0-65.5 y 41.9 Arial 10: "two"
   text 50.0-72.8 y 53.9 Arial 10: "three"
@@ -255,7 +256,7 @@ dazzle:ref-characteristics-refused.dsl:15:58:E: notSupportedInPageModel:
             <entry><xref linkend="pages-columns"/></entry></row>
           <row><entry><literal>span</literal></entry>
             <entry><literal>1</literal></entry>
-            <entry>über mehrere Spalten hinweg wird nichts gesetzt: Einen anderen Wert als 1 in einer <literal>column-set-sequence</literal> lehnt die Bibliothek ab; der Befehl läuft ohne Meldung weiter</entry>
+            <entry>über mehrere Spalten hinweg wird nichts gesetzt: Ein anderer Wert als 1 in einer <literal>column-set-sequence</literal> ist ein Fehler. Der Befehl setzt den Absatz trotzdem, in seine eine Spalte, mit dem Status 1; die Bibliothek löst eine Ausnahme aus</entry>
             <entry><xref linkend="pages-columns"/></entry></row>
         </tbody>
       </tgroup>

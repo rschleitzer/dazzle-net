@@ -1,4 +1,4 @@
-#:package Dazzle.Pdf@0.14.0
+#:package Dazzle.Pdf@0.15.0
 #:property PublishAot=false
 using Dazzle.Pdf;
 

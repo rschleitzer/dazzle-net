@@ -100,7 +100,8 @@ python3 book/tools/build.py --check      # write nothing; say what differs</prog
     <programlisting language="sh">book/examples/run.sh                       # all
 book/examples/run.sh 05-pages 07-tables    # two directories
 book/examples/run.sh --record 05-pages     # write what they give now</programlisting>
-    <para>The script copies <filename>src/</filename> to a scratch
+    <para>The script copies <filename>src/</filename> and
+      <filename>Directory.Build.props</filename> to a scratch
       directory and builds the command there, in the configuration
       Release. <envar>DOTNET</envar> names another
       <command>dotnet</command> than the one on the
@@ -163,8 +164,8 @@ book/examples/run.sh --record 05-pages     # write what they give now</programli
       to the layout that moves a line by a tenth of a point is seen. A
       long document says <literal># facts: brief</literal> and is held
       by its pages, fonts, labels and links alone. A PDF that has its
-      facts there and is written no more is a failure too: a stylesheet
-      can lose its page without a message and with status 0.</para>
+      facts there and is written no more is a failure too: an example
+      can end well without writing it.</para>
     <para><option>--record</option> writes
       <filename role="made">expected/</filename> anew. It is for reading
       with <command>git diff</command> after the program changed, not
@@ -414,10 +415,7 @@ DAZZLE=<replaceable>dazzle</replaceable> book/tools/set.sh html <replaceable>out
       <para>Two programs are called <command>dazzle</command>: the
         command this repository makes, and the port to Scaly. The
         stylesheets of the outfit are written for the second. dazzle-net
-        refuses some forms of those for print, writes nothing with those
-        for HTML, and gives no effect to <option>-V</option>, by which
-        <filename>book/tools/set.sh</filename> says what is to be set.
-        Where the
+        refuses some of the forms they use and ends with an error. Where the
         command of this repository is the one on the
         <envar role="system">PATH</envar>, the other is named in
         <envar>DAZZLE</envar>. <filename>book/tools/set.sh</filename>

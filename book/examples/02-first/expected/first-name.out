@@ -1,6 +1,6 @@
 dazzle:first-name.dsl:34:E: notAString: argument 0: OpenJade.Style.NoOpProcedureObj
 dazzle:first-name.dsl:34:E: notAString: argument 0: OpenJade.Style.NoOpProcedureObj
-[exit 0]
+[exit 1]
 MEMO OF 1 March
 Opening Hours
 The library is open from *ten* to six.On Sundays it is closed.

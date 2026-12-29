@@ -2,7 +2,7 @@
 # copy, and the same page by the tool before and after.
 set -e
 mkdir dev-change-tree
-(cd "$DAZZLE_NET_ROOT" && tar -c -f - --exclude bin --exclude obj src README.md) |
+(cd "$DAZZLE_NET_ROOT" && tar -c -f - --exclude bin --exclude obj src Directory.Build.props README.md) |
   tar -x -f - -C dev-change-tree
 patch -s -p1 -d dev-change-tree < dev-change-last-line.diff
 dotnet build dev-change-tree/src/cli -c Release -o dev-change-tool > dev-change-build.log

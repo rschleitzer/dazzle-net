@@ -123,8 +123,9 @@ ln -s "$PWD/HouseSerif-Bold.ttf" ~/"Library/Fonts/House Serif Bold.ttf"</program
       Die Art der Schrift beachtet die Liste nicht: Eine fehlende
       Schreibmaschinenschrift wird zu Arial wie jede andere. Unter macOS
       kommt die Liste nie zum Zug, weil dort schon die Suche mit Arial
-      antwortet. Ist keine der sechs da, scheitert der Lauf mit einer
-      Ausnahme. Dieses Programm hat einen Font-Resolver, der keine Schrift
+      antwortet. Ist keine der sechs da, scheitert der Lauf,
+      bei der Bibliothek mit einer Ausnahme, beim Werkzeug mit einer
+      Meldung und dem Status 1. Dieses Programm hat einen Font-Resolver, der keine Schrift
       kennt und aufschreibt, wonach er gefragt wird:</para>
     <programlisting language="csharp">@@file 01-install/install-fonts-none.cs@@</programlisting>
     <screen>@@wexp 01-install/install-fonts-none.out@@</screen>
@@ -204,11 +205,12 @@ ln -s "$PWD/HouseSerif-Bold.ttf" ~/"Library/Fonts/House Serif Bold.ttf"</program
     <para><indexterm><primary>Schrift</primary><secondary>unter Linux</secondary></indexterm><indexterm><primary>Container</primary></indexterm><indexterm><primary>Linux</primary></indexterm>Unter Linux sucht die Bibliothek wie unter macOS, in denselben vier
       Verzeichnissen, die ein Linux-System nicht hat. Was unter
       <filename role="made">/usr/share/fonts</filename> installiert ist,
-      findet sie nicht. Ohne weiteres Zutun bricht der Lauf beim
-      ersten Text eines PDF mit einer Ausnahme ab, <computeroutput>No font
-      for the family "Helvetica"</computeroutput> (keine Schrift für die
-      Familie „Helvetica“) oder mit dem Namen der Familie, die der Text
-      sonst verlangt.</para>
+      findet sie nicht. Ohne weiteres Zutun endet der Lauf beim
+      ersten Text eines PDF mit <computeroutput>No font for the family
+      "Helvetica"</computeroutput> (keine Schrift für die Familie
+      „Helvetica“) oder mit dem Namen der Familie, die der Text sonst
+      verlangt: bei der Bibliothek mit einer Ausnahme, beim Werkzeug mit
+      dieser Meldung und dem Status 1.</para>
     <para><emphasis>Ein Programm</emphasis> trägt einen Font-Resolver ein,
       wie im vorigen Abschnitt, mit Dateien, die es mitbringt, oder mit denen
       des Systems.</para>

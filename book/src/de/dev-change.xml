@@ -182,7 +182,7 @@ python3 book/tools/build.py</programlisting>
       Merkmal in <xref linkend="ref-characteristics"/> von den übergangenen
       zu den gelesenen wandern, das Beispiel käme in das Kapitel über
       Text, das <filename>README.md</filename> bekäme eine Zeile und
-      die Version von Dazzle.Pdf ihre nächste Nummer. An dem Tag, an dem
+      die Version ihre nächste Nummer. An dem Tag, an dem
       dies in den Quellen geschieht, lässt sich der Diff nicht mehr
       anwenden, und das Beispiel schlägt fehl: Dann tritt hier eine andere
       kleine Änderung an seine Stelle.</para>
@@ -331,7 +331,8 @@ python3 book/tools/build.py</programlisting>
                 <xref linkend="dev-write"/></entry>
             </row>
             <row>
-              <entry>eine Projektdatei, der Workflow</entry>
+              <entry><filename>Directory.Build.props</filename>, eine
+                Projektdatei, der Workflow</entry>
               <entry><xref linkend="install-what"/>,
                 <xref linkend="install-tool"/>,
                 <xref linkend="install-project"/>,
@@ -395,7 +396,7 @@ python3 book/tools/build.py</programlisting>
     <section xml:id="dev-change-commit">
       <title>Ein Commit ist eine einzige Zeile, die sagt, was jetzt gilt</title>
       <para><indexterm><primary>Betreffzeile eines Commits</primary></indexterm>Ein Commit hat eine Betreffzeile und keinen Rumpf. Die
-        Betreffzeile nennt das Paket mit seiner neuen Version, dann kommt
+        Betreffzeile nennt das geänderte Paket mit der neuen Version, dann kommt
         ein Doppelpunkt, und dahinter steht, was das Paket von nun an tut,
         in den Worten des <filename>README.md</filename>:
         <quote>Dazzle.Pdf 0.7.1: a space past the edge hangs</quote> (ein

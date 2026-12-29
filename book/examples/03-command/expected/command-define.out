@@ -1,1 +1,4 @@
-from the stylesheet
+version 0.1, final, columns: 1
+version 0.1, a draft, columns: 1
+version 1.2, a draft, columns: 1
+version 0.1, final, columns: 2

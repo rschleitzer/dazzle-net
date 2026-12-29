@@ -2,9 +2,9 @@
   <title>The Command Line</title>
   <para>This chapter says what the command <command>dazzle</command>
     takes, where it finds its files, what it writes and what it says when
-    something is wrong. It describes the program as it is: some options
-    come from the parser and the style engine underneath and are taken
-    without doing anything here, and that is said where it is so.</para>
+    something is wrong. Some options come from the parser and the style engine
+    underneath and are taken without doing anything here; that is said
+    where it is so.</para>
 
   <section xml:id="command-synopsis">
     <title>How It Is Called</title>
@@ -37,7 +37,7 @@ dazzle -d generate.dsl model.sgml</programlisting>
           (<xref linkend="command-xml"/>). A hyphen alone stands for the
           standard input, and so does no file at all. The stylesheet
           then has to be named with <option>-d</option>; without it the
-          run ends with <literal>ERROR: initSpecParser failed</literal>.
+          run ends with the message <literal>no stylesheet</literal>.
           Behind <option>-d</option> a hyphen is the name of a
           file.</para>
       </listitem>
@@ -46,13 +46,9 @@ dazzle -d generate.dsl model.sgml</programlisting>
           <option>-d</option> the last one given counts.</para>
       </listitem>
     </itemizedlist>
-    <para><indexterm><primary>option</primary><secondary>unknown</secondary></indexterm>An unknown option is not reported. It is passed over and
-      <emphasis>ends the options</emphasis>, so that the ones behind it
-      are taken for files. If the program says that it cannot open a file
-      called <literal>-d</literal>, look at the option before it:</para>
+    <para><indexterm><primary>option</primary><secondary>unknown</secondary></indexterm>An unknown option is an error, and the run ends before anything
+      is read or written:</para>
     <screen>@@wexp 03-command/command-unknown.out@@</screen>
-    <para>In the second call nothing but the document stood behind the
-      unknown option, and it was harmless.</para>
   </section>
 
   <section xml:id="command-options">
@@ -84,8 +80,8 @@ dazzle -d generate.dsl model.sgml</programlisting>
           </row>
           <row>
             <entry><option>-V</option></entry>
-            <entry>name, name=value</entry>
-            <entry>Nothing: it is taken, and no name is defined. <xref linkend="command-values"/>.</entry>
+            <entry>name, name=text, (define ...)</entry>
+            <entry>Defines a name of the stylesheet, over the stylesheet's own definition. May be given more than once. <xref linkend="command-values"/>.</entry>
           </row>
           <row>
             <entry><option>-i</option>, <option>--include</option></entry>
@@ -150,17 +146,17 @@ dazzle -d generate.dsl model.sgml</programlisting>
           <row>
             <entry><option>-f</option>, <option>--error-file</option></entry>
             <entry>file</entry>
-            <entry>Meant to write the messages to a file, but loses them. Do not use it. <xref linkend="command-messages"/>.</entry>
+            <entry>The messages go to this file and not to the standard error. <xref linkend="command-messages"/>.</entry>
           </row>
           <row>
             <entry><option>-v</option>, <option>--version</option></entry>
             <entry></entry>
-            <entry>Prints the version of the parser, not of <command>dazzle</command>, and goes on.</entry>
+            <entry>Prints the version of the parser, not of <command>dazzle</command>, and goes on. That of <command>dazzle</command> is in the first line <option>-h</option> prints.</entry>
           </row>
           <row>
             <entry><option>-h</option>, <option>--help</option></entry>
             <entry></entry>
-            <entry>Prints nothing and ends with status 0.</entry>
+            <entry>Prints a short list of the options and ends with status 0.</entry>
           </row>
           <row>
             <entry><option>-a</option>, <option>--activate</option></entry>
@@ -205,10 +201,8 @@ dazzle -d generate.dsl model.sgml</programlisting>
       small letters.</para>
     <para>Words behind the type, joined by hyphens as in
       <literal>-t sgml-html</literal>, are taken, and nothing looks at
-      them. An unknown type is reported,
-      <literal>Error: Unknown output type</literal>, and the run goes on
-      with the type it had before, <literal>sgml</literal> if none was
-      given.</para>
+      them. An unknown type is an error, <literal>unknown output
+      type</literal>, and ends the run before anything is read.</para>
   </section>
 
   <section xml:id="command-stylesheet">
@@ -229,7 +223,9 @@ dazzle -d generate.dsl model.sgml</programlisting>
     <programlisting language="dsssl">@@file 03-command/command-specs.dsl@@</programlisting>
     <programlisting language="sh">@@file 03-command/command-specs.cmd@@</programlisting>
     <screen>@@wexp 03-command/command-specs.out@@</screen>
-    <para>In a shell where <literal>#</literal> begins a comment only at
+    <para>No specification has the ID of the third call. The program says
+      so; no rule takes the document then, and its bare text goes to the
+      standard output. In a shell where <literal>#</literal> begins a comment only at
       the beginning of a word, as in most, no quotes are needed.</para>
     <para>A definition counts before one of the same name in a specification
       that <literal>use</literal> takes in; of two rules with the
@@ -240,16 +236,50 @@ dazzle -d generate.dsl model.sgml</programlisting>
 
   <section xml:id="command-values">
     <title>Handing a Value to a Stylesheet</title>
-    <para><indexterm><primary><option>-V</option></primary></indexterm><indexterm><primary>variable</primary><secondary>from the command line</secondary></indexterm><indexterm><primary>parameter</primary><see>variable</see></indexterm>The option <option>-V</option> exists to define a name of the
-      stylesheet from outside. Here it has no effect, whether it is
-      given as <literal>-V name</literal>,
-      <literal>-V name=value</literal> or with a whole definition: no
-      name is defined, and no message says so. Beware of a test such as
-      <literal>(if draft ...)</literal>: a name nobody defined counts as
-      true, with <option>-V</option> and without it.</para>
-    <para><indexterm><primary><option>-i</option></primary></indexterm><indexterm><primary>marked section</primary></indexterm><indexterm><primary>parameter entity</primary></indexterm>What works is <option>-i</option>. A stylesheet is an SGML
-      document, and a part of it can stand in a marked section that is
-      read or passed over by a parameter entity:</para>
+    <para><indexterm><primary><option>-V</option></primary></indexterm><indexterm><primary>variable</primary><secondary>from the command line</secondary></indexterm><indexterm><primary>parameter</primary><see>variable</see></indexterm>The option <option>-V</option> defines a name of the stylesheet
+      from outside. It has three forms:</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>-V name</literal></term>
+        <listitem>
+          <para>defines the name as true, <literal>#t</literal>;</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>-V name=text</literal></term>
+        <listitem>
+          <para>defines it as a string. Quotation marks and backslashes in
+            the text are characters like any other;</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>-V '(define name value)'</literal></term>
+        <listitem>
+          <para>is a definition as it would stand in the stylesheet, for a
+            number, a length, a procedure. Several may stand in one
+            option.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>The stylesheet gives each name the value it has without the
+      option:</para>
+    <programlisting language="dsssl">@@file 03-command/command-define.dsl@@</programlisting>
+    <programlisting language="sh">@@file 03-command/command-define.cmd@@</programlisting>
+    <screen>@@exp 03-command/command-define.out@@</screen>
+    <para>What <option>-V</option> defines wins over the stylesheet's own
+      definition of the name, and of two options for the same name the
+      last counts. This holds for definitions: a rule handed over this way
+      is used only where the stylesheet has none for the element. A
+      parenthesis that is missing in the third form is not reported, and
+      nothing is defined.</para>
+    <para>Define in the stylesheet every name it asks for. In a test such
+      as <literal>(if draft ...)</literal> a name nobody defined counts as
+      true, without a message. Before version 0.15.0 the program took
+      <option>-V</option> and defined nothing.</para>
+    <para><indexterm><primary><option>-i</option></primary></indexterm><indexterm><primary>marked section</primary></indexterm><indexterm><primary>parameter entity</primary></indexterm>Whole parts of a stylesheet, rules included, are switched by
+      <option>-i</option>. A stylesheet is an SGML document, and a part of
+      it can stand in a marked section that is read or passed over by a
+      parameter entity:</para>
     <programlisting language="dsssl">@@file 03-command/command-draft.dsl@@</programlisting>
     <para><literal>-i draft</literal> defines the entity as
       <literal>INCLUDE</literal> before the stylesheet's own declaration,
@@ -257,11 +287,8 @@ dazzle -d generate.dsl model.sgml</programlisting>
       of a name in one specification the last counts:</para>
     <programlisting language="sh">@@file 03-command/command-draft.cmd@@</programlisting>
     <screen>@@exp 03-command/command-draft.out@@</screen>
-    <para>The same option works on marked sections of the document. For a
-      value that is not one of a few, write it into the document, for
-      instance as an attribute of its top element, or let the script that
-      calls <command>dazzle</command> write a small file of definitions
-      that the stylesheet includes as an entity.</para>
+    <para>The same option works on marked sections of the
+      document.</para>
   </section>
 
   <section xml:id="command-output">
@@ -270,23 +297,22 @@ dazzle -d generate.dsl model.sgml</programlisting>
       <option>-o</option> names. Without the option it is
       <filename role="made">output.pdf</filename> in the directory the
       command is given in, not beside the document. An empty name is
-      reported, <literal>Error: Empty output filename</literal>, and
-      <filename role="made">output.pdf</filename> is written. A file of
-      that name is replaced. The directory must exist.</para>
-    <para><indexterm><primary>stylesheet</primary><secondary>without a page sequence</secondary></indexterm>If the stylesheet makes no page sequence, no PDF is written. No
-      message says so and the status is 0; a file of an earlier run stays
-      where it is and may be taken for the new one.</para>
+      an error. A file of that name is replaced, once the new PDF is
+      complete. The directory must exist.</para>
+    <para><indexterm><primary>stylesheet</primary><secondary>without a page sequence</secondary></indexterm>If the stylesheet makes no page sequence, or one with nothing in
+      it that can be set, no PDF is written. The message begins with
+      <literal>there is no page</literal>, and the status is 1. A file of
+      an earlier run stays as it is and may be taken for the new
+      one.</para>
     <para><indexterm><primary>text file</primary></indexterm>With <literal>-t sgml</literal> and <literal>-t xml</literal>
       the files are those the stylesheet makes with
       <literal>entity</literal> and <literal>directory</literal>. A
       relative name counts from the directory the command is given in.
       <option>-o</option> has no effect.</para>
     <para><indexterm><primary>standard output</primary></indexterm>Text a stylesheet makes outside every
-      <literal>entity</literal> goes to the standard output, and the end
-      of it is lost: it is written in pieces of 8192 bytes, and the last
-      piece, which is not full, never comes out. A short text does not
-      appear at all. Write to an <literal>entity</literal>; how such text
-      still gets into a pipe is in <xref linkend="generate-output"/>.</para>
+      <literal>entity</literal> goes to the standard output, where a pipe
+      or the shell can take it:
+      <xref linkend="generate-output"/>.</para>
     <para><indexterm><primary>graphic</primary><secondary>file name</secondary></indexterm>The file name of an <literal>external-graphic</literal> that is
       relative also counts from the directory the command is given in,
       neither from the document nor from the stylesheet. A graphic that is
@@ -414,8 +440,8 @@ dazzle -d generate.dsl model.sgml</programlisting>
       well:</para>
     <programlisting language="sh">@@file 03-command/command-search.cmd@@</programlisting>
     <screen>@@wexp 03-command/command-search.out@@</screen>
-    <para>The first call writes the same text, but with these messages at
-      every run. The directory of a document with a DTD beside it, and
+    <para>The first call writes the same text, but with these messages and
+      the status 1 at every run. The directory of a document with a DTD beside it, and
       those of your own catalogs, need a <option>-D</option> in the same
       way. Without need for it, leave the option away.</para>
     <para><indexterm><primary><option>-R</option></primary></indexterm><option>-R</option> is for a program that processes documents of
@@ -507,10 +533,9 @@ dazzle -d generate.dsl model.sgml</programlisting>
       it. The program calls itself by the name of the
       file that was started; run as
       <literal>dotnet dazzle.dll</literal> it says
-      <literal>dotnet</literal>. A few messages of
-      <command>dazzle</command> itself begin with
-      <literal>Error:</literal> or <literal>ERROR:</literal> and have no
-      place.</para>
+      <literal>dotnet</literal>, but in the messages of
+      <command>dazzle</command> itself, such as that about a missing page,
+      always <literal>dazzle</literal>. These have no place.</para>
     <para><indexterm><primary>line number of a message</primary></indexterm>The line of a message is mostly <emphasis>one too high</emphasis>:
       12 for something in line 11. This holds for the first or only file
       of the document, for the stylesheet, and for every DTD and entity
@@ -532,12 +557,11 @@ dazzle -d generate.dsl model.sgml</programlisting>
       place in the entity instead of the one where it is
       called:</para>
     <screen>@@wexp 03-command/command-messages.out@@</screen>
-    <para><indexterm><primary><option>-f</option></primary></indexterm><indexterm><primary>message</primary><secondary>in a file</secondary></indexterm>To keep the messages in a file, let the shell do it:</para>
-    <programlisting language="sh">dazzle -d book.dsl book.sgml 2> messages.txt</programlisting>
-    <para>The option <option>-f</option> does not serve: the file is
-      made, an older one of the name is emptied, and the last messages,
-      up to 8192 bytes and so mostly all of them, are not written to
-      it.</para>
+    <para><indexterm><primary><option>-f</option></primary></indexterm><indexterm><primary>message</primary><secondary>in a file</secondary></indexterm>The option <option>-f</option> writes the messages to a file, where
+      otherwise the standard error has them. An older file of the name is
+      replaced:</para>
+    <programlisting language="sh">@@file 03-command/command-errorfile.cmd@@</programlisting>
+    <screen>@@wexp 03-command/command-errorfile.out@@</screen>
   </section>
 
   <section xml:id="command-warnings">
@@ -592,15 +616,15 @@ dazzle -d generate.dsl model.sgml</programlisting>
         </listitem>
       </varlistentry>
     </variablelist>
-    <para>An unknown type is reported, <literal>unknown warning
-      type</literal>, and the run goes on. Warnings do not change the exit
-      status; what is reported as an error does.</para>
+    <para>An unknown type is an error, <literal>unknown warning
+      type</literal>, and ends the run before anything is read. Warnings
+      do not change the exit status.</para>
   </section>
 
   <section xml:id="command-status">
     <title>The Exit Status</title>
-    <para><indexterm significance="preferred"><primary>exit status</primary></indexterm>The status says whether the <emphasis>document</emphasis> had
-      errors. It does not say that the output is there or right:</para>
+    <para><indexterm significance="preferred"><primary>exit status</primary></indexterm>The status says whether an error was reported, be it in the
+      document, in the stylesheet or in what was to be written:</para>
     <informaltable>
       <tgroup cols="2">
         <colspec colwidth="15*"/>
@@ -609,36 +633,41 @@ dazzle -d generate.dsl model.sgml</programlisting>
           <row><entry>Status</entry><entry>When</entry></row>
         </thead>
         <tbody>
-          <row><entry>0</entry><entry>The document has no errors. Also: with
-            errors in the stylesheet; with a stylesheet that cannot be
-            opened; with <literal>-t pdf</literal> and no page sequence;
-            with an unknown output type or an empty name for
-            <option>-o</option>; with an <literal>entity</literal> whose
-            file cannot be made; with <option>-h</option>.</entry></row>
-          <row><entry>1</entry><entry>The document has errors, and the output
-            is written all the same. Also: a document that cannot be
-            opened, unless the run is aborted for it; a catalog of <option>-c</option> that
-            cannot, a file of <option>-f</option> that cannot be
-            made.</entry></row>
-          <row><entry>134</entry><entry>The program was aborted, with the
-            words <literal>Unhandled exception</literal> and a list of
-            calls: a PDF that cannot be written; a PDF without any page,
-            to which a document that cannot be opened leads if the
-            stylesheet makes the page sequence in its rule for
-            <literal>root</literal>; pages for which there is no page model (<xref linkend="pages-models"/>); a text for which no font is found (<xref linkend="install-fonts-linux"/>); the flow objects of <xref linkend="ref-classes-stops"/>.
-            The number is that of macOS and Linux; Windows has
-            another.</entry></row>
+          <row><entry>0</entry><entry>No error was reported. Warnings do not
+            count.</entry></row>
+          <row><entry>1</entry><entry>There was an error, and what can be
+            made is written all the same: with errors in the document or in
+            the stylesheet; with a stylesheet, a document or a catalog of
+            <option>-c</option> that cannot be opened; with an
+            <literal>entity</literal> or a <literal>directory</literal>
+            that cannot be made.</entry></row>
+          <row><entry>1</entry><entry>There was an error, and the run ends
+            without a result: with an unknown option, warning or output type, an empty name
+            for <option>-o</option>, a value of <option>-E</option> that is
+            no number, or a file of <option>-f</option> that
+            cannot be made; with a PDF that has no page or cannot be
+            written; with something the engine or the PDF backend does not
+            take.</entry></row>
         </tbody>
       </tgroup>
     </informaltable>
-    <para><indexterm><primary>stack trace</primary><see>exception</see></indexterm><indexterm><primary>exception</primary></indexterm>These runs show it; the lists of calls are left out:</para>
-    <screen>@@wlines 03-command/command-status.out 1 25@@</screen>
-    <para><indexterm><primary>script</primary></indexterm><indexterm><primary>exit status</primary><secondary>in a script</secondary></indexterm>A script therefore removes the old output before the run and
-      afterwards looks at three things: the status, whether anything came
-      on the standard error, and whether the file is there.</para>
+    <para><indexterm><primary>stack trace</primary><see>exception</see></indexterm><indexterm><primary>exception</primary></indexterm>The last of these are pages for which there is no page model
+      (<xref linkend="pages-models"/>), a text for which no font is found
+      (<xref linkend="install-fonts-linux"/>) and the flow objects of
+      <xref linkend="ref-classes-stops"/>. An exception of .NET is behind
+      them; the program ends with one line about it that begins with
+      <literal>dazzle:E:</literal>, not with a stack trace. These runs
+      show the status:</para>
+    <screen>@@wexp 03-command/command-status.out@@</screen>
+    <para><indexterm><primary>script</primary></indexterm><indexterm><primary>exit status</primary><secondary>in a script</secondary></indexterm>A script therefore needs to look at the status alone:</para>
     <programlisting language="sh">@@file 03-command/command-check.cmd@@</programlisting>
-    <para><indexterm><primary>PDF</primary><secondary>empty, after an error</secondary></indexterm>After an abort for want of pages an empty file is left
-      under the name of the output.</para>
+    <para><indexterm><primary>PDF</primary><secondary>after an error</secondary></indexterm>After the status 1 it must not go on with the PDF: the file may
+      be there with a part missing, or be that of an earlier run, which
+      stays where no new one is written. What gives no message
+      (<xref linkend="command-messages"/>) does not change the status
+      either. Before version 0.15.0 the status was 0 after an error in the
+      stylesheet and with a PDF without a page, and 134 after an
+      exception.</para>
   </section>
 
   <section xml:id="command-environment">

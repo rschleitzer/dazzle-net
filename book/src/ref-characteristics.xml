@@ -18,8 +18,9 @@
       length too, in thousandths of a point. With a share of
       <literal>(display-size)</literal> in the length the characteristic is lost (<xref linkend="text-indents"/>), and where it is not inherited, the whole flow object (<xref linkend="tables-widths-computed"/>).</para>
     <para><indexterm><primary>Invalid value for characteristic (message)</primary></indexterm>A value of
-      the wrong kind is reported, the characteristic keeps the value it
-      had, and the PDF is written:</para>
+      the wrong kind is reported and the characteristic keeps the value it
+      had. The command writes the PDF and ends with the status 1; the
+      library throws:</para>
     <programlisting language="dsssl">@@flines 10-reference/ref-characteristics-refused.dsl 5 14@@</programlisting>
     <screen>@@wexp 10-reference/ref-characteristics-refused.out@@</screen>
     <screen>@@lines 10-reference/ref-characteristics-refused.pdf.facts 4 9@@</screen>
@@ -223,7 +224,7 @@
             <entry><xref linkend="pages-columns"/></entry></row>
           <row><entry><literal>span</literal></entry>
             <entry><literal>1</literal></entry>
-            <entry>nothing is set across columns: in a <literal>column-set-sequence</literal> a value other than 1 is refused by the library; the command goes on without a word</entry>
+            <entry>nothing is set across columns: in a <literal>column-set-sequence</literal> a value other than 1 is an error. The command sets the paragraph in its one column all the same, with the status 1; the library throws</entry>
             <entry><xref linkend="pages-columns"/></entry></row>
         </tbody>
       </tgroup>

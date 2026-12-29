@@ -1115,10 +1115,12 @@ page 1: 300.0 x 400.0
       <para>Oft kommt der Name aus einem Attribut, durch
         <literal>(attribute-string "file")</literal>. Hat das Element das
         Attribut nicht, gibt es keinen Namen, und das wird nicht übergangen:
-        Das Programm bricht ab und schreibt kein PDF.</para>
-      <screen>[exit 134]
-Unhandled exception. System.ArgumentException: The value cannot be an empty
-    string. (Parameter 'path')</screen>
+        Der Lauf endet mit einem Fehler, und es wird kein PDF geschrieben.
+        Die Meldung nennt weder das Element noch die Stelle im
+        Stylesheet:</para>
+      <screen>dazzle:E: the engine stopped at something it does not take: ArgumentException:
+    The value cannot be an empty string. (Parameter 'path')
+[exit 1]</screen>
       <para>Ein Stylesheet fragt deshalb zuerst danach, mit
         <literal>(if (attribute-string
         "file") ... (empty-sosofo))</literal>.</para>

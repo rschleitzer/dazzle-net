@@ -15,6 +15,7 @@ public class TransformFOTBuilder : FOTBuilder
 {
     private CmdLineApp? app_;
     private OutputCharStream? os_;
+    private readonly OutputCharStream topOs_;    // the standard output
     private bool xml_;
     private System.Collections.Generic.List<StringC>? options_;
     private System.Collections.Generic.List<StringC> openElements_;
@@ -23,6 +24,30 @@ public class TransformFOTBuilder : FOTBuilder
     private System.Collections.Generic.List<bool> preserveSdataStack_;
     private System.Collections.Generic.Stack<OpenFile> openFileStack_ = new();
     private System.Collections.Generic.Stack<string> directoryStack_ = new();
+
+    /// <summary>How many files and directories could not be made.</summary>
+    public int ErrorCount { get; private set; }
+
+    /// <summary>Is given what could not be made; without it that goes to the standard error.</summary>
+    public Action<string> Report { get; set; } = what => Console.Error.WriteLine("ERROR: " + what);
+
+    private void Error(string what)
+    {
+        ErrorCount++;
+        Report(what);
+    }
+
+    /// <summary>
+    /// The end of the document: what is held back is written. Without it the end of what went to the standard output
+    /// is lost, and all of it where that is short.
+    /// </summary>
+    public void Finish()
+    {
+        // (an exception can have left files open)
+        while (openFileStack_.Count > 0) endEntity();
+        flushPendingRe();
+        os_?.flush();
+    }
 
     // Tracks an open output file for entity flow objects
     private class OpenFile
@@ -66,26 +91,50 @@ public class TransformFOTBuilder : FOTBuilder
         preserveSdata_ = false;
         preserveSdataStack_ = new System.Collections.Generic.List<bool>();
 
-        // Create output stream
-        os_ = app_.makeStdOut();
+        // Create output stream; a record end becomes a line feed in it, as in the files
+        os_ = topOs_ = new RecordOutputCharStream(app_.makeStdOut());
 
-        // Output XML declaration if in XML mode
-        if (xml_)
-            output("<?xml version=\"1.0\"?>\n");
+        // In XML mode the standard output begins with the XML declaration, once there is something behind it
+        declaration_ = xml_;
     }
+
+    private bool declaration_;
+
+    private void put(Char c)
+    {
+        if (os_ == null) return;
+        if (declaration_ && ReferenceEquals(os_, topOs_))
+        {
+            declaration_ = false;
+            output("<?xml version=\"1.0\"?>\r");
+        }
+        // the stream leaves out a line feed, as SGML does; on the standard output one that is meant is a line end
+        if (ReferenceEquals(os_, topOs_))
+        {
+            if (c == '\n' && !afterRe_) os_.put('\r');
+            afterRe_ = c == '\r';
+        }
+        os_.put(c);
+    }
+
+    private bool afterRe_;    // whether the standard output ends with a record end
 
     private void output(string s)
     {
-        if (os_ == null) return;
         foreach (char c in s)
-            os_.put((Char)c);
+            put((Char)c);
+    }
+
+    // The line end after a document type and a paragraph: only the standard output has it, the files never had
+    private void outputLineEnd()
+    {
+        if (ReferenceEquals(os_, topOs_)) output("\r");
     }
 
     private void output(StringC s)
     {
-        if (os_ == null) return;
         for (nuint i = 0; i < s.size(); i++)
-            os_.put(s[i]);
+            put(s[i]);
     }
 
     private void flushPendingRe()
@@ -93,15 +142,6 @@ public class TransformFOTBuilder : FOTBuilder
         if (state_ == ReState.statePendingRe)
         {
             output("\r");
-            state_ = ReState.stateMiddle;
-        }
-    }
-
-    private void flushPendingReCharRef()
-    {
-        if (state_ == ReState.statePendingRe)
-        {
-            output("&#13;");
             state_ = ReState.stateMiddle;
         }
     }
@@ -131,8 +171,7 @@ public class TransformFOTBuilder : FOTBuilder
                 case '&': output("&amp;"); break;
                 case '"': output("&quot;"); break;
                 default:
-                    if (os_ != null)
-                        os_.put(c);
+                    put(c);
                     break;
             }
         }
@@ -162,20 +201,19 @@ public class TransformFOTBuilder : FOTBuilder
         for (nuint i = 0; i < size; i++)
         {
             Char c = data[i];
+            // a line end is held back until something follows it
+            if (c != '\r') flushPendingRe();
             switch (c)
             {
                 case '<': output("&lt;"); break;
                 case '>': output("&gt;"); break;
                 case '&': output("&amp;"); break;
                 case '\r':
-                    if (state_ == ReState.stateMiddle)
-                        state_ = ReState.statePendingRe;
-                    else
-                        flushPendingReCharRef();
+                    flushPendingRe();
+                    state_ = ReState.statePendingRe;
                     break;
                 default:
-                    if (os_ != null)
-                        os_.put(c);
+                    put(c);
                     break;
             }
         }
@@ -269,7 +307,8 @@ public class TransformFOTBuilder : FOTBuilder
             output(nic.systemId);
             output("\"");
         }
-        output(">\n");
+        output(">");
+        outputLineEnd();
     }
 
     // Entity reference
@@ -308,7 +347,7 @@ public class TransformFOTBuilder : FOTBuilder
             else
             {
                 // Could not open file
-                Console.Error.WriteLine($"ERROR: could not open file '{filename}'");
+                Error($"could not open file '{filename}'");
                 ofp.fileByteStream = null;
                 ofp.os = null;
             }
@@ -355,7 +394,7 @@ public class TransformFOTBuilder : FOTBuilder
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"ERROR: could not create directory '{dirPath}': {ex.Message}");
+                Error($"could not create directory '{dirPath}': {ex.Message}");
             }
         }
 
@@ -410,7 +449,7 @@ public class TransformFOTBuilder : FOTBuilder
 
     public override void endParagraph()
     {
-        output("\n");
+        outputLineEnd();
         end();
     }
 
@@ -595,13 +634,15 @@ public class ElementFlowObj : TransformCompoundExtensionFlowObj
         string n = name.ToString();
         if (n == "gi")
             value.convertString(out nic_.gi);
-        // attributes would need special handling
+        else if (n == "attributes")
+            value.convertStringPairList(out nic_.attributes);
     }
 
     public override FOTBuilder.ExtensionFlowObj copy()
     {
         var c = new ElementFlowObj();
         c.nic_.gi = new StringC(nic_.gi);
+        c.nic_.attributes = new System.Collections.Generic.List<StringC>(nic_.attributes);
         return c;
     }
 }
@@ -627,12 +668,15 @@ public class EmptyElementFlowObj : TransformExtensionFlowObj
         string n = name.ToString();
         if (n == "gi")
             value.convertString(out nic_.gi);
+        else if (n == "attributes")
+            value.convertStringPairList(out nic_.attributes);
     }
 
     public override FOTBuilder.ExtensionFlowObj copy()
     {
         var c = new EmptyElementFlowObj();
         c.nic_.gi = new StringC(nic_.gi);
+        c.nic_.attributes = new System.Collections.Generic.List<StringC>(nic_.attributes);
         return c;
     }
 }

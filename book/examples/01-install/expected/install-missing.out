@@ -1,2 +1,3 @@
-install-missing.out: 0 bytes
+there is no page: the stylesheet made no page sequence for the document (the SGML catalog "elsewhere/catalog" is not there)
+the file is there: False
 the catalog is there: True

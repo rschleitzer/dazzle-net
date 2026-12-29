@@ -46,7 +46,7 @@
       Without <option>-o</option> the file would be called
       <filename role="made">output.pdf</filename>. On Linux the program
       finds no fonts until it is given some, and the run ends with an
-      exception: <xref linkend="install-fonts-linux"/>.</para>
+      error and without a PDF: <xref linkend="install-fonts-linux"/>.</para>
   </section>
 
   <section xml:id="first-stylesheet">
@@ -152,9 +152,7 @@
     <para>A stylesheet can write as many files as it likes, also into
       directories it makes: <xref linkend="generate"/>. Text that is
       made outside an <literal>entity</literal> goes to the standard
-      output, and its end is lost there
-      (<xref linkend="command-output"/>); a stylesheet for text begins
-      with an <literal>entity</literal>.</para>
+      output (<xref linkend="generate-output"/>).</para>
   </section>
 
   <section xml:id="first-mistakes">
@@ -184,7 +182,7 @@
       number, 34, is that of the end of the stylesheet's text, not of the
       mistake, which is in line 26: when an expression goes wrong while it
       is evaluated, the message says the file, and the line does not help.
-      The exit status is 0. The rule is passed over, and the
+      The exit status is 1. The rule is passed over, and the
       paragraphs are processed as if they had none:</para>
     <screen>@@lines 02-first/first-name.out 4 6@@</screen>
     <para><indexterm><primary>characteristic</primary><secondary>misspelt</secondary></indexterm>The third says nothing at all. With
@@ -196,8 +194,9 @@
       first.</para>
     <para><indexterm><primary>stylesheet</primary><secondary>without a page sequence</secondary></indexterm>The fourth is a wrong pairing: <option>-t pdf</option> with
       <filename role="made">first-text.dsl</filename>, a stylesheet that
-      makes no page sequence. No PDF is written, and nothing says so.
-      All that is set in a PDF stands in a
+      makes no page sequence:</para>
+    <screen>@@wexp 02-first/first-pages.out@@</screen>
+    <para>All that is set in a PDF stands in a
       <literal>simple-page-sequence</literal> or a
       <literal>page-sequence</literal>: <xref linkend="pages"/>.</para>
     <para>More on messages is in <xref linkend="command-messages"/>, on

@@ -1,7 +1,6 @@
-if dazzle -d generate-shop.dsl "$DAZZLE_SGML/xml.dcl" \
-     generate-shop.xml 2> messages.txt && [ ! -s messages.txt ]
+if dazzle -d generate-shop.dsl "$DAZZLE_SGML/xml.dcl" generate-shop.xml
 then
   echo "generated"
 else
-  cat messages.txt; echo "stopped"; exit 1
+  echo "stopped"; exit 1
 fi

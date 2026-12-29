@@ -94,8 +94,10 @@
           Ausdruck steht, geht verloren.</para>
       </listitem>
       <listitem>
-        <para>Von der Kommandozeile kommt kein Wert, nur ein Schalter mit
-          <option>-i</option> (<xref linkend="command-values"/>).</para>
+        <para>Die Bibliothek hat kein Argument für einen Wert, den ein
+          Stylesheet bekommen soll, wie ihn beim Befehl
+          <option>-V</option> vorgibt; das erledigt ein kleines Stylesheet
+          (<xref linkend="library-builtins"/>).</para>
       </listitem>
       <listitem>
         <para>Die Transformationssprache der Norm gibt es nicht.</para>
@@ -133,7 +135,7 @@
           Spalten (<xref linkend="pages-models"/>).</para>
       </listitem>
       <listitem>
-        <para><indexterm><primary>Formel</primary></indexterm>Keine Formeln. Bei einem Bruch mit Zähler und Nenner bricht der Lauf ab
+        <para><indexterm><primary>Formel</primary></indexterm>Keine Formeln. Ein Bruch mit Zähler und Nenner ist ein Fehler und ergibt kein PDF
           (<xref linkend="ref-classes-stops"/>).</para>
       </listitem>
       <listitem>
@@ -188,10 +190,10 @@
           Ausgaben von OpenJade (<xref linkend="command-type"/>).</para>
       </listitem>
       <listitem>
-        <para>Keine Attribute aus <literal>attributes:</literal>; Tags werden
-          mit <literal>formatting-instruction</literal> geschrieben
-          (<xref linkend="generate-attributes"/>). Was außerhalb einer Datei
-          steht, verliert sein Ende (<xref linkend="command-output"/>).</para>
+        <para>Kein Ausgabetyp für HTML: <literal>sgml-html</literal> wird
+          angenommen, aber geschrieben wird wie mit <literal>sgml</literal>
+          (<xref linkend="docbook-html"/>). Keine Klasse, die eine Datei
+          kopiert.</para>
       </listitem>
       <listitem>
         <para>Keine Schnittstelle für Text in der Bibliothek
@@ -255,7 +257,7 @@
           </row>
           <row>
             <entry>Attribute geschriebener Elemente</entry>
-            <entry>nein</entry>
+            <entry>ja</entry>
             <entry>ja; <literal>-t sgml-html</literal> für
               HTML-Seiten</entry>
           </row>
@@ -285,7 +287,7 @@
           </row>
           <row>
             <entry>Ein Wert mit <option>-V</option></entry>
-            <entry>ohne Wirkung; <option>-i</option> als Schalter</entry>
+            <entry>definiert den Namen; nicht in der Bibliothek</entry>
             <entry>definiert den Namen</entry>
           </row>
           <row>

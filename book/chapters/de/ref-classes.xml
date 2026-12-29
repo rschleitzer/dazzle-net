@@ -191,33 +191,41 @@
       wo er steht. Inhalt für einen Port dagegen, den dieses Backend nicht
       anbietet, und ein <literal>multi-mode</literal>, das in
       <literal>multi-modes</literal> einen Modus nennt, beenden den Lauf mit
-      einer .NET-Ausnahme und ohne PDF:</para>
-    <screen>fraction: status 134
-Unhandled exception. System.NullReferenceException
-script: status 134
-Unhandled exception. System.NullReferenceException
-mark: status 134
-Unhandled exception. System.NullReferenceException
-fence: status 134
-Unhandled exception. System.NullReferenceException
-radical: status 134
-Unhandled exception. System.NullReferenceException
-math-operator: status 134
-Unhandled exception. System.NullReferenceException
-multi-mode: status 134
-Unhandled exception. System.ArgumentOutOfRangeException</screen>
+      einem Fehler und ohne PDF. Der Befehl meldet es in einer Zeile, und
+      der Status ist 1. Die Zeile nennt die .NET-Ausnahme, mit der die Engine
+      endete, nicht die Klasse oder den Port; hier ist sie hinter diesem
+      Namen abgeschnitten:</para>
+    <screen>fraction: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+script: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+mark: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+fence: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+radical: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+math-operator: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+multi-mode: status 1
+dazzle:E: the engine stopped at something it does not take: ArgumentOutOfRangeException</screen>
     <para><indexterm><primary>Tabellenzelle</primary><secondary>außerhalb einer Tabelle</secondary></indexterm>Dasselbe tun eine Zelle und eine Spalte, die in keiner Tabelle stehen.
       Eine Tabellenzeile außerhalb einer Tabelle wird gemeldet, und was in
       ihr steht, wird gesetzt; ein Tabellenteil außerhalb einer Tabelle ist
       eine Sequenz:</para>
     <screen>table-part: status 0
-table-row: status 0
+table-row: status 1
 dazzle:E: tableRowOutsideTable
-table-cell: status 134
-Unhandled exception. System.ArgumentOutOfRangeException
-table-column: status 134
-Unhandled exception. System.ArgumentOutOfRangeException</screen>
-    <para><indexterm><primary>Ausnahme</primary></indexterm>Auch bei einer <literal>external-graphic</literal> ohne Dateinamen
+table-cell: status 1
+dazzle:E: the engine stopped at something it does not take: ArgumentOutOfRangeException
+table-column: status 1
+dazzle:E: the engine stopped at something it does not take: ArgumentOutOfRangeException</screen>
+    <para><indexterm><primary>Ausnahme</primary></indexterm>Bei einem Programm, das die Bibliothek verwendet, kommt eine solche
+      Ausnahme unverändert an, als <code>NullReferenceException</code> oder
+      <code>ArgumentOutOfRangeException</code> und nicht als
+      <classname>DssslProcessingException</classname>
+      (<xref linkend="library-errors"/>).</para>
+    <para>Auch bei einer <literal>external-graphic</literal> ohne Dateinamen
       bricht das Programm ab (<xref linkend="tables-graphics-names"/>),
       ebenso bei einer Tabelle, die in einer Zeile eines Tabellenkopfs steht
       und selbst einen Kopf hat (<xref linkend="tables-nested"/>), bei einer
@@ -276,9 +284,9 @@ fraction: a</screen>
       <literal>simple-page-sequence</literal> wird viermal ausgegeben, und
       zwar vor dem Inhalt. Ports gibt es hier überhaupt keine: Ein Kopf oder
       ein Fuß in einem <literal>table-part</literal> ist für ein PDF richtig,
-      hier aber bricht das Programm dabei ab, mit derselben Ausnahme wie bei
+      hier aber bricht das Programm dabei ab, mit derselben Meldung wie bei
       einem Zähler.</para>
-    <screen>table, -t sgml: status 134
-Unhandled exception. System.NullReferenceException</screen>
+    <screen>table, -t sgml: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException</screen>
   </section>
 </appendix>

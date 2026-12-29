@@ -10,7 +10,7 @@
 
     <!-- NuGet Package -->
     <PackageId>Dazzle.Pdf</PackageId>
-    <Version>0.14.0</Version>
+    <Version>$(DazzleVersion)</Version>
     <Authors>Ralf Schleitzer</Authors>
     <Description>DSSSL-to-PDF processor using OpenJade: sets the pages itself and writes them with PDFsharp. Includes table support and a clean DssslProcessor API.</Description>
     <PackageTags>dsssl;openjade;pdf;pdfsharp</PackageTags>
@@ -21,10 +21,11 @@
   </PropertyGroup>
 
   <!-- OpenJadeSource names a checkout of openjade-net to build against instead of the packages
-       (dotnet build -p:OpenJadeSource=../openjade-net), for changes to both before a release -->
+       (dotnet build -p:OpenJadeSource=/path/to/openjade-net, an absolute path: a relative one
+       counts from the directory of the project), for changes to both before a release -->
   <ItemGroup Condition="'$(OpenJadeSource)' == ''">
-    <PackageReference Include="OpenSP" Version="1.5.5" />
-    <PackageReference Include="OpenJade" Version="1.6.1" />
+    <PackageReference Include="OpenSP" Version="$(OpenSPVersion)" />
+    <PackageReference Include="OpenJade" Version="$(OpenJadeVersion)" />
   </ItemGroup>
   <ItemGroup Condition="'$(OpenJadeSource)' != ''">
     <ProjectReference Include="$(OpenJadeSource)\src\OpenSP\OpenSP.csproj" />
@@ -36,6 +37,10 @@
     <!-- PDFsharp 6.2.4 brings 8.0.1, which has two known denial-of-service vulnerabilities
          (CVE-2026-70162, CVE-2026-84008); 8.0.2 is the patched release of that line -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="dazzle" />
   </ItemGroup>
 
   <ItemGroup>

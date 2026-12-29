@@ -10,7 +10,7 @@
 
     <!-- NuGet Package -->
     <PackageId>Dazzle</PackageId>
-    <Version>0.1.1</Version>
+    <Version>$(DazzleVersion)</Version>
     <Authors>Ralf Schleitzer</Authors>
     <Description>A library for processing DSSSL stylesheets using the OpenJade style engine</Description>
     <PackageTags>sgml;dsssl;openjade</PackageTags>
@@ -20,9 +20,14 @@
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="OpenSP" Version="1.5.4" />
-    <PackageReference Include="OpenJade" Version="1.3.6" />
+  <!-- (OpenJadeSource: see ../pdf/Dazzle.Pdf.csproj) -->
+  <ItemGroup Condition="'$(OpenJadeSource)' == ''">
+    <PackageReference Include="OpenSP" Version="$(OpenSPVersion)" />
+    <PackageReference Include="OpenJade" Version="$(OpenJadeVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OpenJadeSource)' != ''">
+    <ProjectReference Include="$(OpenJadeSource)\src\OpenSP\OpenSP.csproj" />
+    <ProjectReference Include="$(OpenJadeSource)\src\OpenJade\OpenJade.csproj" />
   </ItemGroup>
 
   <ItemGroup>

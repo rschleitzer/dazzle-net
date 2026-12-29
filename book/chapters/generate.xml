@@ -119,8 +119,8 @@
             <literal>gi:</literal> is the name. It has no default: an
             element without it is written
             <literal>&lt;&gt;...&lt;/&gt;</literal>.
-            <literal>attributes:</literal> is accepted and not written
-            (<xref linkend="generate-attributes"/>).</para>
+            <literal>attributes:</literal> are the attributes of the start
+            tag (<xref linkend="generate-attributes"/>).</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -232,8 +232,8 @@ cat notes/note.txt; echo</programlisting>
     <title>Line Ends</title>
     <para><indexterm><primary>line end</primary><secondary>in text output</secondary></indexterm>A line end in a string is the character
       <literal>\U-000D;</literal>, carriage return, and a file gets a
-      line feed for it, on every system. Whether it comes out where it
-      stands depends on the flow object:</para>
+      line feed for it, on every system. It comes out where it stands,
+      in text as in a <literal>formatting-instruction</literal>:</para>
     <programlisting language="dsssl">(define eol "\U-000D;")
 
 (define (instruction string)
@@ -256,7 +256,9 @@ one
 two
 
 == generate-lines-2.txt
-onetwo&amp;#13;three
+one
+two
+three
 == generate-lines-3.txt
 one
 two
@@ -266,24 +268,10 @@ three
 onetwo
 three
 fourfive</screen>
-    <para><indexterm><primary><literal>literal</literal></primary></indexterm>The first and the third file are right. In the second, one
-      <literal>literal</literal> holds more than one line, and that does
-      not work: a line end in text is held back until the next
-      flow object or piece of text begins or the file ends; the characters behind it in
-      the same piece come first. If a
-      second one comes while the first is still held back, the text gets
-      <literal>&amp;#13;</literal> and both line ends are gone. The
-      rules that follow from it:</para>
-    <itemizedlist>
-      <listitem>
-        <para>A <literal>literal</literal> has one line end at most, and
-          it is the last character.</para>
-      </listitem>
-      <listitem>
-        <para>A <literal>formatting-instruction</literal> writes line
-          ends where they stand, as many as there are.</para>
-      </listitem>
-    </itemizedlist>
+    <para><indexterm><primary><literal>literal</literal></primary></indexterm>In the first file each <literal>literal</literal> has its line
+      end, in the second one <literal>literal</literal> has two, in the
+      third a <literal>formatting-instruction</literal> has three. Before version 0.15.0 a line end inside a <literal>literal</literal>
+      came out behind it.</para>
     <para><indexterm><primary>line end</primary><secondary>in a string of a stylesheet</secondary></indexterm>The fourth file tries the ways to write a line end in a
       stylesheet. <literal>\U-000D;</literal>,
       <literal>&amp;#13;</literal> and a string that simply goes on in
@@ -329,24 +317,18 @@ Fish &amp; chipsFriday is fish day.
 Come early.
 XML:
 == generate-text-1.txt
-Fish &amp;amp; chipsFriday is fish day.Come 
-&lt;em&gt;early&lt;/em&gt;
+Fish &amp;amp; chipsFriday is fish day.
+Come &lt;em&gt;early&lt;/em&gt;
 .
 == generate-text-2.txt
 Fish &amp; chipsFriday is fish day.
 Come early.</screen>
-    <para><indexterm><primary>line end</primary><secondary>in an XML document</secondary></indexterm>In SGML each line of the text arrives by itself, and the line
-      ends come out in their places. In XML a stretch of text arrives
-      whole, and its line end is held back to the end of the stretch: it
-      stands behind <literal>Come</literal> and no longer behind
-      <literal>day.</literal> With two line ends in the stretch,
-      <literal>&amp;#13;</literal> appears. So for XML documents whose
-      line ends matter, take the text with <literal>data</literal> and
-      write it with <literal>formatting-instruction</literal>, as the
-      second file does. The string has a carriage return and a line
-      feed for every line end of an XML document, a carriage return
-      alone for one of an SGML document; the file gets one line feed for
-      either.</para>
+    <para><indexterm><primary>line end</primary><secondary>in an XML document</secondary></indexterm>The line ends of the text come out in their places, in SGML and in
+      XML, either way. The string of <literal>data</literal> has a carriage
+      return and a line feed for every line end of an XML document, a
+      carriage return alone for one of an SGML document; the file gets one
+      line end for either. A procedure that takes such a string apart has
+      to know it.</para>
     <para><indexterm><primary>text output</primary><secondary>white space</secondary></indexterm>White space in text is written as it is, indentation
       included. White space between elements is there or not as the
       document type says: where only elements are allowed, the parser
@@ -371,49 +353,32 @@ Come early.</screen>
       <literal>List&amp;lt;Order&amp;gt;</literal>. Code is written with
       <literal>formatting-instruction</literal>.</para>
     <para><indexterm><primary>attribute</primary><secondary>of an element that is written</secondary></indexterm>The characteristic <literal>attributes:</literal> of
-      <literal>element</literal> and <literal>empty-element</literal> is
-      accepted, and nothing is written for it. An element with
-      attributes is written with
-      <literal>formatting-instruction</literal>, by a procedure that
-      puts the tag together and escapes the values:</para>
-    <programlisting language="dsssl">(define (escaped text)
-  (apply string-append
-         (map (lambda (c)
-                (case c
-                  ((#\&amp;) "&amp;#38;amp;")
-                  ((#\&lt;) "&amp;#38;lt;")
-                  ((#\") "&amp;#38;quot;")
-                  (else (string c))))
-              (string-&gt;list text))))
-
-(define (start-tag name #!rest attributes)
-  (let loop ((rest attributes) (tag (string-append "&lt;" name)))
-    (if (null? rest)
-        (make formatting-instruction data: (string-append tag "&gt;"))
-        (loop (cddr rest)
-              (string-append tag " " (car rest)
-                             "=\"" (escaped (cadr rest)) "\"")))))
-
-(define (end-tag name)
-  (make formatting-instruction
-    data: (string-append "&lt;/" name "&gt;\U-000D;")))
-
-(element memo
-  (make entity system-id: "generate-attributes.txt"
-    (make element gi: "memo"
-      attributes: (list (list "date" (attribute-string "date")))
-      (literal "first way"))
-    (start-tag "memo" "date" (attribute-string "date")
-                      "title" (data (select-elements
-                                      (children (current-node)) "subject")))
-    (literal "second way")
-    (end-tag "memo")))</programlisting>
-    <screen>&lt;memo&gt;first way&lt;/memo&gt;
-&lt;memo date="2026-03-01" title="Fish &amp;amp; chips"&gt;second way&lt;/memo&gt;</screen>
-    <para><literal>start-tag</literal> takes the name of the element and
-      then names and values in turn. The end tag brings its line end
-      itself, and only because the procedure says so: running text can
-      have one without.</para>
+      <literal>element</literal> and <literal>empty-element</literal> takes
+      a list, and in it for each attribute a list of two strings, the name
+      and the value. In a value the quotation mark is escaped too, as
+      <literal>&amp;quot;</literal>:</para>
+    <programlisting language="dsssl">(element memo
+  (let ((subject (data (select-elements (children (current-node))
+                                        "subject"))))
+    (make entity system-id: "generate-attributes.txt"
+      (make element gi: "memo"
+        attributes: (list (list "date" (attribute-string "date"))
+                          (list "title" subject))
+        (literal "Fish &amp; \"chips\" &lt; 5"))
+      (make empty-element gi: "sign"
+        attributes: '(("text" "Fish &amp; \"chips\" &lt; 5") ("side" "left"))))))</programlisting>
+    <programlisting language="sh">dazzle -t xml -d generate-attributes.dsl "$DAZZLE_SGML/xml.dcl" generate-memo.xml</programlisting>
+    <screen>&lt;memo date="2026-03-01" title="Fish &amp;amp; chips"&gt;Fish &amp;amp; "chips" &amp;lt; 5&lt;/memo&gt;
+&lt;sign text="Fish &amp;amp; &amp;quot;chips&amp;quot; &amp;lt; 5" side="left"/&gt;</screen>
+    <para>An empty list gives no attributes. What is no list of such pairs
+      is an error, <literal>Invalid value for characteristic
+      attributes</literal>: a value of <literal>#f</literal>, as
+      <literal>attribute-string</literal> gives it for an attribute that
+      is not there, a number, and an empty string as well. The attribute
+      and those behind it are then missing in the tag. An attribute that
+      may be missing or empty is therefore put into the list only where it
+      has a value. Before version 0.15.0 <literal>attributes:</literal> was
+      accepted and not written.</para>
   </section>
 
   <section xml:id="generate-paths">
@@ -442,8 +407,9 @@ Come early.</screen>
       (file "inner.txt" "inside")
       (literal "after"))
     (file "readme.txt" "one again")))</programlisting>
-    <screen>ERROR: could not open file 'generate-out/missing/two.txt'
-[exit 0]
+    <screen>dazzle:E: could not open file 'generate-out/missing/two.txt'
+two
+[exit 1]
 generate-out/inner.txt: inside
 generate-out/outer.txt: before after
 generate-out/readme.txt: one again
@@ -478,9 +444,10 @@ generate-out/source/model/Three.cs: three</screen>
     </itemizedlist>
     <para><indexterm><primary>exit status</primary><secondary>of text output</secondary></indexterm>A file that cannot be opened and a directory that cannot be
       made are reported on the standard error, the rest is written, and
-      the exit status is 0. The content of the file that was not opened
-      is not dropped. It goes where the output went before, which may be
-      another file:</para>
+      the exit status is 1. The content of the file that was not opened
+      is not dropped. It goes where the output went before: above, the word
+      <literal>two</literal> went to the standard output. It may be another
+      file, too:</para>
     <programlisting language="dsssl">(root
   (make entity system-id: "generate-lost.txt"
     (literal "[")
@@ -488,8 +455,8 @@ generate-out/source/model/Three.cs: three</screen>
       (make entity system-id: "one.txt"
         (literal "where does this go?")))
     (literal "]")))</programlisting>
-    <screen>ERROR: could not create directory 'generate-memo.xml'
-ERROR: could not open file 'generate-memo.xml/one.txt'
+    <screen>dazzle:E: could not create directory 'generate-memo.xml'
+dazzle:E: could not open file 'generate-memo.xml/one.txt'
 [where does this go?]</screen>
     <para>Here <literal>path:</literal> names a file that exists, so
       there is no such directory, and the text of
@@ -501,16 +468,30 @@ ERROR: could not open file 'generate-memo.xml/one.txt'
   <section xml:id="generate-output">
     <title>The Standard Output</title>
     <para><indexterm significance="preferred"><primary>standard output</primary></indexterm>What stands in no <literal>entity</literal> goes to the
-      standard output, and its end is lost. The output is written in
-      blocks of 8192 bytes, and the last block, which is not full, is
-      never written. The following stylesheet writes 2000 numbered
-      lines:</para>
+      standard output, for a pipe or for a file the shell names:</para>
+    <programlisting language="dsssl">(root
+  (literal "one line," "\U-000D;" "and another" "\U-000D;"))</programlisting>
+    <programlisting language="sh">dazzle -d generate-stdout.dsl "$DAZZLE_SGML/xml.dcl" generate-memo.xml \
+       | tr a-z A-Z
+echo "== xml"
+dazzle -t xml -d generate-stdout.dsl "$DAZZLE_SGML/xml.dcl" generate-memo.xml</programlisting>
+    <screen>ONE LINE,
+AND ANOTHER
+== xml
+&lt;?xml version="1.0"?&gt;
+one line,
+and another</screen>
+    <para>With <option>-t xml</option> the XML declaration comes before the
+      first character. Where everything goes into files, the standard
+      output stays empty, without a declaration.</para>
+    <para>There may be as much of it as one likes. The following stylesheet
+      writes 2000 numbered lines:</para>
     <programlisting language="dsssl">(define (lines from to)
   (if (&gt; from to)
       (empty-sosofo)
       (sosofo-append
         (make formatting-instruction
-          data: (string-append "line " (number-&gt;string from) "\U-000A;"))
+          data: (string-append "line " (number-&gt;string from) "\U-000D;"))
         (lines (+ from 1) to))))
 
 (root (lines 1 2000))</programlisting>
@@ -518,28 +499,19 @@ ERROR: could not open file 'generate-memo.xml/one.txt'
        &gt; generate-output.txt
 wc -c &lt; generate-output.txt | tr -d ' '
 tail -n 2 generate-output.txt; echo</programlisting>
-    <screen>16384
-line 1749
-l</screen>
-    <para>Two blocks have come out, and the file ends inside line 1750.
-      An output shorter than a block prints nothing. The option
-      <option>-o</option> has no effect on text output. A stylesheet
-      therefore writes everything into <literal>entity</literal> flow
-      objects; the files are whole.</para>
-    <para>On macOS and Linux an <literal>entity</literal> can write to
-      the standard output too, by its name in the file system:</para>
-    <programlisting language="dsssl">(root
-  (make entity system-id: "/dev/stdout"
-    (literal "all of it" "\U-000D;")))</programlisting>
-    <programlisting language="sh">dazzle -d generate-stdout.dsl "$DAZZLE_SGML/xml.dcl" generate-memo.xml | cat</programlisting>
-    <screen>all of it</screen>
-    <para>That is for a pipe. Where the standard output is a file, it is
-      emptied when the <literal>entity</literal> opens it.</para>
-    <para><indexterm><primary>line end</primary><secondary>on the standard output</secondary></indexterm>Line ends are another matter there: without an
-      <literal>entity</literal> nothing is translated.
-      <literal>\U-000A;</literal> is a line feed, as the stylesheet of
-      the 2000 lines uses it, and <literal>\U-000D;</literal> a bare
-      carriage return.</para>
+    <screen>18893
+line 1999
+line 2000</screen>
+    <para>The option <option>-o</option> has no effect on text output: the
+      name of a file is said by the shell or by an
+      <literal>entity</literal>. Before version 0.15.0 the end of the
+      standard output was lost, and all of it where it was short.</para>
+    <para><indexterm><primary>line end</primary><secondary>on the standard output</secondary></indexterm><literal>\U-000D;</literal> is a line end here as in a file.
+      <literal>\U-000A;</literal>, which a file drops, is one too, and the
+      two in a row are one. Two classes write one more
+      here than in a file: behind a <literal>document-type</literal> and at
+      the end of a <literal>paragraph</literal> the standard output gets a
+      line end, a file none.</para>
   </section>
 
   <section xml:id="generate-encoding">
@@ -588,12 +560,13 @@ e9</screen>
     <screen>HEADER HEADER HEADER HEADER onetwocell</screen>
     <para><indexterm><primary>text output</primary><secondary>header and footer</secondary></indexterm>A header or footer comes out four times, once for each kind of
       page it can be made for: first or other, front or back. The end of
-      a paragraph is a line feed, which appears on the standard output
-      and is dropped from a file. The class
+      a paragraph is a line end on the standard output and nothing in a
+      file. The class
       <literal>character</literal> and
       the page number procedures write nothing. One thing stops the
       program: a header or a footer in a <literal>table-part</literal>
-      (<xref linkend="ref-classes-text"/>).</para>
+      (<xref linkend="ref-classes-text"/>). The status is 1, and the file
+      that was open at that moment is not complete.</para>
   </section>
 
   <section xml:id="generate-silent">
@@ -642,8 +615,8 @@ e9</screen>
 (element p
   (literal "(" (car '()) ")"))</programlisting>
     <screen>[exit 0]
-[Fish &amp;amp; chips]Friday is fish day.Come 
-early.</screen>
+[Fish &amp;amp; chips]Friday is fish day.
+Come early.</screen>
     <para><indexterm><primary>procedure</primary><secondary>that is not defined</secondary></indexterm>There is no procedure <literal>upcase</literal>. A call to a
       procedure that is not defined is no error: its value is its first
       argument, or <literal>#f</literal> if it has none. And where the value of a rule is an error, as in the
@@ -657,15 +630,13 @@ early.</screen>
       earlier run stays and looks like a result. One parenthesis too many
       is harmless.</para>
     <para><indexterm><primary>exit status</primary><secondary>after an error in the stylesheet</secondary></indexterm>What <emphasis>is</emphasis> reported goes to the standard
-      error, and the exit status is 0 for a mistake in the stylesheet
-      and 1 for one in the document. A build script that is to stop at
-      either looks at both:</para>
-    <programlisting language="sh">if dazzle -d generate-shop.dsl "$DAZZLE_SGML/xml.dcl" \
-     generate-shop.xml 2&gt; messages.txt &amp;&amp; [ ! -s messages.txt ]
+      error, and the exit status is 1, for a mistake in the stylesheet as
+      for one in the document. A build script stops at that:</para>
+    <programlisting language="sh">if dazzle -d generate-shop.dsl "$DAZZLE_SGML/xml.dcl" generate-shop.xml
 then
   echo "generated"
 else
-  cat messages.txt; echo "stopped"; exit 1
+  echo "stopped"; exit 1
 fi</programlisting>
     <para>Against the silent ones, a compiler or a parser that reads the
       result is the best help, and a look at the difference to the last

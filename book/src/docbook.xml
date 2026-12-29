@@ -16,13 +16,13 @@
         <row>
           <entry>Walsh 1.79</entry>
           <entry>as they are</entry>
-          <entry>no</entry>
+          <entry>the content of a page, not the page</entry>
           <entry>no</entry>
         </row>
         <row>
           <entry>dazy, version 17</entry>
           <entry>with two changes and a short stylesheet over them</entry>
-          <entry>no</entry>
+          <entry>the same way, with flaws</entry>
           <entry>no</entry>
         </row>
       </tbody>
@@ -31,9 +31,8 @@
   <para>The library is out because
     <classname>DssslProcessor</classname> ends with an exception at the
     first message (<xref linkend="library-errors"/>), and both sets give
-    messages that do no harm; it also lacks procedures they need
-    (<xref linkend="library-builtins"/>). A program that sets DocBook
-    starts the command.</para>
+    messages that do no harm. A program that sets DocBook starts the
+    command.</para>
 
   <section xml:id="docbook-walsh">
     <title>The Stylesheets of Norman Walsh</title>
@@ -72,6 +71,12 @@ dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</p
       <listitem>
         <para>A few messages <literal>notAString</literal> from the
           stylesheets themselves.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>exit status</primary><secondary>with DocBook</secondary></indexterm>Because of these messages the exit status is 1, although the
+          PDF is written and whole. A script that sets DocBook looks for
+          the PDF, or at the messages, and not at the status
+          alone.</para>
       </listitem>
       <listitem>
         <para><indexterm><primary>footnote</primary></indexterm>The text of a footnote is not on the pages, only its
@@ -134,7 +139,8 @@ dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</p
       <para>The variable <envar>DAZY_OUTFIT</envar> stands for the path of
         the script. The messages are about the value
         <literal>#f</literal>, which the engine refuses for two
-        characteristics where it is the initial value anyway:</para>
+        characteristics where it is the initial value anyway. The PDF is
+        there all the same; the exit status is 1 because of them:</para>
       <screen>@@exp 08-docbook/docbook-print.out@@</screen>
       <para>The page now has the numbers, the references, the marks, and
         the footnote below a rule at the end. Its first lines of
@@ -172,8 +178,7 @@ dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</p
             outline.</para>
         </listitem>
       </itemizedlist>
-      <para><indexterm><primary>formula</primary></indexterm>A formula in MathML with a fraction, tried by itself, ends the run
-        with an exception and without a PDF
+      <para><indexterm><primary>formula</primary></indexterm>A formula in MathML with a fraction, tried by itself, ends the run with an error and without a PDF
         (<xref linkend="ref-classes-stops"/>). On one machine the set took
         between 12 and 24 seconds; the port to Scaly, with the outfit
         unchanged, set it there in less than one, in 141 pages.</para>
@@ -182,22 +187,30 @@ dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</p
 
   <section xml:id="docbook-html">
     <title>HTML</title>
-    <para><indexterm significance="preferred"><primary>HTML</primary></indexterm><indexterm><primary>attribute</primary><secondary>of an element that is written</secondary></indexterm>Neither set gives usable HTML. The stylesheets write an element of
-      HTML with the flow object class <literal>element</literal> and its
-      attributes with <literal>attributes:</literal>, and this
-      characteristic is taken and not written
+    <para><indexterm significance="preferred"><primary>HTML</primary></indexterm><indexterm><primary>attribute</primary><secondary>of an element that is written</secondary></indexterm>The stylesheets write an element of HTML with the flow object class
+      <literal>element</literal> and its attributes with
+      <literal>attributes:</literal>
       (<xref linkend="generate-attributes"/>). With the outfit's
-      stylesheet for HTML in place of the one for print, and
-      <option>-t sgml</option>, a page begins like this:</para>
-    <screen>@@lines 08-docbook/docbook-html.out 2 14@@</screen>
-    <para>The structure and the text are there; no link has an address,
-      and there is no style sheet and no class. Two more things the outfit
-      asks for are missing. The output type
+      stylesheet for HTML in place of the one for print, the same two
+      changes, and <option>-t sgml</option>, the article above becomes
+      <filename role="made">index.html</filename>, with its style sheet
+      and its script beside it. It begins like this:</para>
+    <screen>@@lines 08-docbook/docbook-html.out 2 13@@</screen>
+    <para>The structure, the text, the classes and the links are there. Two
+      things the outfit asks for are missing. The output type
       <literal>sgml-html</literal>, which writes line ends the way HTML
       takes them, is accepted, but dazzle-net writes as with
-      <literal>sgml</literal>. And the flow object class
-      <literal>file-copy</literal>, which copies the pictures, is not
-      there.</para>
+      <literal>sgml</literal>: a line end stands behind every end tag, and
+      a browser shows it as a space, before a comma for instance. And the
+      flow object class <literal>file-copy</literal>, which copies the
+      pictures, is not there: copy them yourself. Only this article was
+      tried, no book.</para>
+    <para>Walsh's stylesheet for HTML, tried with
+      <filename>docs/dazzle.xml</filename>, <option>-t sgml</option> and
+      <option>-V nochunks</option>, writes the chapters with their classes
+      to the standard output, without <literal>html</literal> and
+      <literal>head</literal> around them, and with many
+      messages.</para>
   </section>
 
   <section xml:id="docbook-which">

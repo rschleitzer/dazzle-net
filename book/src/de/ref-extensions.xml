@@ -82,8 +82,8 @@
       haben die öffentlichen Bezeichner, die sie in Jade haben; Stylesheets
       für Jade brauchen also keine Änderung. Wie die Klassen verwendet
       werden, steht in <xref linkend="generate"/>. Die hier genannten
-      Merkmale werden nicht geerbt, und ihre Werte sind
-      Zeichenketten.</para>
+      Merkmale werden nicht geerbt, und ihre Werte sind Zeichenketten,
+      ausgenommen der von <literal>attributes</literal>.</para>
     <programlisting language="dsssl">@@flines 10-reference/ref-extensions-classes.dsl 5 20@@</programlisting>
     <variablelist>
       <varlistentry>
@@ -115,9 +115,12 @@
         <term><literal>element</literal></term>
         <listitem>
           <para><indexterm><primary><literal>element</literal></primary></indexterm>schreibt seinen Inhalt zwischen das Start-Tag und das End-Tag
-            eines Elements mit dem Namen <literal>gi</literal>. Es nimmt
-            auch <literal>attributes</literal> an, eine Liste, schreibt
-            aber keines der Attribute.</para>
+            eines Elements mit dem Namen <literal>gi</literal>.
+            <literal>attributes</literal> ist die Liste seiner Attribute,
+            jedes eine Liste aus zwei Zeichenketten, dem Namen und dem Wert:
+            <literal>'(("id" "one"))</literal>. Im Wert werden
+            <literal>&amp;</literal> und das Anführungszeichen als Entitäten
+            geschrieben.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -125,8 +128,8 @@
         <listitem>
           <para><indexterm><primary><literal>empty-element</literal></primary></indexterm>schreibt das eine Tag eines leeren Elements mit dem Namen
             <literal>gi</literal>, für <option>-t xml</option> mit einem
-            Schrägstrich am Ende. Auch von seinen
-            <literal>attributes</literal> wird nichts geschrieben.</para>
+            Schrägstrich am Ende. <literal>attributes</literal> gibt man
+            wie bei <literal>element</literal> an.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -376,9 +379,11 @@
         <term><literal>read-entity</literal></term>
         <listitem>
           <para><indexterm><primary><literal>read-entity</literal></primary></indexterm>der Text einer Datei, die ihr Argument nennt, als
-            Zeichenkette. Nur der Befehl hat diese Prozedur: Ruft ein
-            Programm sie über die Bibliothek auf, liefert sie
-            nichts.</para>
+            Zeichenkette. Ein Name ohne Verzeichnis wird zuerst neben dem
+            Katalog gesucht, den ein Programm der Bibliothek nennt, dann
+            unter den Dateien, die mit dazzle-net kommen, dann im aktuellen
+            Verzeichnis. Gibt es keine solche Datei, geht die Regel, die
+            danach verlangt, ohne Meldung verloren.</para>
         </listitem>
       </varlistentry>
       <varlistentry>

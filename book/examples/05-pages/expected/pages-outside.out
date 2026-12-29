@@ -6,4 +6,5 @@ dazzle:pages-outside.dsl:36:61:E: invalidPageModel: missing: x-origin of column
 dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic column-set-model
 dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic column-set-model
 dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic column-set-model
-[exit 0]
+dazzle:E: a column-set-sequence without a column-set-model
+[exit 1]

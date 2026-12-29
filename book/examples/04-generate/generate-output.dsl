@@ -10,7 +10,7 @@
       (empty-sosofo)
       (sosofo-append
         (make formatting-instruction
-          data: (string-append "line " (number->string from) "\U-000A;"))
+          data: (string-append "line " (number->string from) "\U-000D;"))
         (lines (+ from 1) to))))
 
 (root (lines 1 2000))

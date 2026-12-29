@@ -1,7 +1,7 @@
 == the package as it is made without a word
-0 bytes
+there is no page: the stylesheet made no page sequence for the document (the SGML catalog "./sgml/catalog" is not there)
 ls: one/sgml: No such file or directory
 == with PrivateAssets="none"
-    <PackageReference Include="Dazzle.Pdf" PrivateAssets="none" Version="0.14.0" />
+    <PackageReference Include="Dazzle.Pdf" PrivateAssets="none" Version="0.15.0" />
 written
 two/sgml

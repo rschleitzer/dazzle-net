@@ -1,5 +1,9 @@
-$ dazzle -Q -d command-text.dsl command-note.sgml
-dazzle:E: cannot open -d (File not found)
-dazzle:command-note.sgml:1:2:E: DOCTYPE declaration not allowed in document instance
 $ dazzle -d command-text.dsl -Q command-note.sgml
-[exit 0]
+dazzle:E: unknown option "-Q" (dazzle -h lists them)
+[exit 1]
+$ dazzle -d command-text.dsl --stylesheet=other.dsl command-note.sgml
+dazzle:E: unknown option "--stylesheet=other.dsl" (dazzle -h lists them)
+[exit 1]
+$ dazzle -d command-text.dsl -wunclosed-tags command-note.sgml
+dazzle:E: unknown warning type "unclosed-tags"
+[exit 1]

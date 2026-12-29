@@ -118,8 +118,9 @@ ln -s "$PWD/HouseSerif-Bold.ttf" ~/"Library/Fonts/House Serif Bold.ttf"</program
       Helvetica, Liberation Sans, DejaVu Sans, Noto Sans, Times New Roman.
       The list does not look at the kind of the font: a typewriter face
       that is missing becomes Arial like any other. On macOS the list is
-      never used, because the search there answers with Arial itself. Where
-      none of the six is there, the run fails with an exception. This
+      never used, because the search there answers with Arial itself. Where none of
+      the six is there, the run fails, the library with an exception, the
+      tool with a message and the status 1. This
       program has a resolver that knows no font and writes down what it is
       asked for:</para>
     <programlisting language="csharp">@@file 01-install/install-fonts-none.cs@@</programlisting>
@@ -193,10 +194,11 @@ ln -s "$PWD/HouseSerif-Bold.ttf" ~/"Library/Fonts/House Serif Bold.ttf"</program
     <para><indexterm><primary>font</primary><secondary>on Linux</secondary></indexterm><indexterm><primary>container</primary></indexterm><indexterm><primary>Linux</primary></indexterm>On Linux the library searches as on macOS, in the same four
       directories, which a Linux system does not have. What is installed
       under <filename role="made">/usr/share/fonts</filename> is not seen.
-      As it is, the first text of a PDF ends the run with an exception,
+      As it is, the first text of a PDF ends the run:
       <computeroutput>No font for the family
-      "Helvetica"</computeroutput>, or whatever family it asked
-      for.</para>
+      "Helvetica"</computeroutput>, or whatever family it asked for, is an
+      exception from the library, and a message with the status 1 from
+      the tool.</para>
     <para><emphasis>A program</emphasis> sets a font resolver, as in the
       section before, with files it brings along or with those of the
       system.</para>

@@ -12,7 +12,7 @@
 #                   `dotnet` on the PATH)
 #   DAZZLE_NET_BIN  a directory with the tool as it was built (dazzle,
 #                   Dazzle.Pdf.dll, sgml/): it is taken, and nothing of
-#                   src/ is built. Without it src/ and Dazzle.sln are
+#                   src/ is built. Without it src/ and the files beside it are
 #                   copied to a scratch directory and built there; the
 #                   tree is never built in.
 #
@@ -43,8 +43,8 @@
 #                    bytes (a date is in them), so the bytes are not held
 #
 # A PDF that has its facts in expected/ and is written by no example of its
-# directory any more is a failure as well: a stylesheet can lose its page
-# without a message and with status 0. (Not asked where an example of the
+# directory any more is a failure as well: an example can end well without
+# writing it. (Not asked where an example of the
 # directory was skipped or failed.) So is an expected/name.out without its
 # name.cmd or name.cs.
 #
@@ -122,7 +122,7 @@ else
   TOOL="$WORK/tool"
   mkdir "$WORK/tree"
   # (without what a build in the tree itself left)
-  ( cd "$ROOT" && tar -c -f - --exclude bin --exclude obj src Dazzle.sln README.md ) | tar -x -f - -C "$WORK/tree"
+  ( cd "$ROOT" && tar -c -f - --exclude bin --exclude obj src Directory.Build.props Dazzle.sln README.md ) | tar -x -f - -C "$WORK/tree"
   "$DOTNET" build "$WORK/tree/src/cli/Dazzle.Cli.csproj" -c Release -o "$TOOL" > "$WORK/build.log" 2>&1 \
     || { echo "examples: FAIL -- src/ is not built: $(grep -m1 'error' "$WORK/build.log")"; exit 1; }
 fi

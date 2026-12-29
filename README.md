@@ -26,7 +26,8 @@ says how they are set.
 | [Dazzle.Pdf](https://www.nuget.org/packages/Dazzle.Pdf) | the PDF backend as a library, with a small API |
 | [Dazzle](https://www.nuget.org/packages/Dazzle) | the transformation backend with the `directory` flow object class |
 
-All target .NET 10.
+All target .NET 10, have one version number and are published together, since
+0.15.0. The number is in `Directory.Build.props`.
 
 ## The tool
 
@@ -42,18 +43,21 @@ dazzle -t pdf -o letter.pdf -d letter.dsl letter.sgml
 | `-o file` | the PDF, `output.pdf` without it; nothing with the other two, whose files the stylesheet names |
 | `-d file` | the stylesheet; without it the document's name with `.dsl` |
 | `-c catalog` | an SGML catalog, after the one that comes with the tool |
+| `-V name`, `-V name=text`, `-V '(define ...)'` | a definition that wins over the stylesheet's own: `#t`, a string, or any form of a stylesheet |
+| `-h` | a list of the options |
 
 An XML document wants the SGML declaration for XML before it, `xml.dcl` from
 the tool's `sgml` directory: `dazzle -t pdf -d letter.dsl .../sgml/xml.dcl
 letter.xml`. Files are read as ISO 8859-1 unless the environment says
 `SP_ENCODING=utf-8`. The DTDs of the DSSSL architecture and a catalog for them
-come with the tool. An error in the stylesheet is told on the standard error
-and leaves the exit status 0. `-V` is taken and has no effect.
+come with the tool. The exit status is 1 where an error was reported, in the
+document, the stylesheet or the output, and where a PDF would have no page;
+else 0.
 
-The tool on nuget.org, Dazzle.Cli 0.2.0, was packed with Dazzle.Pdf 0.2.0:
-page models, links and most of the extension characteristics below are in the
-library and in a tool built from this repository, not in that one. The book
-*Installation* says how to build and install it.
+The tool holds the libraries of its own number. An older one, 0.2.0, has
+neither page models nor links nor most of the extension characteristics
+below, and ends with the status 0 after an error: update it with
+`dotnet tool update -g Dazzle.Cli`.
 
 ## Generating files: the `directory` flow object class
 
@@ -90,12 +94,21 @@ external graphics, links to addresses outside the document and tables (spanned c
 and its cells, header rows again on every page, tables in cells) — enough to set
 a book with the DocBook print stylesheets.
 
-From the library, an error the engine finds in the stylesheet fails the run
-(`DssslProcessingException`, with the file and a line, which is mostly not that
-of the mistake but the end of the expression or of the stylesheet), and so does
-what the backend cannot set although the language allows it. Not everything is
-found: a name nobody defined, a characteristic nobody knows and a missing
-parenthesis pass without a message.
+An error the engine finds in the document or the stylesheet is reported with the
+file and a line, which is mostly not that of the mistake but the end of the
+expression or of the stylesheet; what the backend cannot set although the
+language allows it is reported without a place. The tool prints the message,
+writes the pages it can make and ends with status 1; the library throws a
+`DssslProcessingException`. Not everything is found: a name nobody defined, a
+characteristic nobody knows and a missing parenthesis pass without a message.
+
+**A document without a page is an error.** Where the stylesheet makes no page
+sequence, or nothing in it can be set, the tool says so and ends with status 1,
+and the library throws a `DssslProcessingException`. Before 0.15.0 the library
+gave 0 bytes in the first case, without a word, and PDFsharp's
+`InvalidOperationException` in the second: a program that took 0 bytes for
+"nothing to print" has to be changed. A file is written only when the PDF is
+there; where there is none, an older file is untouched.
 
 The characteristics mean what ISO/IEC 10179 says, as the RTF backend of Jade has
 them:
@@ -166,8 +179,11 @@ DssslProcessor.GeneratePdf("document.xml", "stylesheet.dsl", "document.pdf");
 byte[] pdf = DssslProcessor.GeneratePdfBytes("document.xml", "stylesheet.dsl");
 ```
 
-A third overload writes to a `Stream` that can seek. All take an optional path to an SGML
-catalog; without one the bundled catalog is used.
+A third overload writes to a `Stream`, which need not be able to seek and stays
+open. All take an optional path to an SGML catalog; without one the bundled
+catalog is used. A stylesheet means the same to the library as to the tool: the
+procedures of `builtins.dsl` (`map`, `cadr`, `node-list-filter` and others) are
+there in both.
 
 `GeneratePdfWithLocations` also says where the elements that have an ID (an
 attribute declared `ID` in the document's DTD) begin: the page, counted from 1,
@@ -222,9 +238,9 @@ column. Most else of the page model is an error. A `simple-page-sequence` and a
                    (process-children)))
 ```
 
-A column-set-sequence in a table cell, a header or a footer is an error, and so,
-from the library, is a `span` other than 1 in a column set; the tool passes the
-`span` over without a word.
+A column-set-sequence in a table cell, a header or a footer is an error and gives
+no PDF. A `span` other than 1 in a column set is an error too; the tool sets the
+paragraph in its one column all the same.
 
 ### Extension characteristics
 

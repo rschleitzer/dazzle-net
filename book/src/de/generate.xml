@@ -105,8 +105,8 @@
             <literal>gi:</literal> ist der Name. Eine Vorgabe dafür gibt es
             nicht: Ein Element ohne Namen wird als
             <literal>&lt;&gt;...&lt;/&gt;</literal> geschrieben.
-            <literal>attributes:</literal> wird angenommen und nicht
-            geschrieben (<xref linkend="generate-attributes"/>).</para>
+            <literal>attributes:</literal> sind die Attribute des Start-Tags
+            (<xref linkend="generate-attributes"/>).</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -185,29 +185,17 @@
     <title>Zeilenenden</title>
     <para><indexterm><primary>Zeilenende</primary><secondary>in der Textausgabe</secondary></indexterm>Ein Zeilenende in einer Zeichenkette ist das Zeichen
       <literal>\U-000D;</literal>, der Wagenrücklauf, und eine Datei erhält
-      dafür auf jedem System einen Zeilenvorschub. Ob das Zeilenende dort
-      herauskommt, wo es steht, hängt vom Flow-Objekt ab:</para>
+      dafür auf jedem System einen Zeilenvorschub. Es erscheint dort, wo
+      es steht, im Text ebenso wie in einer
+      <literal>formatting-instruction</literal>:</para>
     <programlisting language="dsssl">@@flines 04-generate/generate-lines.dsl 10 26@@</programlisting>
     <screen>@@exp 04-generate/generate-lines.out@@</screen>
-    <para><indexterm><primary><literal>literal</literal></primary></indexterm>Die erste und die dritte Datei sind richtig. In der zweiten
-      enthält ein einziges <literal>literal</literal> mehr als eine Zeile,
-      und das funktioniert nicht: Ein Zeilenende im Text wird
-      zurückgehalten, bis das nächste Flow-Objekt oder das nächste Stück
-      Text beginnt oder die Datei endet; die Zeichen, die im selben Stück
-      dahinter stehen, kommen zuerst. Folgt ein zweites Zeilenende, während
-      das erste noch zurückgehalten wird, gerät
-      <literal>&amp;#13;</literal> in den Text, und beide Zeilenenden sind
-      verloren. Daraus ergeben sich diese Regeln:</para>
-    <itemizedlist>
-      <listitem>
-        <para>Ein <literal>literal</literal> hat höchstens ein Zeilenende,
-          und dieses ist das letzte Zeichen.</para>
-      </listitem>
-      <listitem>
-        <para>Eine <literal>formatting-instruction</literal> schreibt
-          Zeilenenden dort, wo sie stehen, beliebig viele.</para>
-      </listitem>
-    </itemizedlist>
+    <para><indexterm><primary><literal>literal</literal></primary></indexterm>In der ersten Datei hat jedes <literal>literal</literal> sein
+      Zeilenende, in der zweiten hat ein einziges
+      <literal>literal</literal> zwei, in der dritten hat eine
+      <literal>formatting-instruction</literal> drei. Vor Version 0.15.0
+      kam ein Zeilenende im Inneren eines <literal>literal</literal> erst
+      dahinter heraus.</para>
     <para><indexterm><primary>Zeilenende</primary><secondary>in einer Zeichenkette eines Stylesheets</secondary></indexterm>Die vierte Datei probiert aus, wie sich ein Zeilenende in einem
       Stylesheet schreiben lässt. <literal>\U-000D;</literal>,
       <literal>&amp;#13;</literal> und eine Zeichenkette, die einfach in
@@ -239,19 +227,13 @@
       Inhalt und den Deklarationen von SGML, und auf das
       XML-Dokument:</para>
     <screen>@@exp 04-generate/generate-text.out@@</screen>
-    <para><indexterm><primary>Zeilenende</primary><secondary>in einem XML-Dokument</secondary></indexterm>In SGML kommt jede Zeile des Texts für sich an, und die
-      Zeilenenden stehen an ihrer Stelle. In XML kommt ein
-      zusammenhängendes Stück Text als Ganzes an, und sein Zeilenende wird
-      bis zum Ende des Stücks zurückgehalten: Es steht hinter
-      <literal>Come</literal> und nicht mehr hinter
-      <literal>day.</literal> Enthält das Stück zwei Zeilenenden, erscheint
-      <literal>&amp;#13;</literal>. Kommt es bei XML-Dokumenten auf die
-      Zeilenenden an, holen Sie den Text also mit <literal>data</literal>
-      und schreiben Sie ihn mit <literal>formatting-instruction</literal>,
-      wie es bei der zweiten Datei geschieht. Die Zeichenkette hat für jedes Zeilenende
-      eines XML-Dokuments einen Wagenrücklauf und einen Zeilenvorschub, für
-      das eines SGML-Dokuments nur einen Wagenrücklauf; die Datei erhält in
-      beiden Fällen einen Zeilenvorschub.</para>
+    <para><indexterm><primary>Zeilenende</primary><secondary>in einem XML-Dokument</secondary></indexterm>Die Zeilenenden des Texts erscheinen an ihrer Stelle, in SGML wie
+      in XML und auf beiden Wegen. Die Zeichenkette von
+      <literal>data</literal> hat für jedes Zeilenende eines XML-Dokuments
+      einen Wagenrücklauf und einen Zeilenvorschub, für das eines
+      SGML-Dokuments nur einen Wagenrücklauf; die Datei erhält in beiden
+      Fällen ein Zeilenende. Eine Prozedur, die eine solche Zeichenkette
+      zerlegt, muss das berücksichtigen.</para>
     <para><indexterm><primary>Textausgabe</primary><secondary>Leerraum</secondary></indexterm>Leerraum im Text wird geschrieben, wie er ist, auch die
       Einrückung. Ob es Leerraum zwischen Elementen gibt, bestimmt der
       Dokumenttyp: Wo nur Elemente zugelassen sind, gibt der Parser ihn
@@ -275,18 +257,24 @@
       <literal>List&amp;lt;Order&amp;gt;</literal>. Code schreibt man mit
       <literal>formatting-instruction</literal>.</para>
     <para><indexterm><primary>Attribut</primary><secondary>eines geschriebenen Elements</secondary></indexterm>Das Merkmal <literal>attributes:</literal> von
-      <literal>element</literal> und <literal>empty-element</literal> wird
-      angenommen, aber es wird nichts dafür geschrieben. Ein Element mit
-      Attributen schreibt man mit
-      <literal>formatting-instruction</literal>, und zwar über eine
-      Prozedur, die das Tag zusammensetzt und die Werte maskiert:</para>
-    <programlisting language="dsssl">@@flines 04-generate/generate-attributes.dsl 12 43@@</programlisting>
+      <literal>element</literal> und <literal>empty-element</literal> nimmt
+      eine Liste, und darin für jedes Attribut eine Liste aus zwei
+      Zeichenketten, dem Namen und dem Wert. In einem Wert wird auch das
+      Anführungszeichen maskiert, und zwar als
+      <literal>&amp;quot;</literal>:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-attributes.dsl 12 21@@</programlisting>
+    <programlisting language="sh">@@flines 04-generate/generate-attributes.cmd 1 1@@</programlisting>
     <screen>@@exp 04-generate/generate-attributes.out@@</screen>
-    <para><literal>start-tag</literal> nimmt den Namen des Elements und
-      danach abwechselnd Namen und Werte. Das End-Tag bringt sein
-      Zeilenende selbst mit, und zwar nur, weil die Prozedur es so
-      bestimmt: In fortlaufendem Text kann es eines ohne Zeilenende
-      geben.</para>
+    <para>Eine leere Liste ergibt keine Attribute. Was keine Liste solcher
+      Paare ist, ist ein Fehler, <literal>Invalid value for characteristic
+      attributes</literal> (ungültiger Wert für das Merkmal): der Wert
+      <literal>#f</literal>, wie ihn <literal>attribute-string</literal>
+      für ein nicht vorhandenes Attribut liefert, eine Zahl und auch eine
+      leere Zeichenkette. Im Tag fehlen dann dieses Attribut und alle
+      dahinter. Ein Attribut, das fehlen oder leer sein kann, nimmt man
+      deshalb nur in die Liste auf, wenn es einen Wert hat. Vor Version
+      0.15.0 wurde <literal>attributes:</literal> angenommen und nicht
+      geschrieben.</para>
   </section>
 
   <section xml:id="generate-paths">
@@ -330,10 +318,11 @@
     </itemizedlist>
     <para><indexterm><primary>Beendigungsstatus</primary><secondary>der Textausgabe</secondary></indexterm>Eine Datei, die sich nicht öffnen lässt, und ein Verzeichnis, das
       sich nicht anlegen lässt, werden auf der Standardfehlerausgabe
-      gemeldet; der Rest wird geschrieben, und der Beendigungsstatus ist 0.
+      gemeldet; der Rest wird geschrieben, und der Beendigungsstatus ist 1.
       Der Inhalt der nicht geöffneten Datei wird nicht weggelassen. Er geht
-      dorthin, wohin die Ausgabe vorher ging, und das kann eine andere
-      Datei sein:</para>
+      dorthin, wohin die Ausgabe vorher ging: Oben ist das Wort
+      <literal>two</literal> auf die Standardausgabe gegangen. Es kann aber
+      auch eine andere Datei sein:</para>
     <programlisting language="dsssl">@@flines 04-generate/generate-lost.dsl 10 16@@</programlisting>
     <screen>@@exp 04-generate/generate-lost.out@@</screen>
     <para>Hier nennt <literal>path:</literal> eine vorhandene Datei. Ein
@@ -346,33 +335,31 @@
   <section xml:id="generate-output">
     <title>Die Standardausgabe</title>
     <para><indexterm significance="preferred"><primary>Standardausgabe</primary></indexterm>Was in keiner <literal>entity</literal> steht, geht auf die
-      Standardausgabe, und deren Ende geht verloren. Die Ausgabe wird in
-      Blöcken von 8192 Byte geschrieben, und der letzte Block, der nicht
-      voll ist, wird nie geschrieben. Das folgende Stylesheet schreibt 2000
-      nummerierte Zeilen:</para>
+      Standardausgabe und von dort in eine Pipe oder in eine Datei, die die
+      Shell nennt:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-stdout.dsl 5 6@@</programlisting>
+    <programlisting language="sh">@@file 04-generate/generate-stdout.cmd@@</programlisting>
+    <screen>@@exp 04-generate/generate-stdout.out@@</screen>
+    <para>Mit <option>-t xml</option> steht vor dem ersten Zeichen die
+      XML-Deklaration. Geht alles in Dateien, bleibt die Standardausgabe
+      leer; auch die Deklaration steht dann nicht dort.</para>
+    <para>Die Ausgabe darf beliebig lang sein. Das folgende Stylesheet
+      schreibt 2000 nummerierte Zeilen:</para>
     <programlisting language="dsssl">@@flines 04-generate/generate-output.dsl 8 16@@</programlisting>
     <programlisting language="sh">@@file 04-generate/generate-output.cmd@@</programlisting>
     <screen>@@exp 04-generate/generate-output.out@@</screen>
-    <para>Zwei Blöcke sind herausgekommen, und die Datei endet mitten in
-      Zeile 1750. Ist eine Ausgabe kürzer als ein Block, erscheint gar
-      nichts. Die Option <option>-o</option> bleibt bei der Textausgabe
-      ohne Wirkung. Ein Stylesheet schreibt deshalb alles in
-      <literal>entity</literal>-Flow-Objekte; die Dateien sind
-      vollständig.</para>
-    <para>Unter macOS und Linux kann eine <literal>entity</literal> auch auf
-      die Standardausgabe schreiben, über deren Namen im
-      Dateisystem:</para>
-    <programlisting language="dsssl">@@flines 04-generate/generate-stdout.dsl 8 10@@</programlisting>
-    <programlisting language="sh">@@file 04-generate/generate-stdout.cmd@@</programlisting>
-    <screen>@@exp 04-generate/generate-stdout.out@@</screen>
-    <para>Das ist für eine Pipe gedacht. Ist die Standardausgabe eine
-      Datei, so wird diese geleert, wenn die <literal>entity</literal> sie
-      öffnet.</para>
-    <para><indexterm><primary>Zeilenende</primary><secondary>in der Standardausgabe</secondary></indexterm>Mit den Zeilenenden verhält es sich dort anders: Ohne eine
-      <literal>entity</literal> wird nichts umgesetzt.
-      <literal>\U-000A;</literal> ist ein Zeilenvorschub, wie ihn das
-      Stylesheet mit den 2000 Zeilen verwendet, und
-      <literal>\U-000D;</literal> ein bloßer Wagenrücklauf.</para>
+    <para>Die Option <option>-o</option> bleibt bei der Textausgabe ohne
+      Wirkung: Den Namen einer Datei nennt die Shell oder eine
+      <literal>entity</literal>. Vor Version 0.15.0 ging das Ende der
+      Standardausgabe verloren und, wenn sie kurz war, die ganze.</para>
+    <para><indexterm><primary>Zeilenende</primary><secondary>in der Standardausgabe</secondary></indexterm><literal>\U-000D;</literal> ist hier wie in einer Datei ein
+      Zeilenende. Auch <literal>\U-000A;</literal>, das in einer Datei
+      wegfällt, ist hier eines; beide hintereinander ergeben ein einziges.
+      Zwei Klassen schreiben
+      hier eines mehr als in einer Datei: Hinter einem
+      <literal>document-type</literal> und am Ende eines
+      <literal>paragraph</literal> erhält die Standardausgabe ein
+      Zeilenende, eine Datei keines.</para>
   </section>
 
   <section xml:id="generate-encoding">
@@ -408,13 +395,13 @@
     <screen>@@exp 04-generate/generate-typeset.out@@</screen>
     <para><indexterm><primary>Textausgabe</primary><secondary>Kopf- und Fußzeile</secondary></indexterm>Eine Kopf- oder Fußzeile erscheint viermal, einmal für jede Art
       von Seite, für die sie erzeugt werden kann: erste oder andere,
-      Vorder- oder Rückseite. Das Ende eines Absatzes ist ein
-      Zeilenvorschub, der in der Standardausgabe erscheint und in einer
-      Datei weggelassen wird. Die Klasse <literal>character</literal> und
+      Vorder- oder Rückseite. Das Ende eines Absatzes ist in der
+      Standardausgabe ein Zeilenende und in einer Datei nichts. Die Klasse <literal>character</literal> und
       die Prozeduren für die Seitennummer schreiben nichts. In einem Fall
       bricht das Programm ab: bei einem Kopf oder einem Fuß in einem
       <literal>table-part</literal>
-      (<xref linkend="ref-classes-text"/>).</para>
+      (<xref linkend="ref-classes-text"/>). Der Status ist dann 1, und die
+      Datei, die gerade offen war, ist nicht vollständig.</para>
   </section>
 
   <section xml:id="generate-silent">
@@ -456,10 +443,10 @@
       eine aus einem früheren Lauf bleibt liegen und sieht wie ein Ergebnis
       aus. Eine Klammer zu viel ist harmlos.</para>
     <para><indexterm><primary>Beendigungsstatus</primary><secondary>nach einem Fehler im Stylesheet</secondary></indexterm>Was gemeldet <emphasis>wird</emphasis>, geht auf die
-      Standardfehlerausgabe, und der Beendigungsstatus ist 0 bei einem
-      Fehler im Stylesheet und 1 bei einem im Dokument. Ein Build-Skript,
-      das bei beiden abbrechen soll, prüft beides:</para>
-    <programlisting language="sh">@@flines 04-generate/generate-check.cmd 1 7@@</programlisting>
+      Standardfehlerausgabe, und der Beendigungsstatus ist 1, bei einem
+      Fehler im Stylesheet ebenso wie bei einem im Dokument. Ein
+      Build-Skript bricht dann ab:</para>
+    <programlisting language="sh">@@flines 04-generate/generate-check.cmd 1 6@@</programlisting>
     <para>Gegen die Fehler ohne Meldung hilft am besten ein Compiler oder
       ein Parser, der das Ergebnis liest, und am zweitbesten ein Blick auf
       die Unterschiede zum vorigen Ergebnis. Ein Skript, das vor dem Lauf

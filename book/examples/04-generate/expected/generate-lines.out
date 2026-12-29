@@ -3,7 +3,9 @@ one
 two
 
 == generate-lines-2.txt
-onetwo&#13;three
+one
+two
+three
 == generate-lines-3.txt
 one
 two

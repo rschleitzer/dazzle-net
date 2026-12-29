@@ -1,3 +1,3 @@
-[exit 134]
-Unhandled exception. System.InvalidOperationException: Cannot save a PDF document with no pages.
-0
+dazzle:E: there is no page: the page sequence has nothing in it that can be set: dev-write-empty.pdf is not written
+[exit 1]
+the PDF of yesterday

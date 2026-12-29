@@ -37,7 +37,7 @@
     (make paragraph letter-spacing: "5pt" (literal "abcdef"))))</programlisting>
     <screen>dazzle:ref-extensions-declare.dsl:22:63:E: Invalid value for characteristic
     letter-spacing
-[exit 0]</screen>
+[exit 1]</screen>
     <screen>  text 40.0-70.0 y 49.9 Arial 10: "abcdef"
   text 40.0-95.0 y 61.9 Arial 10: "a b c d e f"
   text 40.0-95.0 y 73.9 Arial 10: "a b c d e f"
@@ -100,8 +100,8 @@
       xml</option>. All but <literal>directory</literal> have the public
       identifiers they have in Jade, whose stylesheets need no change. How
       they are used is in <xref linkend="generate"/>. The characteristics
-      named here are not inherited, and their values are
-      strings.</para>
+      named here are not inherited, and their values are strings, with the
+      exception of <literal>attributes</literal>.</para>
     <programlisting language="dsssl">(declare-flow-object-class directory
   "UNREGISTERED::Dazzle//Flow Object Class::directory")
 (declare-flow-object-class entity
@@ -147,9 +147,12 @@
         <term><literal>element</literal></term>
         <listitem>
           <para><indexterm><primary><literal>element</literal></primary></indexterm>writes its content between the start tag and the end tag of
-            an element named <literal>gi</literal>. It takes
-            <literal>attributes</literal> too, a list, but writes none of
-            them.</para>
+            an element named <literal>gi</literal>.
+            <literal>attributes</literal> is the list of its attributes,
+            each a list of two strings, the name and the value:
+            <literal>'(("id" "one"))</literal>. In the value
+            <literal>&amp;</literal> and the quotation mark are written as
+            entities.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -157,8 +160,9 @@
         <listitem>
           <para><indexterm><primary><literal>empty-element</literal></primary></indexterm>writes the one tag of an empty element named
             <literal>gi</literal>, with a slash at its end for
-            <option>-t xml</option>. Of its <literal>attributes</literal>
-            nothing is written either.</para>
+            <option>-t xml</option>. It takes
+            <literal>attributes</literal> as <literal>element</literal>
+            does.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -194,13 +198,13 @@
     (make entity system-id: "page.xml"
       (make document-type name: "page" system-id: "page.dtd")
       (make processing-instruction data: "page break")
-      (make element gi: "page"
+      (make element gi: "page" attributes: '(("id" "one") ("title" "a &amp; b"))
         (literal "a &lt; b ")
         (make entity-ref name: "who")
-        (make empty-element gi: "rule")
+        (make empty-element gi: "rule" attributes: '(("width" "3")))
         (make formatting-instruction data: "1 &lt; 2 &amp; 3")))))</programlisting>
     <screen>&lt;!DOCTYPE page SYSTEM "page.dtd"&gt;&lt;?page break?&gt;
-&lt;page&gt;a &amp;lt; b &amp;who;&lt;rule/&gt;
+&lt;page id="one" title="a &amp;amp; b"&gt;a &amp;lt; b &amp;who;&lt;rule width="3"/&gt;
 1 &lt; 2 &amp; 3&lt;/page&gt;</screen>
   </section>
 
@@ -481,8 +485,11 @@ page 2: 300.0 x 200.0
         <term><literal>read-entity</literal></term>
         <listitem>
           <para><indexterm><primary><literal>read-entity</literal></primary></indexterm>the text of a file, named by its argument, as a string.
-            Only the command has it: called from a program with the
-            library, it gives nothing.</para>
+            A name without a directory is looked for beside the catalog a
+            program gives the library, then among the files that come with
+            dazzle-net, then in the current directory. Where there is no
+            such file, the rule that asks for it is lost, without a
+            message.</para>
         </listitem>
       </varlistentry>
       <varlistentry>

@@ -195,19 +195,33 @@ public class PdfFOTBuilder : FOTBuilder
         end();
     }
 
+    /// <summary>
+    /// Sets the pages and writes the PDF to the file the builder was made with. The file is written when the PDF is
+    /// there: after an error the one that was there before is untouched.
+    /// </summary>
+    /// <exception cref="DssslProcessingException">There is no page, or a page cannot be set.</exception>
     public void Finish()
     {
-        if (pageSequences_.Count == 0)
-            return;
+        using var pdf = new MemoryStream();
+        Finish(pdf);
         using var stream = File.Create(outputFilename_);
-        Render(stream);
+        pdf.WriteTo(stream);
     }
 
+    /// <summary>Sets the pages and writes the PDF to a stream, which need not be one that can seek.</summary>
+    /// <exception cref="DssslProcessingException">There is no page, or a page cannot be set.</exception>
     public void Finish(Stream stream)
     {
         if (pageSequences_.Count == 0)
+            throw new DssslProcessingException("there is no page: the stylesheet made no page sequence for the document");
+        if (stream.CanSeek)
+        {
+            Render(stream);
             return;
-        Render(stream);
+        }
+        using var pdf = new MemoryStream();
+        Render(pdf);
+        pdf.WriteTo(stream);
     }
 
     private void Render(Stream stream)

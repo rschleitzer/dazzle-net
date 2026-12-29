@@ -1,3 +1,32 @@
 dazzle:I: OpenSP.NET version 1.0.0
 [exit 0]
+dazzle 0.15.0: runs a DSSSL stylesheet over an SGML or XML document
+
+Usage: dazzle [options] document ...
+  -d file        the stylesheet; without it the document's name with .dsl
+                 (file#id: the part of it with that ID)
+  -t type        what is written: sgml (without the option), xml or pdf
+  -o file        the PDF, output.pdf without it; sgml and xml go to the
+                 standard output and to the files the stylesheet names
+  -V name        defines name as #t, over the stylesheet's own definition
+  -V name=text   defines it as a string
+  -V '(define ...)'  any form of a stylesheet, read after it
+  -c catalog     an SGML catalog, after the one that comes with dazzle
+  -D directory   where files are looked for as well
+  -i name        the parameter entity name is INCLUDE
+  -w type        a warning of the parser (-wall: most)
+  -E number      after so many errors a line says so; 0: never
+  -f file        the messages go to a file
+  -b encoding    the encoding of what is written
+  -e -g -n -x    more in the messages: entities, elements, numbers, clauses
+  -R             no files but those in the directories of -D
+  -2 -s          DSSSL2, strict mode
+  -v             the version of the parser
+  -h             this
+
+An XML document wants the SGML declaration for XML before it:
+  dazzle -t pdf -d letter.dsl <tool>/sgml/xml.dcl letter.xml
+The environment: SP_ENCODING (utf-8, xml; else ISO 8859-1), SGML_CATALOG_FILES,
+SGML_SEARCH_PATH.
+The status is 1 where an error was reported or nothing could be written.
 [exit 0]

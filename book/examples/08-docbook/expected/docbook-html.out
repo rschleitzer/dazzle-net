@@ -1,21 +1,21 @@
 [exit 0]
-<!DOCTYPE html><html>
+<!DOCTYPE html><html lang="en">
 <head>
-<meta>
-<meta>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tides at the Harbour</title>
-<meta>
-<link>
-<script></script>
+<meta name="generator" content="dazy stylesheets for DocBook, dazzle">
+<link rel="stylesheet" href="dazy.css">
+<script src="dazy-search.js" defer="defer"></script>
 </head>
-<body>
-<header>
-<a>Skip to the text</a>
-<nav><ol><li><span>Tides at the Harbour</span>
+<body class="page article">
+<header class="page-top">
+<a class="skip" href="#text">Skip to the text</a>
+<nav class="trail" aria-label="You are here"><ol><li><span aria-current="page">Tides at the Harbour</span>
 </li>
 </ol>
 </nav>
-<div><a>Table of Contents</a>
+<div class="search" data-source="dazy-index.js" data-label="Search"><a href="index.html">Table of Contents</a>
 </div>
 </header>
-<main>
+<main id="text">

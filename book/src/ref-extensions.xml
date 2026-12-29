@@ -77,8 +77,8 @@
       xml</option>. All but <literal>directory</literal> have the public
       identifiers they have in Jade, whose stylesheets need no change. How
       they are used is in <xref linkend="generate"/>. The characteristics
-      named here are not inherited, and their values are
-      strings.</para>
+      named here are not inherited, and their values are strings, with the
+      exception of <literal>attributes</literal>.</para>
     <programlisting language="dsssl">@@flines 10-reference/ref-extensions-classes.dsl 5 20@@</programlisting>
     <variablelist>
       <varlistentry>
@@ -109,9 +109,12 @@
         <term><literal>element</literal></term>
         <listitem>
           <para><indexterm><primary><literal>element</literal></primary></indexterm>writes its content between the start tag and the end tag of
-            an element named <literal>gi</literal>. It takes
-            <literal>attributes</literal> too, a list, but writes none of
-            them.</para>
+            an element named <literal>gi</literal>.
+            <literal>attributes</literal> is the list of its attributes,
+            each a list of two strings, the name and the value:
+            <literal>'(("id" "one"))</literal>. In the value
+            <literal>&amp;</literal> and the quotation mark are written as
+            entities.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -119,8 +122,9 @@
         <listitem>
           <para><indexterm><primary><literal>empty-element</literal></primary></indexterm>writes the one tag of an empty element named
             <literal>gi</literal>, with a slash at its end for
-            <option>-t xml</option>. Of its <literal>attributes</literal>
-            nothing is written either.</para>
+            <option>-t xml</option>. It takes
+            <literal>attributes</literal> as <literal>element</literal>
+            does.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -367,8 +371,11 @@
         <term><literal>read-entity</literal></term>
         <listitem>
           <para><indexterm><primary><literal>read-entity</literal></primary></indexterm>the text of a file, named by its argument, as a string.
-            Only the command has it: called from a program with the
-            library, it gives nothing.</para>
+            A name without a directory is looked for beside the catalog a
+            program gives the library, then among the files that come with
+            dazzle-net, then in the current directory. Where there is no
+            such file, the rule that asks for it is lost, without a
+            message.</para>
         </listitem>
       </varlistentry>
       <varlistentry>

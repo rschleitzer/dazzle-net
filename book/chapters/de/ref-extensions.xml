@@ -39,7 +39,7 @@
     (make paragraph letter-spacing: "5pt" (literal "abcdef"))))</programlisting>
     <screen>dazzle:ref-extensions-declare.dsl:22:63:E: Invalid value for characteristic
     letter-spacing
-[exit 0]</screen>
+[exit 1]</screen>
     <screen>  text 40.0-70.0 y 49.9 Arial 10: "abcdef"
   text 40.0-95.0 y 61.9 Arial 10: "a b c d e f"
   text 40.0-95.0 y 73.9 Arial 10: "a b c d e f"
@@ -105,8 +105,8 @@
       haben die öffentlichen Bezeichner, die sie in Jade haben; Stylesheets
       für Jade brauchen also keine Änderung. Wie die Klassen verwendet
       werden, steht in <xref linkend="generate"/>. Die hier genannten
-      Merkmale werden nicht geerbt, und ihre Werte sind
-      Zeichenketten.</para>
+      Merkmale werden nicht geerbt, und ihre Werte sind Zeichenketten,
+      ausgenommen der von <literal>attributes</literal>.</para>
     <programlisting language="dsssl">(declare-flow-object-class directory
   "UNREGISTERED::Dazzle//Flow Object Class::directory")
 (declare-flow-object-class entity
@@ -153,9 +153,12 @@
         <term><literal>element</literal></term>
         <listitem>
           <para><indexterm><primary><literal>element</literal></primary></indexterm>schreibt seinen Inhalt zwischen das Start-Tag und das End-Tag
-            eines Elements mit dem Namen <literal>gi</literal>. Es nimmt
-            auch <literal>attributes</literal> an, eine Liste, schreibt
-            aber keines der Attribute.</para>
+            eines Elements mit dem Namen <literal>gi</literal>.
+            <literal>attributes</literal> ist die Liste seiner Attribute,
+            jedes eine Liste aus zwei Zeichenketten, dem Namen und dem Wert:
+            <literal>'(("id" "one"))</literal>. Im Wert werden
+            <literal>&amp;</literal> und das Anführungszeichen als Entitäten
+            geschrieben.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -163,8 +166,8 @@
         <listitem>
           <para><indexterm><primary><literal>empty-element</literal></primary></indexterm>schreibt das eine Tag eines leeren Elements mit dem Namen
             <literal>gi</literal>, für <option>-t xml</option> mit einem
-            Schrägstrich am Ende. Auch von seinen
-            <literal>attributes</literal> wird nichts geschrieben.</para>
+            Schrägstrich am Ende. <literal>attributes</literal> gibt man
+            wie bei <literal>element</literal> an.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -200,13 +203,13 @@
     (make entity system-id: "page.xml"
       (make document-type name: "page" system-id: "page.dtd")
       (make processing-instruction data: "page break")
-      (make element gi: "page"
+      (make element gi: "page" attributes: '(("id" "one") ("title" "a &amp; b"))
         (literal "a &lt; b ")
         (make entity-ref name: "who")
-        (make empty-element gi: "rule")
+        (make empty-element gi: "rule" attributes: '(("width" "3")))
         (make formatting-instruction data: "1 &lt; 2 &amp; 3")))))</programlisting>
     <screen>&lt;!DOCTYPE page SYSTEM "page.dtd"&gt;&lt;?page break?&gt;
-&lt;page&gt;a &amp;lt; b &amp;who;&lt;rule/&gt;
+&lt;page id="one" title="a &amp;amp; b"&gt;a &amp;lt; b &amp;who;&lt;rule width="3"/&gt;
 1 &lt; 2 &amp; 3&lt;/page&gt;</screen>
   </section>
 
@@ -490,9 +493,11 @@ page 2: 300.0 x 200.0
         <term><literal>read-entity</literal></term>
         <listitem>
           <para><indexterm><primary><literal>read-entity</literal></primary></indexterm>der Text einer Datei, die ihr Argument nennt, als
-            Zeichenkette. Nur der Befehl hat diese Prozedur: Ruft ein
-            Programm sie über die Bibliothek auf, liefert sie
-            nichts.</para>
+            Zeichenkette. Ein Name ohne Verzeichnis wird zuerst neben dem
+            Katalog gesucht, den ein Programm der Bibliothek nennt, dann
+            unter den Dateien, die mit dazzle-net kommen, dann im aktuellen
+            Verzeichnis. Gibt es keine solche Datei, geht die Regel, die
+            danach verlangt, ohne Meldung verloren.</para>
         </listitem>
       </varlistentry>
       <varlistentry>

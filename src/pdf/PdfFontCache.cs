@@ -50,7 +50,8 @@ internal sealed class PdfFontCache
             }
         }
         if (font == null)
-            throw new DssslProcessingException($"No font for the family \"{c.FontFamily}\": {first?.Message}");
+            throw new DssslProcessingException($"No font for the family \"{c.FontFamily}\": {first?.Message}")
+                { Data = { [DssslProcessor.Final] = true } };
         fonts_[key] = font;
         return font;
     }

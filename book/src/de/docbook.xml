@@ -16,13 +16,13 @@
         <row>
           <entry>Walsh 1.79</entry>
           <entry>unverändert</entry>
-          <entry>nein</entry>
+          <entry>den Inhalt einer Seite, nicht die Seite</entry>
           <entry>nein</entry>
         </row>
         <row>
           <entry>dazy, Version 17</entry>
           <entry>mit zwei Änderungen und einem kurzen Stylesheet darüber</entry>
-          <entry>nein</entry>
+          <entry>ebenso, mit Mängeln</entry>
           <entry>nein</entry>
         </row>
       </tbody>
@@ -31,9 +31,8 @@
   <para>Die Bibliothek scheidet aus, weil
     <classname>DssslProcessor</classname> bei der ersten Meldung mit einer
     Ausnahme endet (<xref linkend="library-errors"/>) und beide Sammlungen
-    Meldungen auslösen, die nicht schaden; außerdem fehlen ihr Prozeduren,
-    die beide brauchen (<xref linkend="library-builtins"/>). Ein Programm,
-    das DocBook setzt, ruft den Befehl auf.</para>
+    Meldungen auslösen, die nicht schaden. Ein Programm, das DocBook setzt,
+    ruft den Befehl auf.</para>
 
   <section xml:id="docbook-walsh">
     <title>Die Stylesheets von Norman Walsh</title>
@@ -72,6 +71,12 @@ dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</p
       <listitem>
         <para>Einige Meldungen <literal>notAString</literal> (keine
           Zeichenkette) kommen von den Stylesheets selbst.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Beendigungsstatus</primary><secondary>bei DocBook</secondary></indexterm>Wegen dieser Meldungen ist der Beendigungsstatus 1, obwohl das PDF
+          geschrieben wird und vollständig ist. Ein Skript, das DocBook
+          setzt, prüft darum, ob das PDF da ist, oder sieht sich die
+          Meldungen an; der Status allein genügt nicht.</para>
       </listitem>
       <listitem>
         <para><indexterm><primary>Fußnote</primary></indexterm>Der Text einer Fußnote steht nicht auf den Seiten, nur ihre
@@ -136,7 +141,8 @@ dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</p
       <para>Die Variable <envar>DAZY_OUTFIT</envar> steht für den Pfad des
         Skripts. In den Meldungen geht es um den Wert
         <literal>#f</literal>, den die Engine bei zwei Merkmalen ablehnt,
-        obwohl er dort ohnehin der Anfangswert ist:</para>
+        obwohl er dort ohnehin der Anfangswert ist. Das PDF entsteht trotzdem;
+        der Beendigungsstatus ist ihretwegen 1:</para>
       <screen>@@exp 08-docbook/docbook-print.out@@</screen>
       <para>Die Seite hat jetzt die Nummern, die Verweise, die Zeichen der
         Listenpunkte und am Ende die Fußnote unter einer Linie. Ihre ersten
@@ -177,7 +183,7 @@ dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</p
         </listitem>
       </itemizedlist>
       <para><indexterm><primary>Formel</primary></indexterm>Eine Formel in MathML mit einem Bruch, für sich allein
-        ausprobiert, beendet den Lauf mit einer Ausnahme und ohne PDF
+        ausprobiert, beendet den Lauf mit einem Fehler und ohne PDF
         (<xref linkend="ref-classes-stops"/>). Auf einem bestimmten Rechner
         brauchte die Reihe zwischen 12 und 24 Sekunden; die Portierung nach
         Scaly setzte sie dort, mit unveränderter Ausstattung, in weniger als
@@ -187,22 +193,29 @@ dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</p
 
   <section xml:id="docbook-html">
     <title>HTML</title>
-    <para><indexterm significance="preferred"><primary>HTML</primary></indexterm><indexterm><primary>Attribut</primary><secondary>eines geschriebenen Elements</secondary></indexterm>Keine der beiden Sammlungen ergibt brauchbares HTML. Die Stylesheets
-      schreiben ein Element von HTML mit der Flow-Objekt-Klasse
-      <literal>element</literal> und seine Attribute mit
-      <literal>attributes:</literal>, und dieses Merkmal wird angenommen,
-      aber nicht geschrieben (<xref linkend="generate-attributes"/>). Nimmt man
-      statt des Stylesheets der Ausstattung für den Druck das für HTML und
-      dazu <option>-t sgml</option>, beginnt eine Seite so:</para>
-    <screen>@@lines 08-docbook/docbook-html.out 2 14@@</screen>
-    <para>Die Struktur und der Text sind da; aber kein Link hat eine Adresse,
-      und es gibt weder eine Stilvorlage noch eine Klasse. Noch zwei Dinge,
+    <para><indexterm significance="preferred"><primary>HTML</primary></indexterm><indexterm><primary>Attribut</primary><secondary>eines geschriebenen Elements</secondary></indexterm>Die Stylesheets schreiben ein Element von HTML mit der
+      Flow-Objekt-Klasse <literal>element</literal> und seine Attribute mit
+      <literal>attributes:</literal>
+      (<xref linkend="generate-attributes"/>). Nimmt man statt des
+      Stylesheets der Ausstattung für den Druck das für HTML, dazu dieselben
+      beiden Änderungen und <option>-t sgml</option>, wird aus dem Artikel
+      oben die Datei <filename role="made">index.html</filename>; ihre
+      Stilvorlage und ihr Skript liegen daneben. Sie beginnt so:</para>
+    <screen>@@lines 08-docbook/docbook-html.out 2 13@@</screen>
+    <para>Die Struktur, der Text, die Klassen und die Links sind da. Zwei Dinge,
       die die Ausstattung verlangt, fehlen: Der Ausgabetyp
       <literal>sgml-html</literal>, der Zeilenenden so schreibt, wie HTML sie
       verlangt, wird zwar angenommen, aber dazzle-net schreibt wie mit
-      <literal>sgml</literal>. Und die Flow-Objekt-Klasse
-      <literal>file-copy</literal>, die die Bilder kopiert, gibt es
-      nicht.</para>
+      <literal>sgml</literal>: Hinter jedem End-Tag steht ein Zeilenende, und
+      ein Browser zeigt es als Leerzeichen, zum Beispiel vor einem Komma.
+      Und die Flow-Objekt-Klasse <literal>file-copy</literal>, die die
+      Bilder kopiert, gibt es nicht: Kopieren Sie die Bilder selbst.
+      Ausprobiert wurde nur dieser Artikel, kein Buch.</para>
+    <para>Das Stylesheet von Walsh für HTML, ausprobiert mit
+      <filename>docs/dazzle.xml</filename>, <option>-t sgml</option> und
+      <option>-V nochunks</option>, schreibt die Kapitel mit ihren Klassen in
+      die Standardausgabe, ohne <literal>html</literal> und
+      <literal>head</literal> darum herum und mit vielen Meldungen.</para>
   </section>
 
   <section xml:id="docbook-which">

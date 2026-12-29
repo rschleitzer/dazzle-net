@@ -83,9 +83,9 @@
           lost.</para>
       </listitem>
       <listitem>
-        <para>No value from the command line, only a switch with
-          <option>-i</option>
-          (<xref linkend="command-values"/>).</para>
+        <para>No argument of the library for a value a stylesheet is to
+          have, as the command has with <option>-V</option>; a small
+          stylesheet does it (<xref linkend="library-builtins"/>).</para>
       </listitem>
       <listitem>
         <para>The transformation language of the standard is not
@@ -123,7 +123,7 @@
           columns (<xref linkend="pages-models"/>).</para>
       </listitem>
       <listitem>
-        <para><indexterm><primary>formula</primary></indexterm>No formulas. A fraction with its numerator and denominator stops the run
+        <para><indexterm><primary>formula</primary></indexterm>No formulas. A fraction with its numerator and denominator is an error and gives no PDF
           (<xref linkend="ref-classes-stops"/>).</para>
       </listitem>
       <listitem>
@@ -175,10 +175,10 @@
           OpenJade (<xref linkend="command-type"/>).</para>
       </listitem>
       <listitem>
-        <para>No attributes from <literal>attributes:</literal>; tags are
-          written with <literal>formatting-instruction</literal>
-          (<xref linkend="generate-attributes"/>). What stands outside a
-          file loses its end (<xref linkend="command-output"/>).</para>
+        <para>No output type for HTML: <literal>sgml-html</literal> is
+          accepted and writes as <literal>sgml</literal> does
+          (<xref linkend="docbook-html"/>). No class that copies a
+          file.</para>
       </listitem>
       <listitem>
         <para>No interface for text in the library
@@ -238,7 +238,7 @@
           </row>
           <row>
             <entry>Attributes of elements written</entry>
-            <entry>no</entry>
+            <entry>yes</entry>
             <entry>yes; <literal>-t sgml-html</literal> for pages of
               HTML</entry>
           </row>
@@ -268,7 +268,7 @@
           </row>
           <row>
             <entry>A value with <option>-V</option></entry>
-            <entry>no effect; <option>-i</option> as a switch</entry>
+            <entry>defines the name; not in the library</entry>
             <entry>defines the name</entry>
           </row>
           <row>

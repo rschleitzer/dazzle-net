@@ -3,7 +3,7 @@ dazzle:command-text.dsl:2:72:E: DTD did not contain element declaration for docu
 dazzle:command-text.dsl:3:12:E: element 'STYLE-SHEET' undefined
 dazzle:command-text.dsl:3:33:E: element 'STYLE-SPECIFICATION' undefined
 dazzle:command-text.dsl:3:59:E: element 'STYLE-SPECIFICATION-BODY' undefined
-[exit 0]
+[exit 1]
 [exit 0]
 Found.
 Two.

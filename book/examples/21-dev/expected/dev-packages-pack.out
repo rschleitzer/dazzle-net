@@ -1,9 +1,9 @@
-Dazzle.0.1.1.nupkg
-  needs OpenJade 1.3.6
-  needs OpenSP 1.5.4
+Dazzle.0.15.0.nupkg
+  needs OpenJade 1.6.1
+  needs OpenSP 1.5.5
   lib/net10.0/Dazzle.Core.dll
   README.md
-Dazzle.Cli.0.2.0.nupkg
+Dazzle.Cli.0.15.0.nupkg
   README.md
   tools/net10.0/any/Dazzle.Core.dll
   tools/net10.0/any/Dazzle.Core.pdb
@@ -35,7 +35,7 @@ Dazzle.Cli.0.2.0.nupkg
   tools/net10.0/any/sgml/style-sheet.dtd
   tools/net10.0/any/sgml/xml.dcl
   tools/net10.0/any/System.Security.Cryptography.Pkcs.dll
-Dazzle.Pdf.0.14.0.nupkg
+Dazzle.Pdf.0.15.0.nupkg
   content/sgml/builtins.dsl
   content/sgml/catalog
   content/sgml/dsssl.dtd

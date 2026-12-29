@@ -49,12 +49,13 @@
       Seitenfolge steht, kommt nicht in das PDF. Was vor der ersten steht,
       geht ebenfalls verloren oder erscheint, wenn eine Gruppe beides
       enthält, oben auf der ersten Seite der Seitenfolge. Gemeldet wird davon
-      nichts. Ein Stylesheet, das überhaupt keine Seitenfolge erzeugt,
-      schreibt keine Datei, und der Beendigungsstatus ist 0. Eine
-      Seitenfolge ohne Inhalt ergibt keine Seite; hat keine Seitenfolge des
-      Dokuments einen Inhalt, bricht das Programm mit der Meldung
-      <quote>Cannot save a PDF document with no pages</quote> ab (ein
-      PDF-Dokument ohne Seiten lässt sich nicht speichern).</para>
+      nichts. Ein Stylesheet, das überhaupt keine Seitenfolge erzeugt, ergibt
+      keine Seite, ebenso eines, dessen Seitenfolgen keinen Inhalt haben, und
+      das ist ein Fehler: Der Beendigungsstatus ist 1, es wird keine Datei
+      geschrieben, und eine gleichnamige, die schon da war, bleibt, wie sie
+      ist. In diesem Beispiel stand in der Datei das Wort
+      <quote>yesterday</quote>:</para>
+    <screen>@@wexp 05-pages/pages-empty.out@@</screen>
     <para><indexterm><primary>Seitenfolge</primary><secondary>mehrere in einem Dokument</secondary></indexterm>Mehrere Seitenfolgen werden am besten innerhalb einer
       <literal>sequence</literal> erzeugt, wie es das Beispiel in
       <xref linkend="pages-numbers"/> tut. Stehen sie nebeneinander, ohne
@@ -299,10 +300,12 @@
       wirkt. Ein Dokument darf Seitenfolgen beider Klassen haben.</para>
     <para>Ein Modell kann das Dokument nicht lesen: Wo es definiert wird,
       gibt es keinen aktuellen Knoten, und auch <literal>generate</literal>
-      hat keinen. Kommen die Maße mit dem Dokument, schreibt das Programm
-      oder Skript, das <command>dazzle</command> aufruft, die Modelle in ein
-      kleines Stylesheet über dem eigentlichen
-      (<xref linkend="library-builtins"/>).</para>
+      hat keinen. Kommen die Maße mit dem Dokument, gibt das Skript, das
+      <command>dazzle</command> aufruft, dem Befehl das Modell mit
+      <option>-V '(define-page-model ...)'</option> mit; es geht einem
+      gleichnamigen im Stylesheet vor (<xref linkend="command-values"/>).
+      Ein Programm schreibt es in ein kleines Stylesheet über dem
+      eigentlichen (<xref linkend="library-builtins"/>).</para>
     <para>Ein Seitenmodell hat diese Klauseln:</para>
     <variablelist>
       <varlistentry>
@@ -361,8 +364,8 @@
       Anfangsmodell, keine Wiederholungsmodelle und eine zweite Seite, so
       bricht das Programm ab:</para>
     <screen>@@wexp 05-pages/pages-toofew.out@@</screen>
-    <para><indexterm><primary>Ausnahme</primary></indexterm><indexterm><primary>PDF</primary><secondary>leeres, nach einem Fehler</secondary></indexterm>Es folgt eine Aufrufliste, der Beendigungsstatus ist nicht 0, und
-      die Ausgabedatei bleibt leer zurück.</para>
+    <para><indexterm><primary>Ausnahme</primary></indexterm><indexterm><primary>PDF</primary><secondary>nach einem Fehler</secondary></indexterm>Dann wird keine Seite geschrieben, auch die erste nicht, und eine
+      ältere Datei dieses Namens bleibt, wie sie ist.</para>
   </section>
 
   <section xml:id="pages-columns">
@@ -402,14 +405,14 @@
     <para><indexterm><primary>Spaltensatz</primary><secondary>wo er nicht stehen darf</secondary></indexterm><indexterm><primary><literal>span</literal></primary></indexterm>Ein Spaltensatz darf nicht in einem anderen stehen, nicht in einer
       Tabellenzelle, einer Kopfzeile oder einer Fußzeile: Das Programm
       bricht ab wie bei einem fehlenden Seitenmodell. Nichts erstreckt sich
-      über mehrere Spalten. Zwei Fehler werden nur einem Programm gemeldet,
-      das die Bibliothek verwendet (<xref linkend="library-errors"/>); der Befehl
-      setzt ohne Meldung etwas anderes: bei einer
+      über mehrere Spalten. Bei zwei Fehlern sagt der Befehl, was nicht
+      stimmt, schreibt trotzdem ein PDF und endet mit dem Status 1: Für eine
       <literal>column-set-sequence</literal> ohne
-      <literal>column-set-model</literal> eine einzige Spalte, so breit wie
-      der Satzspiegel, und bei einem Absatz in einem Spaltensatz, dessen
-      <literal>span</literal> nicht 1 ist, den Absatz in seiner einen
-      Spalte.</para>
+      <literal>column-set-model</literal> setzt er eine einzige Spalte, so
+      breit wie der Satzspiegel, und einen Absatz in einem Spaltensatz,
+      dessen <literal>span</literal> nicht 1 ist, setzt er in seine eine
+      Spalte. Die Bibliothek löst in beiden Fällen eine Ausnahme aus
+      (<xref linkend="library-errors"/>).</para>
   </section>
 
   <section xml:id="pages-outside">
@@ -474,8 +477,8 @@
     <para><indexterm><primary>Invalid value for characteristic (Meldung)</primary></indexterm>Ein Modell, das abgelehnt wurde, gibt es nicht; das besagt die
       Meldung <quote>Invalid value for characteristic</quote> (ungültiger
       Wert für ein Merkmal). Bei einem Spaltensatzmodell läuft der Befehl
-      danach weiter und setzt eine einzige Spalte, mit dem
-      Beendigungsstatus 0. Bei einem Seitenmodell gibt es keine Seiten, und
+      danach weiter, setzt eine einzige Spalte und sagt in der letzten
+      Meldung, dass das Modell fehlt; der Beendigungsstatus ist 1. Bei einem Seitenmodell gibt es keine Seiten, und
       das Programm bricht ab wie in <xref linkend="pages-models"/>. Die
       Bibliothek bricht in jedem dieser Fälle ab.</para>
   </section>

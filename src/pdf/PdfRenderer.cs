@@ -11,6 +11,7 @@ public class PdfRenderer
     /// <summary>Where every element begins, by the name of its location mark, after <see cref="Render"/>.</summary>
     public IReadOnlyDictionary<string, PdfElementLocation> Locations { get; private set; } = new Dictionary<string, PdfElementLocation>();
 
+    /// <exception cref="DssslProcessingException">There is nothing on any page.</exception>
     public void Render(List<PdfPageSequence> pageSequences, Stream stream)
     {
         PdfFontCache.EnsureFontResolver();
@@ -41,6 +42,8 @@ public class PdfRenderer
         var balance = Balance(pageSequences, first, fonts, ImageSize);
         var layout = new PdfLayout(first.ElementPages, fonts, ImageSize, balance);
         layout.Run(pageSequences);
+        if (layout.Pages.Count == 0)
+            throw new DssslProcessingException("there is no page: the page sequence has nothing in it that can be set");
         Locations = layout.ElementLocations;
         Write(layout.Pages, stream);
     }

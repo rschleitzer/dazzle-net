@@ -545,7 +545,9 @@
       <para>Oft kommt der Name aus einem Attribut, durch
         <literal>(attribute-string "file")</literal>. Hat das Element das
         Attribut nicht, gibt es keinen Namen, und das wird nicht übergangen:
-        Das Programm bricht ab und schreibt kein PDF.</para>
+        Der Lauf endet mit einem Fehler, und es wird kein PDF geschrieben.
+        Die Meldung nennt weder das Element noch die Stelle im
+        Stylesheet:</para>
       <screen>@@wexp 07-tables/tables-no-name.out@@</screen>
       <para>Ein Stylesheet fragt deshalb zuerst danach, mit
         <literal>(if (attribute-string

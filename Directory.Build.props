@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- The versions of the three packages, in this one place. Raised together: Dazzle.Cli holds a copy of the other two,
+       so a tool is as new as the libraries of its number. A push that changes this file publishes what nuget.org does
+       not have yet (.github/workflows/publish.yml). -->
+  <PropertyGroup>
+    <DazzleVersion>0.15.0</DazzleVersion>
+    <OpenSPVersion>1.5.5</OpenSPVersion>
+    <OpenJadeVersion>1.6.1</OpenJadeVersion>
+  </PropertyGroup>
+
+</Project>

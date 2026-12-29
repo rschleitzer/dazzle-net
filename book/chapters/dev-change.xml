@@ -208,7 +208,7 @@ page 1: 220.0 x 300.0
       sources, applies the change, builds, sets the page with both
       programs and compares the facts:</para>
     <programlisting language="sh">mkdir dev-change-tree
-(cd "$DAZZLE_NET_ROOT" &amp;&amp; tar -c -f - --exclude bin --exclude obj src README.md) |
+(cd "$DAZZLE_NET_ROOT" &amp;&amp; tar -c -f - --exclude bin --exclude obj src Directory.Build.props README.md) |
   tar -x -f - -C dev-change-tree
 patch -s -p1 -d dev-change-tree &lt; dev-change-last-line.diff
 dotnet build dev-change-tree/src/cli -c Release -o dev-change-tool &gt; dev-change-build.log
@@ -242,7 +242,7 @@ diff dev-change-before.txt dev-change-after.txt || true</programlisting>
       <xref linkend="ref-characteristics"/> would move the characteristic
       from those passed over to those that are read, the example would go
       to the chapter about text, the <filename>README.md</filename> would
-      have a line, and the version of Dazzle.Pdf its next number. On the
+      have a line, and the version its next number. On the
       day this is done in the sources, the diff no longer applies and the
       example fails: another small change takes its place here.</para>
   </section>
@@ -384,7 +384,8 @@ diff dev-change-before.txt dev-change-after.txt || true</programlisting>
                 <xref linkend="dev-write"/></entry>
             </row>
             <row>
-              <entry>a project file, the workflow</entry>
+              <entry><filename>Directory.Build.props</filename>, a project
+                file, the workflow</entry>
               <entry><xref linkend="install-what"/>,
                 <xref linkend="install-tool"/>,
                 <xref linkend="install-project"/>,
@@ -444,7 +445,7 @@ diff dev-change-before.txt dev-change-after.txt || true</programlisting>
     <section xml:id="dev-change-commit">
       <title>A Commit Is One Line That Says What Is True Now</title>
       <para><indexterm><primary>subject of a commit</primary></indexterm>A commit has a subject and no body. The subject names the
-        package with its new version, a colon, and says what it does from
+        package that changed with the new version, a colon, and says what it does from
         now on, in the words of the <filename>README.md</filename>:
         <quote>Dazzle.Pdf 0.7.1: a space past the edge hangs</quote>. It
         may be long. The log is the only list of changes there is, and is

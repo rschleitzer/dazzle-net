@@ -1,17 +1,17 @@
-== install-pages.dsl, published
+== install-pages.dsl, 0.2.0
 error: unknownTopLevelForm
 [exit 0]
 no PDF
-== install-pages.dsl, this tree
+== install-pages.dsl, 0.15.0
 [exit 0]
-== install-columns.dsl, published
+== install-columns.dsl, 0.2.0
 error: unknownTopLevelForm
 [exit 0]
-== install-columns.dsl, this tree
+== install-columns.dsl, 0.15.0
 [exit 0]
-== install-link.dsl, published
+== install-link.dsl, 0.2.0
 error: Invalid value for characteristic destination
 error: Invalid value for characteristic destination
 [exit 0]
-== install-link.dsl, this tree
+== install-link.dsl, 0.15.0
 [exit 0]

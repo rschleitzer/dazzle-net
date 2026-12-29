@@ -24,10 +24,10 @@
     (make entity system-id: "page.xml"
       (make document-type name: "page" system-id: "page.dtd")
       (make processing-instruction data: "page break")
-      (make element gi: "page"
+      (make element gi: "page" attributes: '(("id" "one") ("title" "a & b"))
         (literal "a < b ")
         (make entity-ref name: "who")
-        (make empty-element gi: "rule")
+        (make empty-element gi: "rule" attributes: '(("width" "3")))
         (make formatting-instruction data: "1 < 2 & 3")))))
 </style-specification-body>
 </style-specification>

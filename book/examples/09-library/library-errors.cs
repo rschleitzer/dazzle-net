@@ -4,7 +4,7 @@ Directory.CreateDirectory("library-wrong");
 var sheet = File.ReadAllText("library-letter.dsl");
 var letter = File.ReadAllText("library-letter.xml");
 
-// a document that is not valid, stylesheets with a mistake each, a document without pages
+// a document that is not valid, stylesheets with a mistake each, stylesheets that make no page
 Write("tags.xml", letter.Replace("<para id=\"end\">", "<par id=\"end\">"));
 Write("value.dsl", sheet.Replace("space-after: 8pt", "space-after: 'wide"));
 Write("bare.dsl", "(element letter (process-children))\n");
@@ -28,11 +28,11 @@ void Try(string document, string stylesheet)
     Console.WriteLine($"-- {document}, {stylesheet}");
     try
     {
-        var pdf = DssslProcessor.GeneratePdfBytes("library-wrong/" + document, "library-wrong/" + stylesheet);
-        Console.WriteLine($"no exception, {(pdf.Length == 0 ? "no bytes" : "a PDF")}");
+        DssslProcessor.GeneratePdfBytes("library-wrong/" + document, "library-wrong/" + stylesheet);
+        Console.WriteLine("a PDF");
     }
-    catch (Exception e)
+    catch (DssslProcessingException e)
     {
-        Console.WriteLine($"{e.GetType().Name}: {e.Message}");
+        Console.WriteLine(e.Message);
     }
 }

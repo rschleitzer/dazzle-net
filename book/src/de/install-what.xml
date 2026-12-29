@@ -71,11 +71,8 @@
         <term>Um das Werkzeug oder ein mit einer Bibliothek gebautes
           Programm auszuführen</term>
         <listitem>
-          <para><indexterm significance="preferred"><primary>Laufzeitumgebung</primary></indexterm>Die .NET-Laufzeitumgebung 10, die das SDK mitbringt. Das
-            veröffentlichte Werkzeug 0.2.0 verlangt
-            <emphasis>10.0.13</emphasis> oder eine spätere 10.0; mit einer
-            älteren startet es nicht
-            (<xref linkend="install-tool-runtime"/>).</para>
+          <para><indexterm significance="preferred"><primary>Laufzeitumgebung</primary></indexterm>Die .NET-Laufzeitumgebung 10, die das SDK mitbringt. Jede
+            10.0 genügt (<xref linkend="install-tool-runtime"/>).</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -93,25 +90,24 @@
 
   <section xml:id="install-what-versions">
     <title>Die Versionen</title>
-    <para><indexterm><primary>Version</primary><secondary>auf nuget.org</secondary></indexterm>Diese Bücher beschreiben die Quellen, in denen sie liegen:
-      Dazzle.Pdf 0.14.0, Dazzle 0.1.1 und das Werkzeug, wie es aus demselben
-      Quellbaum gebaut wird. Auf nuget.org gibt es:</para>
+    <para><indexterm><primary>Version</primary><secondary>auf nuget.org</secondary></indexterm>Die drei Pakete tragen dieselbe Nummer und werden zusammen
+      veröffentlicht. Diese Bücher beschreiben 0.15.0. Die Pakete und die
+      Versionen, die es vorher gab:</para>
     <informaltable>
       <tgroup cols="3">
         <thead>
           <row>
             <entry>Paket</entry>
-            <entry>Versionen</entry>
-            <entry>Abhängigkeiten der neuesten</entry>
+            <entry>Frühere Versionen</entry>
+            <entry>Abhängigkeiten von 0.15.0</entry>
           </row>
         </thead>
         <tbody>
           <row>
             <entry>Dazzle.Cli</entry>
             <entry>0.1.0 bis 0.1.3, 0.2.0</entry>
-            <entry>keine: Ein Werkzeug enthält alles, was es braucht.
-              0.2.0 enthält Dazzle.Pdf <emphasis>0.2.0</emphasis> mit
-              OpenJade 1.3.6</entry>
+            <entry>keine: Ein Werkzeug enthält alles, was es braucht, auch die
+              beiden Bibliotheken mit derselben Nummer</entry>
           </row>
           <row>
             <entry>Dazzle.Pdf</entry>
@@ -123,64 +119,47 @@
           <row>
             <entry>Dazzle</entry>
             <entry>0.1.0, 0.1.1</entry>
-            <entry>OpenJade 1.3.6, OpenSP 1.5.4</entry>
+            <entry>OpenJade 1.6.1, OpenSP 1.5.5</entry>
           </row>
         </tbody>
       </tgroup>
     </informaltable>
     <para><indexterm significance="preferred"><primary>OpenJade</primary></indexterm><indexterm><primary>OpenSP</primary></indexterm><indexterm significance="preferred"><primary>PDFsharp</primary></indexterm>OpenSP ist der Parser und OpenJade die DSSSL-Engine; beide sind
       Portierungen der gleichnamigen Programme nach C#. PDFsharp schreibt
-      die PDF-Datei. Die Nummern der drei Pakete haben nichts miteinander zu
-      tun.</para>
+      die PDF-Datei. Vor 0.15.0 wurde jedes Paket für sich gezählt.</para>
   </section>
 
   <section xml:id="install-what-published">
-    <title>Was das veröffentlichte Werkzeug nicht kann</title>
-    <para><indexterm><primary>Werkzeug</primary><secondary>die veröffentlichte Version</secondary></indexterm><indexterm><primary>Version</primary><secondary>des PDF-Backends im Werkzeug</secondary></indexterm>Das Werkzeug auf nuget.org, 0.2.0, wurde mit dem PDF-Backend von
-      Dazzle.Pdf 0.2.0 gepackt. Das Werkzeug in den Quellen hat dieselbe
-      Nummer, 0.2.0, aber das Backend von 0.14.0. Das Backend für Text ist
-      in beiden dasselbe. Bei PDF ist das veröffentlichte Werkzeug hinter
-      dem Stand dieser Bücher zurück. Oft meldet es davon nichts, und wenn
-      es etwas meldet, nennt die Meldung den Grund nicht. Drei Stylesheets,
-      jedes einmal mit dem veröffentlichten und einmal mit dem aus den
-      Quellen gebauten Werkzeug ausgeführt:</para>
+    <title>Was eine ältere Version nicht kann</title>
+    <para><indexterm><primary>Werkzeug</primary><secondary>eine ältere Version</secondary></indexterm><indexterm><primary>Version</primary><secondary>des PDF-Backends im Werkzeug</secondary></indexterm>Wer das Werkzeug 0.2.0 hat, sollte es aktualisieren
+      (<xref linkend="install-tool-update"/>). Es wurde mit dem
+      PDF-Backend von Dazzle.Pdf 0.2.0 gepackt; vieles, was das
+      Benutzerhandbuch zeigt, fehlt dort, oft ohne Meldung. Drei
+      Stylesheets, jedes mit beiden Versionen ausgeführt:</para>
     <screen>@@exp 01-install/install-published.out@@</screen>
     <itemizedlist>
       <listitem>
         <para><filename>book/examples/01-install/install-pages.dsl</filename>
           setzt eine <literal>page-sequence</literal> mit einem
-          Seitenmodell. Das veröffentlichte Werkzeug kennt
-          <literal>define-page-model</literal> nicht, schreibt kein PDF und
-          endet mit dem Status 0.</para>
+          Seitenmodell: 0.2.0 schreibt kein PDF;</para>
       </listitem>
       <listitem>
         <para><filename>book/examples/01-install/install-columns.dsl</filename>
           setzt eine <literal>column-set-sequence</literal> aus zwei
-          Spalten. Das veröffentlichte Werkzeug schreibt ein PDF mit einer
-          einzigen.</para>
+          Spalten: 0.2.0 setzt nur eine;</para>
       </listitem>
       <listitem>
         <para><filename>book/examples/01-install/install-link.dsl</filename>
           macht jeden Absatz zu einem <literal>link</literal> auf eine
-          Adresse im Web. Das PDF des veröffentlichten Werkzeugs enthält den
-          Text, aber keinen Link.</para>
+          Adresse im Web: Im PDF von 0.2.0 fehlt der Link.</para>
       </listitem>
     </itemizedlist>
-    <para>Von den Erweiterungsmerkmalen (<xref linkend="ref-extensions"/>)
-      kennt das veröffentlichte Werkzeug <literal>min-row-height</literal>
-      und <literal>row-height</literal>. Ein Stylesheet, das ein anderes
-      deklariert, läuft ohne Meldung, und das Merkmal bleibt ohne Wirkung.
-      Dasselbe gilt für <literal>min-pre-line-spacing</literal> und
-      <literal>min-post-line-spacing</literal> und für
-      <literal>break-before: 'column</literal>. Meldet dieses Werkzeug einen
-      Fehler in den Ausdrücken eines Stylesheets, nennt es weder Datei noch
-      Zeile.</para>
-    <para>Das veröffentlichte Werkzeug genügt also, um Text zu erzeugen, und
-      für einfache PDFs: eine <literal>simple-page-sequence</literal> mit
-      Absätzen und Tabellen. Für alles andere im Benutzerhandbuch bauen Sie
-      das Werkzeug aus den Quellen (<xref linkend="install-tool-source"/>);
-      dafür genügen zwei Befehle. Die Bibliothek Dazzle.Pdf 0.14.0 auf
-      nuget.org ist auf dem neuesten Stand.</para>
+    <para>Wie der erste Lauf zeigt, endet 0.2.0 auch nach einem Fehler mit
+      dem Status 0; und was es auf die Standardausgabe schreibt, kann
+      mitten im Text abbrechen. Ein Skript kann sich erst ab 0.15.0 auf
+      den Status verlassen (<xref linkend="command-status"/>). Wer die
+      Bibliothek aus einem Programm aufruft, muss eine Änderung beachten;
+      <xref linkend="install-project-update"/> nennt sie.</para>
   </section>
 
   <section xml:id="install-what-sibling">

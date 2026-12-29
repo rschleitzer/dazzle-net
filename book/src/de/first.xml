@@ -50,7 +50,7 @@
       stehen. Ohne <option>-o</option> hieße die Datei
       <filename role="made">output.pdf</filename>. Unter Linux findet das
       Programm keine Schriften, solange man ihm keine gibt, und der Lauf
-      bricht mit einer Ausnahme ab:
+      endet mit einem Fehler und ohne PDF:
       <xref linkend="install-fonts-linux"/>.</para>
   </section>
 
@@ -160,9 +160,7 @@
     <para>Ein Stylesheet kann beliebig viele Dateien schreiben, auch in
       Verzeichnisse, die es selbst anlegt: <xref linkend="generate"/>. Text,
       der außerhalb einer <literal>entity</literal> erzeugt wird, geht auf
-      die Standardausgabe, und dort geht sein Ende verloren
-      (<xref linkend="command-output"/>); ein Stylesheet für Text beginnt
-      deshalb mit einer <literal>entity</literal>.</para>
+      die Standardausgabe (<xref linkend="generate-output"/>).</para>
   </section>
 
   <section xml:id="first-mistakes">
@@ -194,7 +192,7 @@
       zum Ende des Stylesheet-Texts, nicht zum Fehler, der in Zeile 26
       steht: Wenn ein Ausdruck erst beim Auswerten scheitert, nennt die
       Meldung zwar die Datei, aber die Zeile hilft nicht weiter. Der
-      Beendigungsstatus ist 0. Die Regel wird übergangen, und die Absätze
+      Beendigungsstatus ist 1. Die Regel wird übergangen, und die Absätze
       werden verarbeitet, als hätten sie keine:</para>
     <screen>@@lines 02-first/first-name.out 4 6@@</screen>
     <para><indexterm><primary>Merkmal</primary><secondary>falsch geschriebenes</secondary></indexterm>Zum dritten Fehler sagt das Programm gar nichts. Steht
@@ -207,8 +205,9 @@
     <para><indexterm><primary>Stylesheet</primary><secondary>ohne Seitenfolge</secondary></indexterm>Beim vierten Fehler passen zwei Dinge nicht zusammen:
       <option>-t pdf</option> und
       <filename role="made">first-text.dsl</filename>, ein Stylesheet, das
-      keine Seitenfolge erzeugt. Es wird kein PDF geschrieben, und keine
-      Meldung weist darauf hin. Alles, was in einem PDF gesetzt wird, steht in einer
+      keine Seitenfolge erzeugt:</para>
+    <screen>@@wexp 02-first/first-pages.out@@</screen>
+    <para>Alles, was in einem PDF gesetzt wird, steht in einer
       <literal>simple-page-sequence</literal> oder einer
       <literal>page-sequence</literal>: <xref linkend="pages"/>.</para>
     <para>Mehr über Meldungen steht in <xref linkend="command-messages"/>,

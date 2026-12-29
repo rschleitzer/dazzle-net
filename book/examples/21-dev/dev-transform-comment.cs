@@ -1,4 +1,4 @@
-// The transformation backend with two flow object classes more.
+// The transformation backend with one flow object class more.
 using Dazzle;
 using OpenJade.Grove;
 using OpenJade.Jade;
@@ -13,6 +13,8 @@ return status;
 
 class CommentApp : DssslApp
 {
+    private Dazzle.TransformFOTBuilder builder_ = null!;
+
     public CommentApp() : base(72000) { }
 
     public override FOTBuilder makeFOTBuilder(
@@ -21,11 +23,14 @@ class CommentApp : DssslApp
         ext = [.. Dazzle.TransformFOTBuilder.GetExtensions(),
             new() {
                 pubid = "UNREGISTERED::Example//Flow Object Class::comment",
-                flowObj = new CommentFlowObj() },
-            new() {
-                pubid = "UNREGISTERED::Example//Flow Object Class::element",
-                flowObj = new FullElementFlowObj() }];
-        return new Dazzle.TransformFOTBuilder(this, true, []);
+                flowObj = new CommentFlowObj() }];
+        return builder_ = new Dazzle.TransformFOTBuilder(this, true, []);
+    }
+
+    public override void processGrove()
+    {
+        base.processGrove();
+        builder_.Finish();
     }
 }
 
@@ -51,34 +56,4 @@ class CommentFlowObj : Dazzle.TransformExtensionFlowObj
 
     public override FOTBuilder.ExtensionFlowObj copy() =>
         new CommentFlowObj { data_ = new StringC(data_) };
-}
-
-// an element whose attributes: are taken, and copied
-class FullElementFlowObj : Dazzle.TransformCompoundExtensionFlowObj
-{
-    private Dazzle.TransformFOTBuilder.ElementNIC nic_ = new();
-
-    public override void start(Dazzle.TransformFOTBuilder fotb, NodePtr nd) =>
-        fotb.startElement(nic_);
-
-    public override void end(Dazzle.TransformFOTBuilder fotb) =>
-        fotb.endElement();
-
-    public override bool hasNIC(StringC name) =>
-        name.ToString() is "gi" or "attributes";
-
-    public override void setNIC(StringC name, IExtensionFlowObjValue value)
-    {
-        if (name.ToString() == "gi")
-            value.convertString(out nic_.gi);
-        else if (value.convertStringPairList(out var pairs))
-            nic_.attributes = pairs;
-    }
-
-    public override FOTBuilder.ExtensionFlowObj copy() =>
-        new FullElementFlowObj
-        {
-            nic_ = new() { gi = new StringC(nic_.gi),
-                           attributes = [.. nic_.attributes] }
-        };
 }

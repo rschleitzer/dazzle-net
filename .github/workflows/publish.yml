@@ -2,8 +2,10 @@
 # anywhere: nuget.org trusts THIS workflow file in THIS repository (Trusted
 # Publishing) and hands the run a key that lives one hour.
 #
-# To publish a new version: raise <Version> in the project file, commit, push.
-# That is all. A version nuget.org already has is skipped.
+# To publish a new version: raise <DazzleVersion> in Directory.Build.props, the
+# one number of the three, commit, push to main. That is all: a push that does
+# not change that file publishes nothing. A version nuget.org already has is
+# skipped; what is packed is installed and run here before anything is sent.
 #
 #   gh workflow run publish                  # the same by hand
 #   gh workflow run publish -f dry_run=true  # pack only, publish nothing
@@ -21,9 +23,7 @@ on:
   push:
     branches: [main]
     paths:
-      - src/lib/Dazzle.Lib.csproj
-      - src/pdf/Dazzle.Pdf.csproj
-      - src/cli/Dazzle.Cli.csproj
+      - Directory.Build.props
   workflow_dispatch:
     inputs:
       dry_run:
@@ -51,6 +51,20 @@ jobs:
           dotnet pack src/pdf/Dazzle.Pdf.csproj -c Release -o nupkg
           dotnet pack src/cli/Dazzle.Cli.csproj -c Release -o nupkg
           ls -l nupkg
+
+      # The tool out of the package, before it is out of reach: a version on
+      # nuget.org can be hidden, not replaced
+      - name: Install the tool from the package and run it
+        run: |
+          version=$(dotnet msbuild src/cli/Dazzle.Cli.csproj -getProperty:Version)
+          dotnet tool install Dazzle.Cli --version "$version" --tool-path tool --add-source nupkg
+          cat > one.dsl <<'EOF'
+          <!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN">
+          (define greeting "none")
+          (root (make sequence (literal greeting " " (cadr '("a" "b"))) (process-children)))
+          EOF
+          echo '<!DOCTYPE d [<!ELEMENT d - - (#PCDATA)>]><d>text</d>' > one.sgml
+          test "$(tool/dazzle -V greeting=hello -d one.dsl one.sgml)" = "hello btext"
 
       - name: NuGet login (OIDC -> key for one hour)
         if: ${{ !inputs.dry_run }}

@@ -7,7 +7,10 @@
     von selbst tut und ein Programm selbst tun muss. Wie das Paket in ein
     Projekt kommt, steht in <xref linkend="install-project"/>. Die Programme
     in diesem Kapitel sind vollständig; jedes wurde kompiliert und
-    ausgeführt. Sie setzen diesen Brief:</para>
+    ausgeführt. Wer ein Programm hat, das für eine Version vor 0.15.0
+    geschrieben ist, liest zuerst <xref linkend="library-errors-no-page"/>:
+    Ein Dokument ohne Seite führt jetzt zu einer Ausnahme. Die Programme
+    setzen diesen Brief:</para>
   <programlisting language="xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
 &lt;!DOCTYPE letter [
 &lt;!ELEMENT letter (para+)&gt;
@@ -87,8 +90,7 @@ True</screen>
           <row>
             <entry><methodname>GeneratePdf</methodname> mit einem
               <literal>Stream</literal></entry>
-            <entry>in den Stream; er bleibt offen, und der Aufrufer schließt
-              ihn; der Stream muss wahlfreien Zugriff zulassen</entry>
+            <entry>in den Stream; er bleibt offen, und der Aufrufer schließt ihn</entry>
           </row>
           <row>
             <entry><methodname>GeneratePdfBytes</methodname></entry>
@@ -107,11 +109,10 @@ True</screen>
         </tbody>
       </tgroup>
     </informaltable>
-    <para><indexterm><primary>Stream</primary></indexterm><indexterm><primary><methodname>GeneratePdfBytes</methodname></primary></indexterm>Ein Stream ohne wahlfreien Zugriff, etwa die Antwort eines Webservers
-      oder ein Stream, der komprimiert, beendet den Aufruf mit einer
-      <code>NotSupportedException</code>. Nehmen Sie in einem
-      solchen Fall <methodname>GeneratePdfBytes</methodname>, und schreiben
-      Sie die Bytes in den Stream.</para>
+    <para><indexterm><primary>Stream</primary></indexterm><indexterm><primary><methodname>GeneratePdfBytes</methodname></primary></indexterm>Der Stream muss sich nur beschreiben lassen: Die Antwort eines
+      Webservers oder ein Stream, der komprimiert, ist ebenso recht wie
+      eine Datei. Geschrieben wird erst, wenn das ganze PDF fertig ist;
+      nach einer Ausnahme ist der Stream also, wie er war.</para>
     <para>Die ersten beiden Argumente sind immer der Pfad des Dokuments und
       der Pfad des Stylesheets. Beide sind Pfade von Dateien; einen Aufruf,
       der einen Text entgegennimmt, gibt es nicht. Ein relativer Pfad gilt
@@ -119,8 +120,10 @@ True</screen>
       Pfad eines Bildes in einem Stylesheet. Das letzte Argument jedes
       Aufrufs, der ein PDF erzeugt, ist der Pfad eines Katalogs; es darf
       fehlen (<xref linkend="library-catalog"/>).</para>
-    <para><indexterm><primary>Umgebungsvariable</primary></indexterm>Die Aufrufe wissen nichts von den Optionen des Befehls. Auch die
-      Variablen, die dem Befehl eine Kodierung vorgeben,
+    <para><indexterm><primary>Umgebungsvariable</primary></indexterm>Die Aufrufe wissen nichts von den Optionen des Befehls; was dort
+      <option>-V</option> leistet, erledigt hier ein kleines Stylesheet
+      (<xref linkend="library-builtins"/>). Auch die Variablen, die dem
+      Befehl eine Kodierung vorgeben,
       <envar role="engine">SP_ENCODING</envar> und ihre Verwandten, beachtet
       das Paket nicht.</para>
   </section>
@@ -130,7 +133,8 @@ True</screen>
     <para><indexterm><primary><classname>DssslProcessingException</classname></primary></indexterm><indexterm><primary>Meldung</primary><secondary>in einem Programm</secondary></indexterm><indexterm><primary>Ausnahme</primary></indexterm>Sobald der Parser oder die Engine etwas zu melden hat, scheitert der
       Aufruf mit einer <classname>DssslProcessingException</classname>, bei
       einer Warnung ebenso wie bei einem Fehler. Das ist strenger als der
-      Befehl, der die Meldung ausgibt und weitermacht. Der Text der Ausnahme
+      Befehl, der die Meldung ausgibt, weitermacht und die Seiten schreibt,
+      die sich setzen ließen. Der Text der Ausnahme
       besteht aus einer ersten Zeile, die sagt, welcher von drei Schritten
       gescheitert ist, und den Meldungen dieses Schritts, jede in einer
       eigenen Zeile, mit Datei, Zeile und Spalte, wenn es eine Stelle gibt.
@@ -142,14 +146,15 @@ True</screen>
       <classname>DssslProcessingException</classname>; deren Text ist ein Satz
       ohne diese erste Zeile und ohne Stelle.</para>
     <para>Das folgende Programm macht acht Fehler und gibt aus, was es
-      bekommt:</para>
+      bekommt. Die letzten beiden sind Stylesheets, die keine Seite
+      ergeben:</para>
     <programlisting language="csharp">using Dazzle.Pdf;
 
 Directory.CreateDirectory("library-wrong");
 var sheet = File.ReadAllText("library-letter.dsl");
 var letter = File.ReadAllText("library-letter.xml");
 
-// a document that is not valid, stylesheets with a mistake each, a document without pages
+// a document that is not valid, stylesheets with a mistake each, stylesheets that make no page
 Write("tags.xml", letter.Replace("&lt;para id=\"end\"&gt;", "&lt;par id=\"end\"&gt;"));
 Write("value.dsl", sheet.Replace("space-after: 8pt", "space-after: 'wide"));
 Write("bare.dsl", "(element letter (process-children))\n");
@@ -173,36 +178,36 @@ void Try(string document, string stylesheet)
     Console.WriteLine($"-- {document}, {stylesheet}");
     try
     {
-        var pdf = DssslProcessor.GeneratePdfBytes("library-wrong/" + document, "library-wrong/" + stylesheet);
-        Console.WriteLine($"no exception, {(pdf.Length == 0 ? "no bytes" : "a PDF")}");
+        DssslProcessor.GeneratePdfBytes("library-wrong/" + document, "library-wrong/" + stylesheet);
+        Console.WriteLine("a PDF");
     }
-    catch (Exception e)
+    catch (DssslProcessingException e)
     {
-        Console.WriteLine($"{e.GetType().Name}: {e.Message}");
+        Console.WriteLine(e.Message);
     }
 }</programlisting>
     <screen>-- tags.xml, ../library-letter.dsl
-DssslProcessingException: XML document parsing failed:
+XML document parsing failed:
 library-wrong/tags.xml:11:8:E: there is no attribute id
 library-wrong/tags.xml:11:13:E: element 'par' undefined
 library-wrong/tags.xml:11:37:E: end tag for element 'para' which is not open
 library-wrong/tags.xml:12:8:W: end tag for 'par' omitted, but OMITTAG NO
 -- gone.xml, ../library-letter.dsl
-DssslProcessingException: XML document parsing failed:
+XML document parsing failed:
 E: cannot open library-wrong/gone.xml (File not found)
 &lt;program&gt;/out/sgml/xml.dcl:180:2:E: document end in prolog
 -- ../library-letter.xml, gone.dsl
-DssslProcessingException: DSSSL stylesheet parsing failed:
+DSSSL stylesheet parsing failed:
 E: cannot open library-wrong/gone.dsl (File not found)
 -- ../library-letter.xml, bare.dsl
-DssslProcessingException: DSSSL stylesheet parsing failed:
+DSSSL stylesheet parsing failed:
 library-wrong/bare.dsl:2:0:E: invalid character '(' in prolog
 library-wrong/bare.dsl:2:36:E: document end in prolog
 -- ../library-letter.xml, value.dsl
-DssslProcessingException: DSSSL stylesheet parsing failed:
+DSSSL stylesheet parsing failed:
 library-wrong/value.dsl:25:24:E: Invalid value for characteristic space-after
 -- ../library-letter.xml, string.dsl
-DssslProcessingException: DSSSL processing failed:
+DSSSL processing failed:
 library-wrong/string.dsl:25:17:E: notAString: argument 0:
     OpenJade.Style.IntegerObj
 library-wrong/string.dsl:25:17:E: notAString: argument 0:
@@ -210,46 +215,54 @@ library-wrong/string.dsl:25:17:E: notAString: argument 0:
 library-wrong/string.dsl:25:17:E: notAString: argument 0:
     OpenJade.Style.IntegerObj
 -- ../library-letter.xml, nothing.dsl
-InvalidOperationException: Cannot save a PDF document with no pages.
+there is no page: the page sequence has nothing in it that can be set
 -- ../library-letter.xml, nopage.dsl
-no exception, no bytes</screen>
+there is no page: the stylesheet made no page sequence for the document</screen>
     <para>Zeile und Spalte stehen nur als Zahlen im Text der Ausnahme; eigene
       Eigenschaften hat sie dafür nicht. Bei einem Stylesheet ist die angegebene
       Stelle selten die des Fehlers: Die Zeile ist um eins zu hoch, und oft
       ist es die Zeile, in der der ganze Ausdruck oder das Stylesheet endet
       (<xref linkend="command-messages"/>). Ein Fehler in einer Regel wird
       jedes Mal gemeldet, wenn die Regel verwendet wird.</para>
-    <para>Zwei der acht Fehler führen nicht zu einer
-      <classname>DssslProcessingException</classname>:</para>
-    <itemizedlist>
-      <listitem>
-        <para><indexterm><primary>PDF</primary><secondary>ohne eine Seite</secondary></indexterm>Eine Seitenfolge, in der nichts gesetzt wird, hat keine Seite, und
-          PDFsharp weigert sich, eine solche Datei zu schreiben. Seine
-          <code>InvalidOperationException</code> kommt unverändert beim
-          Aufrufer an. Fangen Sie <literal>Exception</literal> ab, wenn die
-          Dokumente nicht Ihre eigenen sind: Auch die Engine kann mit einer
-          Ausnahme der Laufzeitumgebung abbrechen, zum Beispiel bei einer
-          <literal>table-cell</literal> außerhalb einer Tabelle.</para>
-      </listitem>
-      <listitem>
-        <para>Wenn keine Regel eine Seitenfolge erzeugt, wird nichts
-          geschrieben und nichts gemeldet: Das Array ist leer, die Datei hat
-          kein einziges Byte. Ein Programm prüft darum die Länge.</para>
-      </listitem>
-    </itemizedlist>
+    <para>Nicht jede Ausnahme ist eine
+      <classname>DssslProcessingException</classname>. Die Engine kann mit
+      einer Ausnahme der Laufzeitumgebung abbrechen, zum Beispiel bei einer
+      <literal>table-cell</literal> außerhalb einer Tabelle
+      (<xref linkend="ref-classes-stops"/>); sie kommt unverändert beim
+      Aufrufer an. Fangen Sie <literal>Exception</literal> ab, wenn die
+      Dokumente oder die Stylesheets nicht Ihre eigenen sind.</para>
     <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Nicht jeder Fehler in einem Stylesheet hat eine Meldung zur Folge.
       Ein Name, der nirgends definiert ist, oder eine fehlende Klammer kann
       die Regel kosten, in der der Fehler steckt, oder den Rest des
       Stylesheets, und der Aufruf gelingt trotzdem. Solche Fälle zeigt <xref linkend="generate-silent"/>. Ein neues Stylesheet beurteilt man
       also nach seinen Seiten und nicht danach, dass keine Ausnahme
       kam.</para>
+    <section xml:id="library-errors-no-page">
+      <title>Ein Dokument ohne Seite führt zu einer Ausnahme</title>
+      <para><indexterm><primary>PDF</primary><secondary>ohne eine Seite</secondary></indexterm><indexterm><primary>Version</primary><secondary>was sich für ein Programm geändert hat</secondary></indexterm>Seit der Version 0.15.0 liefert jeder Aufruf entweder ein PDF mit
+        mindestens einer Seite, oder er löst eine Ausnahme aus. Wenn keine
+        Regel eine Seitenfolge erzeugt und wenn die Seitenfolgen nichts
+        enthalten, was sich setzen lässt, ist das eine
+        <classname>DssslProcessingException</classname> mit einer der beiden
+        Meldungen, die oben am Ende der Ausgabe stehen.</para>
+      <important>
+        <para>Vor 0.15.0 gab es im ersten Fall keine Ausnahme: Das Array war
+          leer, und in die Datei oder den Stream kam kein einziges Byte. Ein
+          Programm, das ein leeres Array als <quote>nichts zu drucken</quote>
+          verstanden hat, muss geändert werden: Es fängt jetzt die Ausnahme
+          ab oder prüft, was besser ist, schon vor dem Aufruf an seinen
+          Daten, ob es etwas zu drucken gibt. Im zweiten Fall kam eine
+          <code>InvalidOperationException</code> von PDFsharp; ein
+          <literal>catch</literal> dafür greift nicht mehr.</para>
+      </important>
+      <para>An einer Eigenschaft der Ausnahme lässt sich dieser Fall nicht
+        von den anderen unterscheiden.</para>
+    </section>
     <section xml:id="library-errors-file">
       <title>Was mit der Datei geschieht</title>
-      <para><indexterm><primary>PDF</primary><secondary>leeres, nach einem Fehler</secondary></indexterm>Der Aufruf, der einen Pfad entgegennimmt, legt die Datei an, bevor
-        er irgendetwas liest. Scheitert er danach, ist die Datei da, aber
-        leer, und was vorher darin stand, ist weg. Wenn ein älteres PDF
-        einen gescheiterten Lauf überstehen muss, lassen Sie sich die Bytes
-        geben, und schreiben Sie die Datei selbst:</para>
+      <para><indexterm><primary>PDF</primary><secondary>nach einem Fehler</secondary></indexterm>Der Aufruf, der einen Pfad entgegennimmt, schreibt die Datei erst,
+        wenn das ganze PDF fertig ist. Scheitert er, entsteht keine Datei,
+        und eine, die schon da war, bleibt, wie sie ist:</para>
       <programlisting language="csharp">using Dazzle.Pdf;
 
 File.WriteAllText("library-file.pdf", "yesterday's letter");
@@ -257,27 +270,13 @@ try
 {
     DssslProcessor.GeneratePdf("library-letter.xml", "library-gone.dsl", "library-file.pdf");
 }
-catch (DssslProcessingException)
-{
-    Console.WriteLine($"library-file.pdf has {new FileInfo("library-file.pdf").Length} bytes");
-}
-
-// the bytes first, the file only when there are any
-File.WriteAllText("library-file.pdf", "yesterday's letter");
-try
-{
-    var pdf = DssslProcessor.GeneratePdfBytes("library-letter.xml", "library-gone.dsl");
-    if (pdf.Length &gt; 0)
-        File.WriteAllBytes("library-file.pdf", pdf);
-}
 catch (DssslProcessingException e)
 {
     Console.WriteLine(e.Message);
 }
 Console.WriteLine($"library-file.pdf holds: {File.ReadAllText("library-file.pdf")}");
 File.Delete("library-file.pdf");</programlisting>
-      <screen>library-file.pdf has 0 bytes
-DSSSL stylesheet parsing failed:
+      <screen>DSSSL stylesheet parsing failed:
 E: cannot open library-gone.dsl (File not found)
 library-file.pdf holds: yesterday's letter</screen>
     </section>
@@ -311,9 +310,22 @@ library-file.pdf holds: yesterday's letter</screen>
     </itemizedlist>
     <para>Ein Dokument, dessen Dokumenttypdeklaration eine Datei nennt oder,
       wie die des Briefs, alles zwischen ihren eckigen Klammern enthält,
-      braucht keinen eigenen Katalog. Achten Sie auf den Pfad eines
-      Katalogs: Gibt es keine Datei dieses Namens, weist keine Ausnahme
-      darauf hin, und das PDF hat kein einziges Byte.</para>
+      braucht keinen eigenen Katalog. Gibt es den Katalog nicht, den ein
+      Aufruf nennt, wird kein Stylesheet als solches erkannt, und es
+      entsteht keine Seite. Die Meldung nennt den Grund:</para>
+    <programlisting language="csharp">using Dazzle.Pdf;
+
+try
+{
+    DssslProcessor.GeneratePdfBytes("library-letter.xml", "library-letter.dsl", "gone/catalog");
+    Console.WriteLine("a PDF");
+}
+catch (DssslProcessingException e)
+{
+    Console.WriteLine(e.Message);
+}</programlisting>
+    <screen>there is no page: the stylesheet made no page sequence for the document (the
+    SGML catalog "gone/catalog" is not there)</screen>
     <section xml:id="library-sgml">
       <title>Ein Dokument in SGML</title>
       <para><indexterm><primary>SGML</primary><secondary>in einem Programm</secondary></indexterm>Weil die Deklaration für XML immer gelesen wird, wird auch jedes
@@ -423,29 +435,36 @@ library-coded.xml:2:0:E: non-SGML character 0
 
   <section xml:id="library-builtins">
     <title>Prozeduren und Variablen: ein Stylesheet über einem anderen</title>
-    <para><indexterm><primary>Prozedur</primary><secondary>in der Bibliothek fehlende</secondary></indexterm><indexterm><primary><literal>map</literal></primary></indexterm>Ein Teil der Sprache ist selbst in DSSSL geschrieben und steht in der
-      Datei <filename>src/pdf/sgml/builtins.dsl</filename>: unter anderem
+    <para><indexterm><primary>Prozedur</primary><secondary>in einem Programm</secondary></indexterm><indexterm><primary><literal>map</literal></primary></indexterm>Ein Stylesheet bedeutet für ein Programm dasselbe wie für den Befehl.
+      Das gilt auch für den Teil der Sprache, der selbst in DSSSL
+      geschrieben ist und in der Datei
+      <filename>src/pdf/sgml/builtins.dsl</filename> steht:
       <literal>cadr</literal> und seine Verwandten, <literal>map</literal>,
       <literal>reduce</literal>, die Vergleiche
       <literal>string&gt;?</literal> und
-      <literal>string-ci=?</literal> sowie
+      <literal>string-ci=?</literal>,
       <literal>node-list-filter</literal>,
       <literal>node-list-reduce</literal>,
       <literal>node-list-last</literal> und die meisten anderen Prozeduren
-      für Knotenlisten. Der Befehl liest diese Datei vor jedem Stylesheet,
-      die Bibliothek nicht. Ein Stylesheet, das einen dieser Namen
-      verwendet, funktioniert mit dem Befehl; aus einem Programm heraus
-      geht es schief, denn dort ist der Name nirgends definiert. Meist kommt
-      keine Meldung: Die Regel mit <literal>map</literal> fällt weg,
-      <literal>(string&gt;? "a" "b")</literal> zählt als wahr. Oder es
-      kommt eine, die von etwas anderem handelt. Die Datei wird mit dem
-      Paket ausgeliefert, und ein Stylesheet kann sie einbinden.</para>
-    <para><indexterm><primary>Variable</primary><secondary>von einem Programm vorgegebene</secondary></indexterm>Außerdem will ein Programm dem Stylesheet oft einen Wert übergeben.
-      Dafür gibt es kein Argument, und auch die Option
-      <option>-V</option> des Befehls würde nicht helfen
-      (<xref linkend="command-values"/>). Beides erledigt ein kleines
-      Stylesheet, das vom Programm geschrieben und über das eigentliche
-      gelegt wird. Das eigentliche ist dieses:</para>
+      für Knotenlisten. Die Bibliothek liest diese Datei vor jedem
+      Stylesheet: aus dem Verzeichnis des Katalogs, wenn dort eine dieses
+      Namens liegt, sonst die mitgelieferte. Eine Definition desselben
+      Namens im Stylesheet geht vor. (Vor 0.15.0 las die Bibliothek die
+      Datei nicht, und ein solches Stylesheet brauchte eigene Definitionen;
+      sie schaden nicht.)</para>
+    <para><indexterm><primary>Fehler</primary><secondary>den nur das Werkzeug meldet</secondary></indexterm>Eines ist aus jener Zeit geblieben. Damals ergab der Aufruf einer
+      dieser Prozeduren einfach ihr erstes Argument, und manches Dokument
+      wurde gerade dadurch richtig:
+      <literal>(string-ci=? (attribute-string "kind") "credit")</literal>
+      war falsch, wenn das Attribut fehlt; nach den Regeln der Sprache ist
+      es ein Fehler, <literal>notAString</literal>. Damit kein Dokument
+      abgelehnt wird, das früher gesetzt wurde, setzt die Bibliothek ein
+      Dokument, dessen Stylesheet mit einem Fehler endet, ein zweites Mal
+      ohne die Datei und löst die Ausnahme erst aus, wenn auch das
+      misslingt. Der Befehl meldet einen solchen Fehler jedes Mal: Erproben
+      Sie ein Stylesheet mit ihm, und zwar auch an Dokumenten, in denen
+      fehlt, was fehlen darf.</para>
+    <para>Dieses Stylesheet verwendet zwei der Prozeduren:</para>
     <programlisting language="dsssl">&lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN"&gt;
 &lt;style-sheet&gt;
 &lt;style-specification&gt;
@@ -472,45 +491,43 @@ library-coded.xml:2:0:E: non-SGML character 0
 &lt;/style-specification-body&gt;
 &lt;/style-specification&gt;
 &lt;/style-sheet&gt;</programlisting>
-    <para>Das Programm:</para>
+    <para>Aus einem Programm aufgerufen, ergibt es:</para>
+    <screen>  text 56.7-185.6 y 68.4 Arial,Bold 11: "To whom it may concern"
+  text 56.7-122.7 y 82.4 Arial 11: "second: [a][b]"</screen>
+    <para><indexterm><primary>Variable</primary><secondary>von einem Programm vorgegebene</secondary></indexterm>Oft will ein Programm dem Stylesheet einen Wert übergeben. Der Befehl
+      hat dafür die Option <option>-V</option>
+      (<xref linkend="command-values"/>); in der Bibliothek gibt es kein
+      Argument dafür. Das erledigt ein kleines Stylesheet, das vom Programm
+      geschrieben und über das eigentliche gelegt wird, hier über das
+      von eben:</para>
     <programlisting language="csharp">using Dazzle.Pdf;
 
-// the stylesheet by itself: cadr and map are not known here, and the rule is lost
-Console.WriteLine($"{DssslProcessor.GeneratePdfBytes("library-letter.xml", "library-list.dsl").Length} bytes");
+// the stylesheet by itself
+DssslProcessor.GeneratePdf("library-letter.xml", "library-list.dsl", "library-list.pdf");
 
-// a stylesheet over it, written by the program: definitions of its own before
-// it, and behind it the procedures the command has by itself
+// a stylesheet over it, written by the program, with definitions of its own
 File.WriteAllText("library-over.dsl", Over("library-list.dsl", ("heading", "To the baker")));
 DssslProcessor.GeneratePdf("library-letter.xml", "library-over.dsl", "library-over.pdf");
 
 static string Over(string stylesheet, params (string Name, string Value)[] definitions)
 {
-    var sgml = Path.GetDirectoryName(DssslProcessor.BundledCatalogPath());
     var defines = definitions.Select(d =&gt;
         $"(define {d.Name} \"{string.Concat(d.Value.Select(c =&gt; $"\\U-{(int)c:X4};"))}\")");
     return $"""
         &lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN" [
-        &lt;!ENTITY sheet    SYSTEM "{Path.GetFullPath(stylesheet)}" CDATA DSSSL&gt;
-        &lt;!ENTITY builtins SYSTEM "{Path.Combine(sgml!, "builtins.dsl")}" CDATA DSSSL&gt;
+        &lt;!ENTITY sheet SYSTEM "{Path.GetFullPath(stylesheet)}" CDATA DSSSL&gt;
         ]&gt;
         &lt;style-sheet&gt;
-        &lt;style-specification use="sheet builtins"&gt;
+        &lt;style-specification use="sheet"&gt;
         &lt;style-specification-body&gt;
         {string.Join("\n", defines)}
         &lt;/style-specification-body&gt;
         &lt;/style-specification&gt;
         &lt;external-specification id="sheet" document="sheet"&gt;
-        &lt;style-specification id="builtins"&gt;
-        &lt;style-specification-body content="builtins"&gt;
-        &lt;/style-specification&gt;
         &lt;/style-sheet&gt;
         """;
 }</programlisting>
-    <screen>0 bytes</screen>
-    <para>Für sich allein erzeugt das Stylesheet nichts: Seine einzige Regel
-      verwendet <literal>cadr</literal> und <literal>map</literal>. Mit dem
-      Stylesheet darüber ist die Seite da, und die Überschrift hat den Text,
-      den das Programm vorgibt:</para>
+    <para>Die Überschrift hat jetzt den Text, den das Programm vorgibt:</para>
     <screen>  text 56.7-122.1 y 68.4 Arial,Bold 11: "To the baker"
   text 56.7-122.7 y 82.4 Arial 11: "second: [a][b]"</screen>
     <para>So funktioniert es:</para>
@@ -536,8 +553,7 @@ static string Over(string stylesheet, params (string Name, string Value)[] defin
           <literal>&lt;</literal> im Wert keinen Schaden anrichten.</para>
       </listitem>
       <listitem>
-        <para>Die Pfade in den beiden Entitätsdeklarationen sind hier
-          absolut. Ein relativer gilt von dem Verzeichnis aus, in dem das
+        <para>Der Pfad in der Entitätsdeklaration ist hier absolut. Ein relativer gilt von dem Verzeichnis aus, in dem das
           Stylesheet liegt, das ihn enthält.</para>
       </listitem>
     </itemizedlist>
@@ -646,9 +662,8 @@ Parallel.For(1, 41, i =&gt;
 {
     try
     {
-        byte[] pdf = DssslProcessor.GeneratePdfBytes($"library-letters/{i}.xml", "library-letter.dsl");
-        if (pdf.Length &gt; 0)
-            done.Add(i);
+        DssslProcessor.GeneratePdfBytes($"library-letters/{i}.xml", "library-letter.dsl");
+        done.Add(i);
     }
     catch (DssslProcessingException e)
     {
@@ -708,7 +723,9 @@ Console.WriteLine($"{done.Count} set, {failed.Count} failed");</programlisting>
             <property>ElementLocations</property> die Orte der Elemente.
             <property>Errors</property> zählt auf, was das Backend nicht
             setzen kann; ein Programm, das die Engine selbst steuert, sieht
-            dort vor <methodname>Finish</methodname> nach.</para>
+            dort nach, bevor es <methodname>Finish</methodname> aufruft.
+            Gibt es keine Seite, löst <methodname>Finish</methodname> eine
+            Ausnahme aus.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -752,7 +769,9 @@ System.Environment.SetEnvironmentVariable("SP_ENCODING", "utf-8");
 var catalog = DssslProcessor.BundledCatalogPath();
 var declaration = Path.Combine(Path.GetDirectoryName(catalog)!, "xml.dcl");
 
-int status = new Writer().run(["-c", catalog, "-d", "library-files.dsl", declaration, "library-letter.xml"]);
+var writer = new Writer();
+int status = writer.run(["-c", catalog, "-d", "library-files.dsl", declaration, "library-letter.xml"]);
+writer.Backend?.Finish();
 
 Console.WriteLine($"status {status}");
 Console.Write(File.ReadAllText("library-out/letter.txt"));
@@ -762,10 +781,12 @@ class Writer : DssslApp
 {
     public Writer() : base(72000) { }
 
+    public TransformFOTBuilder? Backend { get; private set; }
+
     public override FOTBuilder? makeFOTBuilder(out FOTBuilder.ExtensionTableEntry[]? extensions)
     {
         extensions = TransformFOTBuilder.GetExtensions();
-        return new TransformFOTBuilder(this, false, []);
+        return Backend = new TransformFOTBuilder(this, false, []);
     }
 }</programlisting>
     <para>Das Stylesheet:</para>
@@ -797,11 +818,20 @@ Yours — the baker</screen>
     <para>Was man dazu wissen muss:</para>
     <itemizedlist>
       <listitem>
-        <para>Das Programm verhält sich wie der Befehl, nicht wie
-          <classname>DssslProcessor</classname>: Meldungen gehen an die
-          Standardfehlerausgabe, der Status ist bei den meisten Fehlern in
-          einem Stylesheet 0 (<xref linkend="command-status"/>), und die
-          Kodierung wird aus der Umgebung übernommen.</para>
+        <para>Hier läuft die Anwendung der Engine, weder der Befehl noch
+          <classname>DssslProcessor</classname>. Wie beim Befehl gehen
+          Meldungen an die Standardfehlerausgabe, und die Kodierung wird aus
+          der Umgebung übernommen; aber bei den meisten Fehlern in einem
+          Stylesheet ist der Status 0, wo der Befehl 1 liefert, und
+          <option>-V</option> bleibt ohne Wirkung.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><methodname>TransformFOTBuilder.Finish</methodname></primary></indexterm>Nach dem Lauf ruft das Programm
+          <methodname>Finish</methodname> des Backends auf; die Methode gibt
+          es seit 0.15.0. Dateien, die eine <literal>entity</literal>
+          schreibt, sind auch ohne sie vollständig; was in die
+          Standardausgabe geht, verliert sonst sein Ende oder, wenn es kurz
+          ist, alles.</para>
       </listitem>
       <listitem>
         <para>Das Paket <literal>Dazzle</literal> hat keinen Katalog und

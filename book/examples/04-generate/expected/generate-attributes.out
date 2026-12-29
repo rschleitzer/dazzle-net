@@ -1,2 +1,2 @@
-<memo>first way</memo>
-<memo date="2026-03-01" title="Fish &amp; chips">second way</memo>
+<memo date="2026-03-01" title="Fish &amp; chips">Fish &amp; "chips" &lt; 5</memo>
+<sign text="Fish &amp; &quot;chips&quot; &lt; 5" side="left"/>

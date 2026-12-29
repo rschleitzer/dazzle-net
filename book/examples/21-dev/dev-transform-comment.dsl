@@ -7,7 +7,7 @@
 (declare-flow-object-class comment
   "UNREGISTERED::Example//Flow Object Class::comment")
 (declare-flow-object-class element
-  "UNREGISTERED::Example//Flow Object Class::element")
+  "UNREGISTERED::James Clark//Flow Object Class::element")
 
 (element memo
   (make entity system-id: "dev-transform-comment.txt"

@@ -2,7 +2,7 @@
 # them (the parts of the archive format itself left out).
 set -e
 mkdir dev-packages-tree
-(cd "$DAZZLE_NET_ROOT" && tar -c -f - --exclude bin --exclude obj src README.md) |
+(cd "$DAZZLE_NET_ROOT" && tar -c -f - --exclude bin --exclude obj src Directory.Build.props README.md) |
   tar -x -f - -C dev-packages-tree
 for project in lib/Dazzle.Lib pdf/Dazzle.Pdf cli/Dazzle.Cli; do
   dotnet pack dev-packages-tree/src/$project.csproj -c Release -o dev-packages-out > dev-packages.log

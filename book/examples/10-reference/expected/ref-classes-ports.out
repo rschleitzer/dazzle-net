@@ -1,16 +1,16 @@
-fraction: status 134
-Unhandled exception. System.NullReferenceException
-script: status 134
-Unhandled exception. System.NullReferenceException
-mark: status 134
-Unhandled exception. System.NullReferenceException
-fence: status 134
-Unhandled exception. System.NullReferenceException
-radical: status 134
-Unhandled exception. System.NullReferenceException
-math-operator: status 134
-Unhandled exception. System.NullReferenceException
-multi-mode: status 134
-Unhandled exception. System.ArgumentOutOfRangeException
-table, -t sgml: status 134
-Unhandled exception. System.NullReferenceException
+fraction: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+script: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+mark: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+fence: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+radical: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+math-operator: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException
+multi-mode: status 1
+dazzle:E: the engine stopped at something it does not take: ArgumentOutOfRangeException
+table, -t sgml: status 1
+dazzle:E: the engine stopped at something it does not take: NullReferenceException

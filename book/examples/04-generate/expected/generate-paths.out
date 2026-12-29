@@ -1,5 +1,6 @@
-ERROR: could not open file 'generate-out/missing/two.txt'
-[exit 0]
+dazzle:E: could not open file 'generate-out/missing/two.txt'
+two
+[exit 1]
 generate-out/inner.txt: inside
 generate-out/outer.txt: before after
 generate-out/readme.txt: one again

@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!DOCTYPE invoice [
+<!ELEMENT invoice (line*)>
+<!ATTLIST invoice kind CDATA #IMPLIED>
+<!ELEMENT line (#PCDATA)>
+]>
+<invoice><line>Invoice 4711</line><line>Total 10.00</line></invoice>

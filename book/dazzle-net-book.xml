@@ -32,7 +32,7 @@
   <info>
     <title>The dazzle-net Book</title>
     <subtitle>Running DSSSL stylesheets on .NET</subtitle>
-    <releaseinfo>For Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 and Dazzle 0.1.1</releaseinfo>
+    <releaseinfo>For dazzle-net 0.15.0</releaseinfo>
     <abstract>
       <para>dazzle-net runs DSSSL stylesheets on .NET: it reads an SGML
         or XML document and a stylesheet and writes files of text or a
@@ -56,7 +56,7 @@
     <info>
       <title>Installation</title>
       <subtitle>Getting the command and the library</subtitle>
-      <releaseinfo>For Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 and Dazzle 0.1.1</releaseinfo>
+      <releaseinfo>For dazzle-net 0.15.0</releaseinfo>
       <abstract>
         <para>What there is and what it needs: the command
           <command>dazzle</command> as a tool of .NET and built from the
@@ -83,7 +83,7 @@
     <info>
       <title>User's Guide</title>
       <subtitle>Text and pages from documents and stylesheets</subtitle>
-      <releaseinfo>For Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 and Dazzle 0.1.1</releaseinfo>
+      <releaseinfo>For dazzle-net 0.15.0</releaseinfo>
       <abstract>
         <para>The manual of dazzle-net: the first stylesheet, the
           command and its options, files of text written from a
@@ -119,7 +119,7 @@
     <info>
       <title>Developer's Guide</title>
       <subtitle>How the program is made, for whoever changes it</subtitle>
-      <releaseinfo>For Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 and Dazzle 0.1.1</releaseinfo>
+      <releaseinfo>For dazzle-net 0.15.0</releaseinfo>
       <abstract>
         <para>How dazzle-net is built: its projects and the engine under
           them, how flow objects become files of text, how pages are

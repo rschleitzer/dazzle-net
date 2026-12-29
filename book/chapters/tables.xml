@@ -1076,11 +1076,12 @@ page 1: 300.0 x 400.0
   text 50.0-67.2 y 125.9 Arial 10: "four"</screen>
       <para>The name often comes from an attribute, by
         <literal>(attribute-string "file")</literal>. If the element does not
-        have it there is no name, and that is not passed over: the program
-        stops and writes no PDF.</para>
-      <screen>[exit 134]
-Unhandled exception. System.ArgumentException: The value cannot be an empty
-    string. (Parameter 'path')</screen>
+        have it there is no name, and that is not passed over: the run ends
+        with an error, and no PDF is written. The message names neither the
+        element nor the place in the stylesheet:</para>
+      <screen>dazzle:E: the engine stopped at something it does not take: ArgumentException:
+    The value cannot be an empty string. (Parameter 'path')
+[exit 1]</screen>
       <para>A stylesheet asks first, with <literal>(if (attribute-string
         "file") ... (empty-sosofo))</literal>.</para>
     </section>
