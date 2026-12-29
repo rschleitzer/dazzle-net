@@ -11,6 +11,12 @@ public class PdfRenderer
     /// <summary>Where every element begins, by the name of its location mark, after <see cref="Render"/>.</summary>
     public IReadOnlyDictionary<string, PdfElementLocation> Locations { get; private set; } = new Dictionary<string, PdfElementLocation>();
 
+    internal bool CorrectedLayout { get; init; }
+
+    /// <summary>What was set otherwise than the stylesheet asks, after <see cref="Render"/>.</summary>
+    public IReadOnlyList<string> Warnings => warnings_;
+    private readonly List<string> warnings_ = new();
+
     /// <exception cref="DssslProcessingException">There is nothing on any page.</exception>
     public void Render(List<PdfPageSequence> pageSequences, Stream stream)
     {
@@ -21,7 +27,9 @@ public class PdfRenderer
         {
             if (sizes.TryGetValue(path, out var known)) return known;
             (double, double)? size = null;
-            if (File.Exists(path))
+            if (!File.Exists(path))
+                warnings_.Add($"W: the graphic \"{path}\" is not there: it is left out");
+            else
             {
                 try
                 {
@@ -31,19 +39,21 @@ public class PdfRenderer
                 catch (Exception)
                 {
                     // not an image PDFsharp can read: the graphic is not set
+                    warnings_.Add($"W: the graphic \"{path}\" cannot be read (what can: PNG, JPEG, BMP): it is left out");
                 }
             }
             sizes[path] = size;
             return size;
         }
 
-        var first = new PdfLayout(new Dictionary<string, int>(), fonts, ImageSize);
+        var first = new PdfLayout(new Dictionary<string, int>(), fonts, ImageSize) { CorrectedLayout = CorrectedLayout };
         first.Run(pageSequences);
         var balance = Balance(pageSequences, first, fonts, ImageSize);
-        var layout = new PdfLayout(first.ElementPages, fonts, ImageSize, balance);
+        var layout = new PdfLayout(first.ElementPages, fonts, ImageSize, balance) { CorrectedLayout = CorrectedLayout };
         layout.Run(pageSequences);
         if (layout.Pages.Count == 0)
             throw new DssslProcessingException("there is no page: the page sequence has nothing in it that can be set");
+        warnings_.AddRange(fonts.Warnings);
         Locations = layout.ElementLocations;
         Write(layout.Pages, stream);
     }
@@ -72,7 +82,7 @@ public class PdfRenderer
             for (int round = 0; ; round++)
             {
                 balance[set] = (end.Page, height);
-                var trial = new PdfLayout(known, fonts, imageSize, balance);
+                var trial = new PdfLayout(known, fonts, imageSize, balance) { CorrectedLayout = first.CorrectedLayout };
                 trial.Run(pageSequences);
                 var result = trial.ColumnSetEnds.Count > set ? trial.ColumnSetEnds[set] : null;
                 if (result == null || result.Page != end.Page || result.HardBreak || round == 40)

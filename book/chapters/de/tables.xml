@@ -167,12 +167,14 @@ page 1: 300.0 x 200.0
       <title>Berechnete Breiten</title>
       <para><indexterm><primary>Länge</primary><secondary>berechnete</secondary></indexterm><indexterm><primary><literal>display-size</literal></primary></indexterm><literal>(table-unit 2)</literal> nimmt eine ganze Zahl, und das
         Ergebnis lässt sich nur unverändert angeben. Weder damit noch mit
-        <literal>(display-size)</literal> lässt sich rechnen: Hat eines der
+        <literal>(display-size)</literal>, einer Prozedur, die die Engine
+        nicht hat, lässt sich rechnen: Hat eines der
         nicht geerbten Merkmale dieses Kapitels
         (<literal>width</literal>, <literal>table-width</literal>,
         <literal>length</literal>, <literal>max-width</literal>,
         <literal>max-height</literal>) einen solchen Wert, so wird das
-        Flow-Objekt ohne Meldung weggelassen. Auch
+        Flow-Objekt weggelassen. Eine Warnung nennt die Prozedur, die nicht
+        rechnen konnte, nicht das Flow-Objekt. Auch
         <literal>(display-size)</literal> allein ergibt nichts: Die Länge
         gilt als nicht angegeben, bei den meisten dieser Merkmale mit der
         Meldung <quote>Invalid value for characteristic</quote> (ungültiger
@@ -183,6 +185,10 @@ page 1: 300.0 x 200.0
         (make table-row (cell "a") (cell "b")))
       (make rule length: (* 0.5 (display-size)))
       (make rule length: (* 0.5 80pt)))))</programlisting>
+      <screen>dazzle:tables-computed.dsl:19:33:W: "display-size" is not defined: a call of
+    it gives its first argument, and in a condition it is true
+dazzle:W: (* ...) is given an argument it does not take: the expression it
+    stands in is lost</screen>
       <screen>page 1: 300.0 x 400.0
   text 50.0-55.6 y 59.9 Arial 10: "a"
   text 100.0-105.6 y 59.9 Arial 10: "b"
@@ -1040,10 +1046,11 @@ page 1: 300.0 x 400.0
     <section xml:id="tables-graphics-formats">
       <title>Formate</title>
       <para><indexterm><primary>Grafik</primary><secondary>Format</secondary></indexterm><indexterm><primary>PNG</primary></indexterm><indexterm><primary>JPEG</primary></indexterm>PDFsharp liest die Dateien. Was es nicht lesen kann, wird weggelassen,
-        ebenso eine Datei, die es nicht gibt: <emphasis>Gemeldet wird davon
-        nichts</emphasis>, und der Text rückt zusammen, als wäre kein Bild
-        vorgesehen. Wer ein Dokument mit Bildern setzt, sieht sich das PDF an
-        oder lässt das Programm, das es erzeugt, die Dateien prüfen.</para>
+        ebenso eine Datei, die es nicht gibt, und der Text rückt zusammen,
+        als wäre kein Bild vorgesehen. Eine Warnung nennt jede solche Datei;
+        der Beendigungsstatus bleibt 0. Ein Skript achtet darum auf die
+        Warnungen (<xref linkend="command-mistakes"/>), und ein Programm
+        lässt sie sich geben (<xref linkend="library-warnings"/>).</para>
       <informaltable>
         <tgroup cols="2">
           <thead><row><entry>Format</entry><entry>Gesetzt</entry></row></thead>
@@ -1082,6 +1089,16 @@ page 1: 300.0 x 400.0
   text 50.0-90.5 y 228.8 Arial 10: "picture.tif"
   text 50.0-98.3 y 240.8 Arial 10: "picture.svg"
   text 50.0-102.2 y 252.8 Arial 10: "nothing.png"</screen>
+      <para>Und das sind die Warnungen:</para>
+      <screen>dazzle:W: the graphic "./deep.png" cannot be read (what can: PNG, JPEG, BMP):
+    it is left out
+dazzle:W: the graphic "./picture.gif" cannot be read (what can: PNG, JPEG,
+    BMP): it is left out
+dazzle:W: the graphic "./picture.tif" cannot be read (what can: PNG, JPEG,
+    BMP): it is left out
+dazzle:W: the graphic "./picture.svg" cannot be read (what can: PNG, JPEG,
+    BMP): it is left out
+dazzle:W: the graphic "./nothing.png" is not there: it is left out</screen>
       <para><indexterm><primary><literal>notation-system-id</literal></primary></indexterm><indexterm><primary>SVG</primary></indexterm>Das Format der Datei wird an ihrem Inhalt erkannt.
         <literal>notation-system-id</literal> wird nicht gelesen. Eine
         Zeichnung in SVG muss zuerst in ein PDF umgewandelt werden.</para>

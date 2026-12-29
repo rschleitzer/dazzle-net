@@ -1,5 +1,12 @@
+dazzle:docbook/dsssl/text.dsl:25:8:W: the definition of "%capitals%" is lost: the engine cannot read it
+dazzle:docbook/dsssl/text.dsl:33:43:W: "%capitals%" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:docbook/dsssl/text.dsl:42:7:W: "string->symbol" is not defined: a call of it gives its first argument, and in a condition it is true (2 times)
+dazzle:docbook/dsssl/book.dsl:19:10:W: "error" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:docbook/dsssl/verbatim.dsl:99:6:W: "asis-wrap-char:" is no characteristic of "paragraph", and it is ignored
+dazzle:docbook/dsssl/math.dsl:186:6:W: "grid-n-columns:" is no characteristic of "grid", and it is ignored
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic break-before
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
+dazzle:W: (car ...) is given an argument it does not take: the expression it stands in is lost
 [exit 1]

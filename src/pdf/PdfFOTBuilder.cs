@@ -159,6 +159,13 @@ public class PdfFOTBuilder : FOTBuilder
     // What the backend cannot set although the language allows it; DssslProcessor fails the run with these
     private readonly System.Collections.Generic.List<string> errors_ = new();
     public System.Collections.Generic.IReadOnlyList<string> Errors => errors_;
+    private readonly System.Collections.Generic.List<string> warnings_ = new();
+
+    /// <summary>
+    /// What was set otherwise than the stylesheet asks, after <see cref="Finish(Stream)"/>: a graphic that is not there
+    /// or cannot be read, a font that is not there.
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyList<string> Warnings => warnings_;
     private int columnSetSequences_;
 
     // A column-set-sequence: its content set into the columns of its model
@@ -224,10 +231,14 @@ public class PdfFOTBuilder : FOTBuilder
         pdf.WriteTo(stream);
     }
 
+    /// <summary>Whether the layout is set right where it is wrong otherwise (see the User's Guide, "Corrected layout").</summary>
+    internal bool CorrectedLayout { get; set; }
+
     private void Render(Stream stream)
     {
-        var renderer = new PdfRenderer();
+        var renderer = new PdfRenderer { CorrectedLayout = CorrectedLayout };
         renderer.Render(pageSequences_, stream);
+        warnings_.AddRange(renderer.Warnings);
         var locations = new System.Collections.Generic.Dictionary<string, PdfElementLocation>();
         foreach (var (name, id) in idNames_)
             if (renderer.Locations.TryGetValue(name, out var location))
@@ -336,7 +347,25 @@ public class PdfFOTBuilder : FOTBuilder
 
     // ==================== Inline content ====================
 
-    public override void characters(Char[] data, nuint size)
+    // The text of the document: a line end in it is white space. In an SGML document it is a record end (U+000D),
+    // in an XML document a line feed
+    public override void charactersFromNode(NodePtr nd, Char[] data, nuint size) => Characters(data, size, true);
+
+    public override void charactersFromNode(NodePtr nd, Char[] data, nuint start, nuint length)
+    {
+        var part = new Char[length];
+        Array.Copy(data, (int)start, part, 0, (int)length);
+        Characters(part, length, true);
+    }
+
+    // The text of a literal. A line end within a string of the stylesheet is a record end as well, and is nothing: a
+    // stylesheet has it for its own lines, and may break a long address there. With the corrected layout it is a space
+    // between two words
+    public override void characters(Char[] data, nuint size) => Characters(data, size, false);
+
+    private static bool IsWhite(uint c) => c is ' ' or '\t' or '\n' or '\r';
+
+    private void Characters(Char[] data, nuint size, bool document)
     {
         bool verbatim = current_.Verbatim;
 
@@ -359,20 +388,16 @@ public class PdfFOTBuilder : FOTBuilder
             else
             {
                 // Normal mode: collapse record-ends and runs of whitespace
-                if (u == '\r')
+                if (u == '\r' && !document && !(CorrectedLayout && i > 0 && i + 1 < size && !IsWhite(data[i - 1]) && RestIsText(data, i, size)))
                     continue;
-                if (u == '\n' || u == ' ' || u == '\t')
+                if (IsWhite(u))
                 {
-                    // Collapse any run of whitespace (spaces, tabs, newlines) into one space
-                    sb.Append(' ');
-                    while (i + 1 < size)
-                    {
-                        uint next = data[i + 1];
-                        if (next == ' ' || next == '\t' || next == '\n' || next == '\r')
-                            i++;
-                        else
-                            break;
-                    }
+                    // Collapse any run of whitespace (spaces, tabs, newlines) into one space; record ends alone stay
+                    // a record end, which the layout takes for a space where the paragraph goes on behind it
+                    bool recordEnd = u == '\r';
+                    while (i + 1 < size && IsWhite(data[i + 1]))
+                        recordEnd &= data[++i] == '\r';
+                    sb.Append(recordEnd && document ? '\r' : ' ');
                 }
                 else
                     AppendChar(sb, u);
@@ -381,6 +406,13 @@ public class PdfFOTBuilder : FOTBuilder
         var text = sb.ToString();
         if (text.Length > 0)
             AddNode(new PdfTextRun(text, current_));
+    }
+
+    // Whether text follows the record ends at i
+    private static bool RestIsText(Char[] data, nuint i, nuint size)
+    {
+        while (i < size && data[i] == '\r') i++;
+        return i < size && !IsWhite(data[i]);
     }
 
     private static void AppendChar(System.Text.StringBuilder sb, uint u)
@@ -702,6 +734,8 @@ public class PdfFOTBuilder : FOTBuilder
         public override void startScore(uint c) => parent_.startScore(c);
         public override void endScore() => parent_.endScore();
         public override void characters(uint[] data, nuint size) => parent_.characters(data, size);
+        public override void charactersFromNode(NodePtr nd, uint[] data, nuint size) => parent_.charactersFromNode(nd, data, size);
+        public override void charactersFromNode(NodePtr nd, uint[] data, nuint start, nuint length) => parent_.charactersFromNode(nd, data, start, length);
         public override void rule(RuleNIC nic) => parent_.rule(nic);
         public override void externalGraphic(ExternalGraphicNIC nic) => parent_.externalGraphic(nic);
         public override void pageNumber() => parent_.pageNumber();

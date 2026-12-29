@@ -4,11 +4,13 @@
     (<xref linkend="text-fonts"/>), und ein PDF enthält die Schriften, in
     denen es gesetzt ist. Um eine Seite zu setzen, braucht es also
     Schriftdateien, und der Rechner oder das Programm muss sie haben. Wie
-    sie gefunden werden, ist von System zu System verschieden, und
-    <emphasis>eine Familie, die nicht gefunden wird, wird ohne Meldung
-    ersetzt</emphasis>: Weder das Werkzeug noch die Bibliothek sagt, dass ein
-    Text in einer anderen Schrift gesetzt wurde als in der verlangten. Die
-    Backends für Text brauchen keine Schriften.</para>
+    sie gefunden werden, ist von System zu System verschieden, aber ein Weg
+    ist überall gleich: Die Umgebungsvariable <envar>DAZZLE_FONTS</envar>
+    nennt Verzeichnisse mit Schriften
+    (<xref linkend="install-fonts-own"/>). Eine Familie, die nicht gefunden
+    wird, wird durch eine andere ersetzt; unter Linux weist eine Warnung
+    darauf hin, <emphasis>unter macOS und Windows keine Meldung</emphasis>.
+    Die Backends für Text brauchen keine Schriften.</para>
 
   <section xml:id="install-fonts-see">
     <title>Feststellen, welche Schriften verwendet wurden</title>
@@ -51,7 +53,8 @@
       genommen und der Schnitt daraus erzeugt: fett, indem auch die Umrisse
       der Buchstaben gezeichnet werden, kursiv, indem die Buchstaben schräg
       gestellt werden. Fehlt auch diese Datei, wird der Text in Arial
-      gesetzt, im verlangten Schnitt.</para>
+      gesetzt, im verlangten Schnitt, und keine Meldung weist darauf
+      hin.</para>
     <para><indexterm><primary>Schriftsammlung</primary></indexterm><indexterm><primary>OpenType-Schrift</primary></indexterm>Nur <literal>.ttf</literal> zählt. Eine Schriftsammlung mit der
       Endung <literal>.ttc</literal> und eine Schrift mit der Endung
       <literal>.otf</literal> werden nicht gefunden: Familien, die macOS nur
@@ -82,27 +85,59 @@
   </section>
 
   <section xml:id="install-fonts-own">
-    <title>Eigene Schriftdateien für das Werkzeug</title>
-    <para><indexterm><primary>Schrift</primary><secondary>eigene</secondary></indexterm><indexterm><primary>Werkzeug</primary><secondary>eigene Schriften</secondary></indexterm>Das Werkzeug hat keine Option für Schriften, und kein Programm kann
-      ihm einen Font-Resolver geben. Unter macOS gibt es zwei Wege. Beim
-      ersten legen Sie die Dateien unter den gesuchten Namen in
+    <title>Eigene Schriftdateien</title>
+    <para><indexterm><primary>Schrift</primary><secondary>eigene</secondary></indexterm><indexterm><primary>Werkzeug</primary><secondary>eigene Schriften</secondary></indexterm><indexterm significance="preferred"><primary><envar>DAZZLE_FONTS</envar></primary></indexterm>Die Umgebungsvariable <envar>DAZZLE_FONTS</envar> nennt das
+      Verzeichnis, in dem Ihre Schriften liegen, oder mehrere, getrennt wie
+      die in <envar role="system">PATH</envar>: durch einen Doppelpunkt,
+      unter Windows durch ein Semikolon. Das Werkzeug und die Bibliothek
+      lesen sie, auf jedem System:</para>
+    <programlisting language="sh">mkdir -p my-fonts/script
+cp "/System/Library/Fonts/Supplemental/Brush Script.ttf" my-fonts/script/file-1.ttf
+DAZZLE_FONTS=my-fonts dazzle -t pdf -o install-fonts-named.pdf \
+  -d install-fonts-named.dsl "$DAZZLE_SGML/xml.dcl" install-fonts-named.xml</programlisting>
+    <para>Im Stylesheet steht
+      <literal>font-family-name: "Brush Script MT"</literal>, und das PDF
+      hat die Schrift:</para>
+    <screen>  text 72.0-163.7 y 80.6 Brush Script MT 10: "in a font of its own directory"</screen>
+    <itemizedlist>
+      <listitem>
+        <para>In diesen Verzeichnissen wird zuerst gesucht, auch in allem,
+          was darunter liegt. Eine Familie, die auch das System hat, wird
+          darum von hier genommen; eine, die hier fehlt, wird im System
+          gesucht.</para>
+      </listitem>
+      <listitem>
+        <para>Erkannt wird eine Schrift an der Familie, die in der Datei
+          steht, nicht am Namen der Datei. Groß- und Kleinbuchstaben gelten
+          als gleich.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>OpenType-Schrift</primary></indexterm><indexterm><primary>Schriftsammlung</primary></indexterm>Genommen werden Dateien mit der Endung <literal>.ttf</literal>
+          und solche mit der Endung <literal>.otf</literal>, wenn sie
+          TrueType-Umrisse haben, dagegen keine Schriftsammlungen
+          (<literal>.ttc</literal>) und keine PostScript-Umrisse.</para>
+      </listitem>
+      <listitem>
+        <para>Ein fetter oder kursiver Schnitt, der dort fehlt, wird aus dem
+          aufrechten erzeugt, auch wenn das System den echten hat: Legen Sie
+          alle Schnitte einer Familie in das Verzeichnis.</para>
+      </listitem>
+      <listitem>
+        <para>Die Verzeichnisse werden einmal gelesen, wenn der erste Text
+          gesetzt wird. Ein Programm, das die Variable selbst setzt, tut das
+          vor seinem ersten PDF.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary><literal>font-family-name</literal></primary></indexterm>Unter macOS wird eine Datei in
       <filename role="made">Library/Fonts</filename> des
-      Benutzerverzeichnisses. Die Dateien vieler Schriften heißen von Haus
-      aus anders, etwa <filename role="made">HouseSerif-Bold.ttf</filename>; eine
-      Kopie oder ein Link mit dem richtigen Namen genügt:</para>
-    <programlisting language="sh">ln -s "$PWD/HouseSerif-Regular.ttf" ~/"Library/Fonts/House Serif.ttf"
-ln -s "$PWD/HouseSerif-Bold.ttf" ~/"Library/Fonts/House Serif Bold.ttf"</programlisting>
-    <para>Im Stylesheet steht dann
-      <literal>font-family-name: "House Serif"</literal>. Eine Familie, die
-      das System hat, lässt sich so nicht ersetzen, weil die Verzeichnisse
-      des Systems zuerst kommen.</para>
-    <para><indexterm><primary><literal>font-family-name</literal></primary></indexterm>Der zweite Weg ist ein Familienname, der ein Pfad ist: der
-      vollständige Pfad der Datei ohne <literal>.ttf</literal>, wie in
-      <literal>font-family-name: "/srv/fonts/HouseSans-Regular"</literal>.
-      Fett ist dann
-      <filename role="made">HouseSans-Regular Bold.ttf</filename> daneben
-      oder wird aus der einen Datei erzeugt. Ein so geschriebenes Stylesheet
-      ist an seinen Rechner gebunden, außerdem an macOS und Linux.</para>
+      Benutzerverzeichnisses auch ohne die Variable gefunden, wenn sie so
+      heißt, wie gesucht wird, etwa
+      <filename role="made">House Serif Bold.ttf</filename>. Außerdem darf
+      ein Familienname dort ein Pfad sein, der vollständige Pfad der Datei
+      ohne <literal>.ttf</literal>, wie in
+      <literal>font-family-name: "/srv/fonts/HouseSans-Regular"</literal>;
+      ein so geschriebenes Stylesheet ist an seinen Rechner und an macOS
+      gebunden.</para>
   </section>
 
   <section xml:id="install-fonts-windows">
@@ -125,19 +160,25 @@ ln -s "$PWD/HouseSerif-Bold.ttf" ~/"Library/Fonts/House Serif Bold.ttf"</program
       Anfang eines Namens genügt, also steht Times für Times New Roman und
       Courier für Courier New. Helvetica ist nicht bekannt und wird nach der
       Liste des nächsten Abschnitts zu Arial; auch Times Roman wird zu
-      Arial, während es unter macOS Times New Roman ist. Für jede andere
-      Schrift muss Ihr Programm einen Font-Resolver mitbringen.</para>
+      Arial, während es unter macOS Times New Roman ist. Jede andere
+      Schrift wird gefunden, wenn <envar>DAZZLE_FONTS</envar> das Verzeichnis
+      nennt, in dem sie liegt (<xref linkend="install-fonts-own"/>); auch
+      <filename role="made">C:\Windows\Fonts</filename> selbst lässt sich
+      dort nennen.</para>
   </section>
 
   <section xml:id="install-fonts-fallback">
     <title>Die Familien, die versucht werden, wenn eine fehlt</title>
-    <para><indexterm significance="preferred"><primary>Schrift</primary><secondary>nicht vorhandene</secondary></indexterm><indexterm><primary>Ersatzschrift</primary></indexterm>Liefert die Suche für eine Familie nichts, fragt die Bibliothek nach
-      anderen, in dieser Reihenfolge, und nimmt die erste, die da ist: Arial,
-      Helvetica, Liberation Sans, DejaVu Sans, Noto Sans, Times New Roman.
-      Die Art der Schrift beachtet die Liste nicht: Eine fehlende
-      Schreibmaschinenschrift wird zu Arial wie jede andere. Unter macOS
-      kommt die Liste nie zum Zug, weil dort schon die Suche mit Arial
-      antwortet. Ist keine der sechs da, scheitert der Lauf,
+    <para><indexterm significance="preferred"><primary>Schrift</primary><secondary>nicht vorhandene</secondary></indexterm><indexterm><primary>Ersatzschrift</primary></indexterm>Unter Linux nimmt schon die Suche für eine Familie, die nicht da ist,
+      eine Schrift derselben Art (<xref linkend="install-fonts-linux"/>), und
+      unter macOS antwortet sie mit Arial. Unter Windows und in einem
+      Programm mit eigenem Font-Resolver kann es sein, dass die Suche für
+      eine Familie nichts liefert. Dann fragt die Bibliothek nach anderen, in
+      dieser Reihenfolge, und nimmt die erste, die da ist: Arial, Helvetica,
+      Liberation Sans, DejaVu Sans, Noto Sans, Times New Roman. Die Art der
+      Schrift beachtet diese Liste nicht: Eine fehlende
+      Schreibmaschinenschrift wird zu Arial wie jede andere. Ist keine der
+      sechs da, scheitert der Lauf,
       bei der Bibliothek mit einer Ausnahme, beim Werkzeug mit einer
       Meldung und dem Status 1. Dieses Programm hat einen Font-Resolver, der keine Schrift
       kennt und aufschreibt, wonach er gefragt wird:</para>
@@ -178,13 +219,16 @@ DssslProcessingException: No font for the family "Helvetica": No appropriate
 
   <section xml:id="install-fonts-resolver">
     <title>Ein Font-Resolver in Ihrem Programm</title>
-    <para><indexterm significance="preferred"><primary>Font-Resolver</primary></indexterm><indexterm><primary>PDFsharp</primary></indexterm>Ein Programm, das die Bibliothek verwendet, kann selbst sagen, wo
-      seine Schriften liegen. PDFsharp hat dafür eine Stelle,
+    <para><indexterm significance="preferred"><primary>Font-Resolver</primary></indexterm><indexterm><primary>PDFsharp</primary></indexterm>Um eigene Schriften zu haben, braucht ein Programm keinen
+      Font-Resolver: Liegen sie als Dateien in einem Verzeichnis, genügt
+      <envar>DAZZLE_FONTS</envar>. Ein Font-Resolver ist für Schriften da,
+      die von anderswo kommen, aus den Ressourcen des Programms oder aus
+      einer Datenbank, oder wenn Sie selbst bestimmen wollen, was eine
+      Familie ersetzt. PDFsharp hat dafür eine Stelle,
       <code>GlobalFontSettings.FontResolver</code>, und ein dort
-      eingetragener Font-Resolver ersetzt alles, was die Abschnitte oben über
-      das Finden von Schriften sagen: die Verzeichnisse, die Aliasse und am
-      Ende Arial. Auf diesem Weg entstehen auf jedem System dieselben
-      Seiten, mit Schriften, die neben dem Programm bereitgestellt werden.
+      eingetragener Font-Resolver ersetzt alles, was die anderen Abschnitte
+      über das Finden von Schriften sagen: die Verzeichnisse, auch die in
+      <envar>DAZZLE_FONTS</envar>, die Aliasse und was am Ende genommen wird.
       Ein Font-Resolver hat zwei Methoden.
       <methodname>ResolveTypeface</methodname> wird nach einer Familie und
       einem Schnitt gefragt und antwortet mit einem selbst gewählten Namen
@@ -222,9 +266,8 @@ class FileFonts(Dictionary&lt;(string Family, bool Bold, bool Italic), string&gt
 
     public byte[]? GetFont(string faceName) =&gt; File.ReadAllBytes(faceName);
 }</programlisting>
-    <para>Die Dateien sind hier Schriften von macOS, damit das Beispiel läuft;
-      bei einem wirklichen Programm lägen sie in einem Verzeichnis daneben,
-      <code>Path.Combine(AppContext.BaseDirectory, "fonts")</code>. Das
+    <para>Die Dateien sind hier Schriften von macOS, damit das Beispiel läuft.
+      Das
       Dokument verlangt House Serif aufrecht, fett und kursiv und außerdem
       Garamond. Das Programm gibt aus:</para>
     <screen>no font for Garamond
@@ -239,9 +282,10 @@ no font for Helvetica</screen>
       zweiten <code>FontResolverInfo</code> bewirken, dass die aufrechte
       Schrift schräg gestellt wird. Garamond fehlt; die Bibliothek ging ihre
       Liste bis Liberation Sans durch, das der Font-Resolver hat, wenn auch
-      mit einer anderen Datei hinter dem Namen. Von einer fehlenden Schrift
-      erfahren Sie nur durch eine Zeile, die der Font-Resolver wie hier
-      ausgibt, wenn er mit <literal>null</literal> antwortet.</para>
+      mit einer anderen Datei hinter dem Namen. Mit einem eigenen
+      Font-Resolver sagt die Bibliothek nicht, dass eine Schrift fehlt: Geben
+      Sie wie hier eine Zeile aus, wenn er mit <literal>null</literal>
+      antwortet.</para>
     <para>Zu beachten ist:</para>
     <itemizedlist>
       <listitem>
@@ -281,38 +325,72 @@ no font for Helvetica</screen>
 
   <section xml:id="install-fonts-linux">
     <title>Linux und Container</title>
-    <para><indexterm><primary>Schrift</primary><secondary>unter Linux</secondary></indexterm><indexterm><primary>Container</primary></indexterm><indexterm><primary>Linux</primary></indexterm>Unter Linux sucht die Bibliothek wie unter macOS, in denselben vier
-      Verzeichnissen, die ein Linux-System nicht hat. Was unter
-      <filename role="made">/usr/share/fonts</filename> installiert ist,
-      findet sie nicht. Ohne weiteres Zutun endet der Lauf beim
-      ersten Text eines PDF mit <computeroutput>No font for the family
-      "Helvetica"</computeroutput> (keine Schrift für die Familie
-      „Helvetica“) oder mit dem Namen der Familie, die der Text sonst
-      verlangt: bei der Bibliothek mit einer Ausnahme, beim Werkzeug mit
-      dieser Meldung und dem Status 1.</para>
-    <para><emphasis>Ein Programm</emphasis> trägt einen Font-Resolver ein,
-      wie im vorigen Abschnitt, mit Dateien, die es mitbringt, oder mit denen
-      des Systems.</para>
-    <para><emphasis>Das Werkzeug</emphasis> bekommt das Verzeichnis, in dem
-      es sucht. Jeder Text ohne eigene Familie ist Arial, also braucht es
-      mindestens eine Datei <filename role="made">Arial.ttf</filename>; die
+    <para><indexterm><primary>Schrift</primary><secondary>unter Linux</secondary></indexterm><indexterm><primary>Container</primary></indexterm><indexterm significance="preferred"><primary>Linux</primary></indexterm>Unter Linux werden die Schriften des Systems gefunden, wo auch immer
+      dessen Pakete sie ablegen. Nach den Verzeichnissen in
+      <envar>DAZZLE_FONTS</envar> wird in diesen gesucht, jeweils auch in
+      allem, was darunter liegt:</para>
+    <orderedlist>
+      <listitem>
+        <para><filename role="made">fonts</filename> in dem Verzeichnis, das
+          <envar role="system">XDG_DATA_HOME</envar> nennt, sowie
+          <filename role="made">.local/share/fonts</filename> und
+          <filename role="made">.fonts</filename> im
+          Benutzerverzeichnis;</para>
+      </listitem>
+      <listitem>
+        <para><filename role="made">fonts</filename> in jedem Verzeichnis aus
+          <envar role="system">XDG_DATA_DIRS</envar>;</para>
+      </listitem>
+      <listitem>
+        <para><filename role="made">/usr/local/share/fonts</filename>,
+          <filename role="made">/usr/share/fonts</filename> und
+          <filename role="made">/usr/share/X11/fonts</filename>.</para>
+      </listitem>
+    </orderedlist>
+    <para>Wie bei den eigenen Verzeichnissen gilt die Familie, die in der
+      Datei steht, und genommen werden <literal>.ttf</literal> sowie
+      <literal>.otf</literal> mit TrueType-Umrissen.</para>
+    <para><indexterm><primary>Liberation (Schriften)</primary></indexterm><emphasis>Auf einem Server oder in einem Container gibt es oft gar
+      keine Schrift.</emphasis> Dann endet der Lauf mit dem Status 1, in
+      einem Programm mit einer
+      <classname>DssslProcessingException</classname>, und mit der Meldung
+      <computeroutput>there is no font to set text in</computeroutput> (es
+      gibt keine Schrift, in der Text gesetzt werden könnte). Sie nennt die
+      durchsuchten Verzeichnisse und was zu installieren ist. Die
       Liberation-Schriften haben die Breiten von Arial, Times New Roman und
-      Courier New. Auf einem System, auf dem sie in
-      <filename role="made">/usr/share/fonts/truetype/liberation</filename>
-      liegen, als root:</para>
-    <programlisting language="sh">mkdir -p /Library/Fonts
-cd /usr/share/fonts/truetype/liberation
-for pair in "Sans:Arial" "Serif:Times New Roman" "Mono:Courier New"; do
-  from=Liberation${pair%%:*}; to=/Library/Fonts/${pair#*:}
-  ln -s "$PWD/$from-Regular.ttf" "$to.ttf"
-  ln -s "$PWD/$from-Bold.ttf" "$to Bold.ttf"
-  ln -s "$PWD/$from-Italic.ttf" "$to Italic.ttf"
-  ln -s "$PWD/$from-BoldItalic.ttf" "$to Bold Italic.ttf"
-done</programlisting>
-    <para>Ohne root tut es auch <filename role="made">Library/Fonts</filename>
-      im Benutzerverzeichnis. Die Namen werden genau so gesucht, wie sie
-      geschrieben sind, einschließlich der Großbuchstaben: Ein Stylesheet,
-      in dem <literal>"courier new"</literal> steht, bekommt unter macOS
-      Courier New und hier Arial.</para>
+      Courier New:</para>
+    <programlisting language="sh">apt-get install -y fonts-liberation     # Debian, Ubuntu
+dnf install -y liberation-fonts         # Fedora, AlmaLinux</programlisting>
+    <para>Oder legen Sie die Schriftdateien neben das Programm und nennen
+      ihr Verzeichnis in <envar>DAZZLE_FONTS</envar>; dann sind die Seiten auf
+      jedem System dieselben.</para>
+    <para><indexterm><primary>Schrift</primary><secondary>nicht vorhandene</secondary></indexterm><indexterm><primary>Warnung</primary><secondary>zu einer nicht vorhandenen Schrift</secondary></indexterm>Für eine Familie, die nicht da ist, wird eine ähnliche genommen, und
+      zwar die erste von diesen, die der Rechner hat:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <colspec colwidth="2*"/><colspec colwidth="3*"/>
+        <thead>
+          <row><entry>Verlangt</entry><entry>Genommen</entry></row>
+        </thead>
+        <tbody>
+          <row><entry>Arial, Helvetica, ein Name, in dem <literal>sans</literal> vorkommt, und jede Familie, die unten nicht genannt ist</entry><entry>Arial, Liberation Sans, Arimo, Helvetica, Nimbus Sans, FreeSans, DejaVu Sans, Noto Sans, Open Sans</entry></row>
+          <row><entry>Times, Georgia, Garamond, Palatino, Cambria, ein Name, in dem <literal>serif</literal>, <literal>roman</literal> oder <literal>schoolbook</literal> vorkommt</entry><entry>Times New Roman, Liberation Serif, Tinos, Nimbus Roman, FreeSerif, DejaVu Serif, Noto Serif</entry></row>
+          <row><entry>Courier, Consolas, ein Name, in dem <literal>mono</literal>, <literal>typewriter</literal> oder <literal>console</literal> vorkommt</entry><entry>Courier New, Liberation Mono, Cousine, Nimbus Mono PS, FreeMono, DejaVu Sans Mono, Noto Sans Mono</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Hat ein Rechner keine aus der passenden Zeile, kommen die anderen
+      Zeilen an die Reihe und zuletzt jede Schrift, die es überhaupt gibt.
+      Zu jeder ersetzten Familie gibt es eine Warnung: <computeroutput>there
+      is no font of the family "Helvetica": its text is set in "Liberation
+      Sans"</computeroutput> (es gibt keine Schrift der Familie „Helvetica“;
+      ihr Text ist in „Liberation Sans“ gesetzt). Ein Stylesheet, das keine Familie nennt, verlangt Helvetica und
+      bekommt diese Warnung; mit
+      <literal>font-family-name: "Liberation Sans"</literal> bleibt sie aus.
+      Ein Programm erhält die Warnung zusammen mit den anderen des Laufs
+      (<xref linkend="library-warnings"/>).</para>
+    <para>Ein Programm mit eigenem Font-Resolver, wie es ihn vor Version
+      0.15.0 unter Linux brauchte, läuft unverändert weiter: Gefragt wird
+      sein Font-Resolver und keines dieser Verzeichnisse.</para>
   </section>
 </chapter>

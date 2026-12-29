@@ -309,9 +309,10 @@ python3 book/tools/build.py</programlisting>
                 <xref linkend="dev-layout"/></entry>
             </row>
             <row>
-              <entry>eine Option, eine Meldung, ein
+              <entry>eine Option, eine Meldung, eine Warnung, ein
                 Beendigungsstatus</entry>
               <entry><xref linkend="command"/>,
+                <xref linkend="library"/>,
                 <xref linkend="dev-engine"/></entry>
             </row>
             <row>
@@ -384,7 +385,11 @@ python3 book/tools/build.py</programlisting>
         das nicht: Dann sagt die Betreffzeile ihres Commits, was nun
         anders gesetzt wird, und dasselbe gilt für eine Methode von
         <classname>DssslProcessor</classname>, die verschwindet oder eine
-        Ausnahme auslöst, wo sie bisher keine auslöste.</para>
+        Ausnahme auslöst, wo sie bisher keine auslöste. Waren die Dokumente,
+        in denen sie etwas verschiebt, vorher richtig, so gilt die Änderung
+        gar nicht erst für alle: Sie steht hinter dem Schalter
+        <literal>%corrected-layout%</literal>, den ein Stylesheet setzt
+        (<xref linkend="dev-layout-switch"/>).</para>
       <para>Wie die Nummer weiterzählt, zeigt die Geschichte des
         Repositorys: Für etwas Neues gibt es eine neue zweite Zahl, für
         einen behobenen Fehler eine neue dritte. Auch ein behobener Fehler

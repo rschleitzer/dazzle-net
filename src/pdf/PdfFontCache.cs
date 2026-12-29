@@ -6,28 +6,50 @@ using PdfSharp.Pdf;
 
 // The fonts of a document: one XFont per family, size and style, the widths of the texts set in
 // them, and the measures of a line. The typefaces come from the font resolver of PDFsharp: the
-// caller's (GlobalFontSettings.FontResolver), else the system's.
+// caller's (GlobalFontSettings.FontResolver), else those of the directories DAZZLE_FONTS names, else the system's.
 internal sealed class PdfFontCache
 {
     private readonly Dictionary<(string, double, bool, bool), XFont> fonts_ = new();
     private readonly Dictionary<(XFont, string), double> widths_ = new();
+    private readonly HashSet<string> families_ = new();
     private readonly XGraphics measure_ = XGraphics.CreateMeasureContext(new XSize(595, 842), XGraphicsUnit.Point, XPageDirection.Downwards);
 
     // Families tried, in this order, when the resolver has none for the family asked for
     private static readonly string[] Fallbacks = { "Arial", "Helvetica", "Liberation Sans", "DejaVu Sans", "Noto Sans", "Times New Roman" };
 
+    private static readonly object resolverLock_ = new();
     private static bool resolverChecked_;
+    private static DirectoryFontResolver? directories_;
 
     public static void EnsureFontResolver()
     {
-        if (resolverChecked_) return;
-        resolverChecked_ = true;
-        if (GlobalFontSettings.FontResolver != null) return;
-        if (OperatingSystem.IsWindows())
-            GlobalFontSettings.UseWindowsFontsUnderWindows = true;
-        else
-            GlobalFontSettings.FontResolver = new MacFontResolver();
+        lock (resolverLock_)
+        {
+            if (resolverChecked_) return;
+            if (GlobalFontSettings.FontResolver == null)
+            {
+                var named = DirectoryFontResolver.Named;
+                if (OperatingSystem.IsWindows())
+                {
+                    GlobalFontSettings.UseWindowsFontsUnderWindows = true;
+                    // (a family that is not in the directories goes on to the fonts of Windows)
+                    if (named.Count > 0)
+                        GlobalFontSettings.FontResolver = new DirectoryFontResolver(named, null, false);
+                }
+                else if (OperatingSystem.IsMacOS())
+                    GlobalFontSettings.FontResolver = named.Count > 0
+                        ? new DirectoryFontResolver(named, new MacFontResolver(), false) : new MacFontResolver();
+                else
+                    GlobalFontSettings.FontResolver = directories_ =
+                        new DirectoryFontResolver([.. named, .. DirectoryFontResolver.OfLinux], null, true);
+            }
+            resolverChecked_ = true;
+        }
     }
+
+    /// <summary>The families set in another, for the messages.</summary>
+    public IReadOnlyList<string> Warnings => warnings_;
+    private readonly List<string> warnings_ = new();
 
     public XFont Font(PdfCharacteristics c)
     {
@@ -36,6 +58,7 @@ internal sealed class PdfFontCache
         var style = c.IsBold && c.IsItalic ? XFontStyleEx.BoldItalic
             : c.IsBold ? XFontStyleEx.Bold : c.IsItalic ? XFontStyleEx.Italic : XFontStyleEx.Regular;
         var options = new XPdfFontOptions(PdfFontEncoding.Unicode);
+        directories_?.Require();
         Exception? first = null;
         foreach (var family in new[] { c.FontFamily }.Concat(Fallbacks))
         {
@@ -52,6 +75,8 @@ internal sealed class PdfFontCache
         if (font == null)
             throw new DssslProcessingException($"No font for the family \"{c.FontFamily}\": {first?.Message}")
                 { Data = { [DssslProcessor.Final] = true } };
+        if (directories_?.Taken(c.FontFamily) is { } taken && families_.Add(c.FontFamily))
+            warnings_.Add($"W: there is no font of the family \"{c.FontFamily}\": its text is set in \"{taken}\"");
         fonts_[key] = font;
         return font;
     }

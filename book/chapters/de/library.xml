@@ -102,6 +102,13 @@ True</screen>
               Elemente (<xref linkend="library-locations"/>)</entry>
           </row>
           <row>
+            <entry><methodname>GeneratePdf</methodname> und
+              <methodname>GeneratePdfBytes</methodname> mit einer Funktion
+              als letztem Argument</entry>
+            <entry>wie oben; die Funktion bekommt die Warnungen
+              (<xref linkend="library-warnings"/>)</entry>
+          </row>
+          <row>
             <entry><methodname>BundledCatalogPath</methodname></entry>
             <entry>erzeugt kein PDF, sondern liefert den Pfad des Katalogs,
               der mit dem Paket kommt</entry>
@@ -117,9 +124,10 @@ True</screen>
       der Pfad des Stylesheets. Beide sind Pfade von Dateien; einen Aufruf,
       der einen Text entgegennimmt, gibt es nicht. Ein relativer Pfad gilt
       vom aktuellen Verzeichnis des Programms aus, ebenso der relative
-      Pfad eines Bildes in einem Stylesheet. Das letzte Argument jedes
-      Aufrufs, der ein PDF erzeugt, ist der Pfad eines Katalogs; es darf
-      fehlen (<xref linkend="library-catalog"/>).</para>
+      Pfad eines Bildes in einem Stylesheet. Auf sie und auf das Ziel des
+      PDFs folgt der Pfad eines Katalogs. Er darf fehlen
+      (<xref linkend="library-catalog"/>) oder <literal>null</literal>
+      sein, wenn noch eine Funktion für die Warnungen kommt.</para>
     <para><indexterm><primary>Umgebungsvariable</primary></indexterm>Die Aufrufe wissen nichts von den Optionen des Befehls; was dort
       <option>-V</option> leistet, erledigt hier ein kleines Stylesheet
       (<xref linkend="library-builtins"/>). Auch die Variablen, die dem
@@ -231,12 +239,15 @@ there is no page: the stylesheet made no page sequence for the document</screen>
       (<xref linkend="ref-classes-stops"/>); sie kommt unverändert beim
       Aufrufer an. Fangen Sie <literal>Exception</literal> ab, wenn die
       Dokumente oder die Stylesheets nicht Ihre eigenen sind.</para>
-    <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Nicht jeder Fehler in einem Stylesheet hat eine Meldung zur Folge.
+    <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Nicht jeder Fehler in einem Stylesheet führt zu einer Ausnahme.
       Ein Name, der nirgends definiert ist, oder eine fehlende Klammer kann
       die Regel kosten, in der der Fehler steckt, oder den Rest des
-      Stylesheets, und der Aufruf gelingt trotzdem. Solche Fälle zeigt <xref linkend="generate-silent"/>. Ein neues Stylesheet beurteilt man
-      also nach seinen Seiten und nicht danach, dass keine Ausnahme
-      kam.</para>
+      Stylesheets, und der Aufruf gelingt trotzdem: Das Programm erfährt
+      davon durch eine Warnung (<xref linkend="library-warnings"/>). Bei
+      einigen wenigen Fehlern bleibt auch sie aus; solche Fälle zeigt
+      <xref linkend="generate-silent"/>. Ein neues Stylesheet beurteilt man
+      also nach seinen Warnungen und seinen Seiten und nicht danach, dass
+      keine Ausnahme kam.</para>
     <section xml:id="library-errors-no-page">
       <title>Ein Dokument ohne Seite führt zu einer Ausnahme</title>
       <para><indexterm><primary>PDF</primary><secondary>ohne eine Seite</secondary></indexterm><indexterm><primary>Version</primary><secondary>was sich für ein Programm geändert hat</secondary></indexterm>Seit der Version 0.15.0 liefert jeder Aufruf entweder ein PDF mit
@@ -280,6 +291,76 @@ File.Delete("library-file.pdf");</programlisting>
 E: cannot open library-gone.dsl (File not found)
 library-file.pdf holds: yesterday's letter</screen>
     </section>
+  </section>
+
+  <section xml:id="library-warnings">
+    <title>Warnungen für das Protokoll</title>
+    <para><indexterm><primary>Warnung</primary><secondary>in einem Programm</secondary></indexterm><indexterm><primary><property>Warnings</property></primary></indexterm><indexterm><primary>Protokoll eines Programms</primary></indexterm>Was an einem Stylesheet nicht stimmt und trotzdem ein PDF ergibt,
+      erfährt das Programm als Warnung: ein Name, den niemand definiert
+      hat, ein Merkmal, das die Flow-Objekt-Klasse nicht hat, eine fehlende
+      Klammer, ein Bild, das nicht da ist. Die Bibliothek löst dafür keine
+      Ausnahme aus und schreibt nichts davon auf die Konsole. (Nur ein
+      <literal>cond</literal>, in dem keine Klausel zutrifft, ergibt keine
+      Warnung: Die Engine schreibt eine Zeile
+      <computeroutput>ERROR: no matching cond clause</computeroutput> (keine
+      passende Klausel) auf die Standardfehlerausgabe des Programms.) Ein
+      Programm, das davon wissen will, hat zwei Wege:</para>
+    <programlisting language="csharp">using Dazzle.Pdf;
+
+// each warning to a function of the program, when the PDF is written
+DssslProcessor.GeneratePdf("library-warnings.xml", "library-warnings.dsl",
+    "library-warnings.pdf", null, warning =&gt; Console.WriteLine($"log: {warning}"));
+
+// or all of them with the result
+PdfResult result = DssslProcessor.GeneratePdfWithLocations(
+    "library-warnings.xml", "library-warnings.dsl");
+Console.WriteLine($"{result.Pdf.Length &gt; 0}, {result.Warnings.Count} warnings");</programlisting>
+    <para>Im Stylesheet ist ein Merkmal falsch geschrieben, und ein Bild
+      fehlt:</para>
+    <programlisting language="dsssl">&lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN"&gt;
+
+(root
+  (make simple-page-sequence
+    font-family-name: "Arial"
+    (make external-graphic
+      entity-system-id: "library-no-logo.png"
+      display?:         #t)
+    (process-children)))
+
+(element p
+  (make paragraph
+    space-befor: 6pt
+    (process-children)))</programlisting>
+    <screen>log: library-warnings.dsl:13:4:W: "space-befor:" is no characteristic of
+    "paragraph", and it is ignored
+log: W: the graphic "./library-no-logo.png" is not there: it is left out
+True, 2 warnings</screen>
+    <para>Die Funktion wird für jede Warnung einmal aufgerufen, nachdem das
+      PDF geschrieben ist. <methodname>GeneratePdf</methodname> nimmt sie
+      bei einem Pfad und bei einem Stream entgegen,
+      <methodname>GeneratePdfBytes</methodname> ebenso. Bei
+      <methodname>GeneratePdfWithLocations</methodname> stehen dieselben
+      Zeilen in <property>Warnings</property> des Ergebnisses.</para>
+    <para>Am Anfang einer Zeile stehen Datei, Zeile und Spalte des Fehlers
+      im Text des Stylesheets, und anders als bei einer Fehlermeldung
+      stimmt diese Stelle. Was sich erst bei der Verarbeitung des Dokuments
+      oder beim Setzen der Seiten zeigt, hat keine Stelle. Darauf folgt
+      <literal>W:</literal> oder, wenn im Stylesheet eine
+      Klammer oder ein Anführungszeichen fehlt oder eine Klammer zu viel
+      ist, <literal>E:</literal>. Für den Befehl ist das ein Fehler mit dem
+      Status 1 (<xref linkend="command-mistakes"/>); die Bibliothek liefert
+      auch dann das PDF.</para>
+    <para><indexterm><primary><classname>DssslProcessingException</classname></primary></indexterm>Scheitert der Aufruf doch, so steht das bis dahin Bemerkte in
+      <property>Warnings</property> der
+      <classname>DssslProcessingException</classname>. Gibt es keine Seite,
+      stehen diese Zeilen auch im Text der Ausnahme, denn meist ist eine
+      von ihnen der Grund.</para>
+    <para>Schreiben Sie die Warnungen im laufenden Betrieb in das Protokoll
+      des Programms. Die zum Stylesheet kehren bei jedem Dokument wieder;
+      eine neue kommt vom Dokument oder vom Rechner: Ein Bild liegt nicht
+      mehr dort, wo es lag, oder unter Linux ist eine Schrift nicht
+      installiert und wurde durch eine andere ersetzt. Wer ein Stylesheet
+      testet, verlangt, dass keine Warnung kommt.</para>
   </section>
 
   <section xml:id="library-catalog">
@@ -461,7 +542,9 @@ library-coded.xml:2:0:E: non-SGML character 0
       abgelehnt wird, das früher gesetzt wurde, setzt die Bibliothek ein
       Dokument, dessen Stylesheet mit einem Fehler endet, ein zweites Mal
       ohne die Datei und löst die Ausnahme erst aus, wenn auch das
-      misslingt. Der Befehl meldet einen solchen Fehler jedes Mal: Erproben
+      misslingt. Gelingt es, so beginnt eine Warnung mit
+      <literal>W: set as before 0.15.0</literal> (gesetzt wie vor 0.15.0)
+      und nennt den Fehler (<xref linkend="library-warnings"/>). Der Befehl meldet einen solchen Fehler jedes Mal: Erproben
       Sie ein Stylesheet mit ihm, und zwar auch an Dokumenten, in denen
       fehlt, was fehlen darf.</para>
     <para>Dieses Stylesheet verwendet zwei der Prozeduren:</para>
@@ -564,11 +647,40 @@ static string Over(string stylesheet, params (string Name, string Value)[] defin
       Attribut.</para>
   </section>
 
+  <section xml:id="library-corrected">
+    <title>Der korrigierte Umbruch und ein Programm im Betrieb</title>
+    <para><indexterm><primary><literal>%corrected-layout%</literal></primary><secondary>in einem Programm</secondary></indexterm>Vier Korrekturen am Umbruch gelten nur, wenn das Stylesheet sie mit
+      <literal>(define %corrected-layout% #t)</literal> verlangt; welche das
+      sind, sagt <xref linkend="pages-corrected"/>. Für ein Programm, das
+      seit Jahren Dokumente setzt, heißt das: Mit einer neuen Version des
+      Pakets ändern die vier nichts. Ihretwegen wird keine Seite anders
+      umbrochen, und niemand muss die Dokumente durchsehen.</para>
+    <para>Ein Stylesheet, das heute entsteht, sollte die Zeile haben. Wer sie
+      in eines einfügt, das im Einsatz ist, vergleicht vorher: Setzen Sie
+      eine größere Zahl echter Dokumente mit und ohne die Zeile, vor allem
+      lange und solche mit Spalten, und sehen Sie sich jedes an, bei dem
+      sich die Zahl der Seiten oder der Ort eines Elements unterscheidet.
+      Behält eine Überschrift oben auf einer Seite den Abstand hinter sich,
+      so kann die letzte Zeile dieser Seite auf die nächste rutschen. Ein
+      Programm, das anhand von <property>Locations</property> auf die Seiten
+      zeichnet, trifft in beiden Fällen die richtige Stelle, denn die Orte
+      stammen aus demselben Lauf.</para>
+    <para>Ein Argument der Bibliothek gibt es dafür nicht. Die Zeile kommt in
+      das Stylesheet selbst oder in ein kleines darüber, wie im vorigen
+      Abschnitt; so kann ein Programm den Schalter für eine Art von
+      Dokumenten setzen und die anderen lassen, wie sie sind. Nennt eine
+      Warnung <literal>%corrected-layout%</literal>, so rechnet das
+      Stylesheet mit einer geerbten Länge, und dabei geht ein Merkmal
+      verloren, das mit dem Schalter wirken würde.</para>
+  </section>
+
   <section xml:id="library-locations">
     <title>Wo ein Element auf der Seite steht</title>
     <para><indexterm><primary>Ort eines Elements</primary></indexterm><indexterm><primary><methodname>GeneratePdfWithLocations</methodname></primary></indexterm><indexterm><primary><classname>PdfElementLocation</classname></primary></indexterm><methodname>GeneratePdfWithLocations</methodname> liefert ein
-      <classname>PdfResult</classname> mit zwei Eigenschaften:
-      <property>Pdf</property>, die Bytes, und
+      <classname>PdfResult</classname> mit drei Eigenschaften:
+      <property>Pdf</property>, die Bytes,
+      <property>Warnings</property>
+      (<xref linkend="library-warnings"/>) und
       <property>Locations</property>, ein Dictionary, das der ID eines
       Elements eine <classname>PdfElementLocation</classname> zuordnet.
       Darin stehen die Nummer der Seite, <property>Page</property>, die von 1
@@ -674,8 +786,9 @@ Console.WriteLine($"{done.Count} set, {failed.Count} failed");</programlisting>
     <screen>40 set, 0 failed</screen>
     <para>Weder die Engine noch das Backend hat Variablen, die alle Aufrufe
       gemeinsam nutzen und ändern. Ausgenommen ist, was bei der ersten
-      Verwendung einmal eingerichtet wird: Tabellen des Parsers und der
-      Font-Resolver. Dabei können sich zwei erste Aufrufe im selben
+      Verwendung einmal eingerichtet wird. Den Font-Resolver richtet ein
+      einziger Thread ein, und die anderen warten so lange; die Tabellen des
+      Parsers sind nicht auf diese Weise geschützt. Dabei können sich zwei erste Aufrufe im selben
       Augenblick in die Quere kommen; darum macht das Programm zuerst einen
       einzelnen Aufruf und startet danach die Threads. Jeder Aufruf braucht
       eine eigene Ausgabe. Das aktuelle Verzeichnis gehört dem ganzen
@@ -687,22 +800,28 @@ Console.WriteLine($"{done.Count} set, {failed.Count} failed");</programlisting>
     <para><indexterm><primary>Schrift</primary><secondary>in einem Programm</secondary></indexterm><indexterm><primary>Font-Resolver</primary></indexterm>Die Schriften kommen von PDFsharp. Hat das Programm vor dem ersten
       Aufruf in <code>GlobalFontSettings.FontResolver</code> einen
       Font-Resolver eingetragen, wird dieser gefragt. Sonst legt der erste
-      Aufruf fest, woher die Schriften kommen. Unter Windows sucht PDFsharp
+      Aufruf fest, woher die Schriften kommen. Auf jedem System gehen die
+      Verzeichnisse vor, die die Umgebungsvariable
+      <envar>DAZZLE_FONTS</envar> nennt. Danach sucht unter Windows PDFsharp
       selbst; es kennt sechs Familien des Systems und keine andere Schrift.
-      Auf den übrigen Systemen werden die
-      <literal>.ttf</literal>-Dateien in den Schriftverzeichnissen von macOS
-      genommen und über ihre Namen gefunden.
+      Unter macOS sind es die <literal>.ttf</literal>-Dateien in den
+      Schriftverzeichnissen des Systems, die über ihre Namen gefunden
+      werden. Unter Linux sind es die Schriftverzeichnisse des Systems; eine
+      Familie, die dort fehlt, wird durch eine ähnliche ersetzt, und eine
+      Warnung sagt es.
       Die Einstellung gilt für das ganze Programm, auch für das, was es
       selbst mit PDFsharp tut, und was erst nach der ersten Verwendung
       eingestellt wird, kommt womöglich zu spät.
       <xref linkend="install-fonts"/> beschreibt all das, mit einem
-      Programm, das eigene Schriftdateien mitbringt; eben das braucht ein
-      Server unter Linux.</para>
+      Programm, das eigene Schriftdateien mitbringt. Ein Server unter Linux
+      braucht ein Paket mit Schriften oder ein Verzeichnis in
+      <envar>DAZZLE_FONTS</envar>; hat er gar keine Schrift, so löst der
+      Aufruf eine Ausnahme aus, die sagt, was zu installieren ist.</para>
   </section>
 
   <section xml:id="library-beneath">
     <title>Die Klassen darunter</title>
-    <para><indexterm><primary><classname>PdfFOTBuilder</classname></primary></indexterm><indexterm><primary><classname>PdfRenderer</classname></primary></indexterm><classname>DssslProcessor</classname> besteht aus etwa zweihundert
+    <para><indexterm><primary><classname>PdfFOTBuilder</classname></primary></indexterm><indexterm><primary><classname>PdfRenderer</classname></primary></indexterm><classname>DssslProcessor</classname> besteht aus etwa dreihundert
       Zeilen, die auf öffentlichen Klassen aufsetzen. Ein Programm kann eine
       andere Anordnung brauchen – ein Dokument, das einmal geparst und mit
       zwei Stylesheets gesetzt wird, oder einen Parser mit eingeschalteten
@@ -720,7 +839,9 @@ Console.WriteLine($"{done.Count} set, {failed.Count} failed");</programlisting>
             <methodname>PdfFOTBuilder.Finish</methodname> setzt die Seiten
             und schreibt sie, in einen Stream oder in die Datei dieses
             Namens. Danach stehen in
-            <property>ElementLocations</property> die Orte der Elemente.
+            <property>ElementLocations</property> die Orte der Elemente und
+            in <property>Warnings</property> die Bilder und Schriften, die
+            nicht da waren.
             <property>Errors</property> zählt auf, was das Backend nicht
             setzen kann; ein Programm, das die Engine selbst steuert, sieht
             dort nach, bevor es <methodname>Finish</methodname> aufruft.
@@ -822,7 +943,8 @@ Yours — the baker</screen>
           <classname>DssslProcessor</classname>. Wie beim Befehl gehen
           Meldungen an die Standardfehlerausgabe, und die Kodierung wird aus
           der Umgebung übernommen; aber bei den meisten Fehlern in einem
-          Stylesheet ist der Status 0, wo der Befehl 1 liefert, und
+          Stylesheet ist der Status 0, wo der Befehl 1 liefert, vor einem
+          falsch geschriebenen Namen warnt nichts, und
           <option>-V</option> bleibt ohne Wirkung.</para>
       </listitem>
       <listitem>

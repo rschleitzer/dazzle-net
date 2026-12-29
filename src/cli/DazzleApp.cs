@@ -38,6 +38,7 @@ public class DazzleApp : DssslApp
 
     private bool failed_;
     private bool usage_;
+    private int messages_;
     private string? messagesTo_;
     private Stream? messageFile_;
 
@@ -99,6 +100,7 @@ public class DazzleApp : DssslApp
     {
         public override void dispatchMessage(Message message)
         {
+            app.messages_++;
             if (message.isError()) app.failed_ = true;
             base.dispatchMessage(message);
         }
@@ -264,10 +266,15 @@ public class DazzleApp : DssslApp
         parser.allLinkTypesActivated();
 
         var builder = makeFOTBuilder(out var extensions)!;
-        var stylesheet = new StylesheetRun(new Counting(this), new Files(), dsssl2_, strictMode_, extensions!);
+        var stylesheet = new StylesheetRun(new Counting(this), new Files(), dsssl2_, strictMode_, extensions!) { MessageCount = () => messages_ };
         foreach (var definition in definitions_)
             stylesheet.Define(definition);
         stylesheet.Parse(parser, systemCharset(), stylesheetPart_);
+        foreach (var lost in stylesheet.LostForms)
+            Say(lost);
+        if (stylesheet.LostForms.Count > 0) failed_ = true;
+        int told = Tell(stylesheet.Warnings, 0);
+        if (pdfBuilder_ != null) pdfBuilder_.CorrectedLayout = stylesheet.CorrectedLayout;
 
         try
         {
@@ -275,6 +282,7 @@ public class DazzleApp : DssslApp
         }
         finally
         {
+            Tell(stylesheet.Warnings, told);
             transformBuilder_?.Finish();
         }
 
@@ -284,11 +292,18 @@ public class DazzleApp : DssslApp
         try
         {
             pdfBuilder_.Finish();
+            Tell(pdfBuilder_.Warnings, 0);
         }
         catch (DssslProcessingException e)
         {
             throw new DssslProcessingException($"{e.Message}: {(outputFilename_.Length > 0 ? outputFilename_ : "output.pdf")} is not written");
         }
+    }
+
+    private int Tell(System.Collections.Generic.IReadOnlyList<string> warnings, int from)
+    {
+        for (int k = from; k < warnings.Count; k++) Say(warnings[k]);
+        return warnings.Count;
     }
 
     // What the engine asks for by name
@@ -337,8 +352,8 @@ public class DazzleApp : DssslApp
 
             An XML document wants the SGML declaration for XML before it:
               dazzle -t pdf -d letter.dsl {Path.Combine(SgmlFiles.Directory, "xml.dcl")} letter.xml
-            The environment: SP_ENCODING (utf-8, xml; else ISO 8859-1), SGML_CATALOG_FILES,
-            SGML_SEARCH_PATH.
+            The environment: SP_ENCODING (utf-8, xml; else ISO 8859-1), DAZZLE_FONTS (the
+            directories of fonts looked in first), SGML_CATALOG_FILES, SGML_SEARCH_PATH.
             The status is 1 where an error was reported or nothing could be written.
             """);
     }

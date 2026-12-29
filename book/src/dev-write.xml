@@ -1,11 +1,12 @@
 <chapter xml:id="dev-write">
   <title>How the PDF Is Written</title>
-  <para><indexterm significance="preferred"><primary><classname>PdfRenderer</classname></primary></indexterm><indexterm><primary>PDFsharp</primary></indexterm>The layout ends with pages full of operations. Three small files
+  <para><indexterm significance="preferred"><primary><classname>PdfRenderer</classname></primary></indexterm><indexterm><primary>PDFsharp</primary></indexterm>The layout ends with pages full of operations. Four small files
     make a PDF of them: <filename>src/pdf/PdfRenderer.cs</filename> turns
     every operation into a call of PDFsharp,
     <filename>src/pdf/PdfFontCache.cs</filename> keeps the fonts and
     measures with them, for the layout too, and
-    <filename>src/pdf/MacFontResolver.cs</filename> finds font files.
+    <filename>src/pdf/DirectoryFontResolver.cs</filename> and
+    <filename>src/pdf/MacFontResolver.cs</filename> find font files.
     The structure of the file, the subsets of the fonts and the
     compression are PDFsharp's affair, and this chapter says where the
     one ends and the other begins.</para>
@@ -34,7 +35,8 @@
       </listitem>
       <listitem>
         <para>takes <property>Locations</property> from the last
-          run;</para>
+          run, and has in <property>Warnings</property> the images that
+          could not be had and the families that were replaced;</para>
       </listitem>
       <listitem>
         <para>calls <methodname>Write</methodname> with the pages of the
@@ -127,8 +129,9 @@
       tried in their order, <property>Fallbacks</property>. If none is
       there, the first exception becomes a
       <classname>DssslProcessingException</classname> with the name of the
-      family. Which family the file has in the end nobody says
-      (<xref linkend="install-fonts-fallback"/>). A character the font
+      family. On Windows and macOS nobody says which family the file has
+      in the end (<xref linkend="install-fonts-fallback"/>); on Linux a
+      warning does. A character the font
       does not have is not looked for in another one: it is drawn as the
       sign the font has for that, with the width of it.</para>
 
@@ -137,10 +140,20 @@
       <para><indexterm significance="preferred"><primary>font resolver</primary></indexterm><indexterm><primary><classname>MacFontResolver</classname></primary></indexterm><methodname>EnsureFontResolver</methodname> acts once a process.
         If the program has set a font resolver of its own in PDFsharp, it
         does nothing. On Windows it tells PDFsharp to use the installed
-        fonts. On every other system it sets
-        <classname>MacFontResolver</classname>, whatever that system
-        is.</para>
-      <para>That resolver knows four directories of macOS and looks in
+        fonts, on macOS it sets
+        <classname>MacFontResolver</classname>, and on every other system
+        <classname>DirectoryFontResolver</classname> over the directories
+        in which Linux has its fonts.</para>
+      <para><indexterm><primary><classname>DirectoryFontResolver</classname></primary></indexterm><indexterm><primary><envar>DAZZLE_FONTS</envar></primary></indexterm>If <envar>DAZZLE_FONTS</envar> names directories, separated as
+        those of <envar role="system">PATH</envar> are, a
+        <classname>DirectoryFontResolver</classname> looks there first, on
+        Windows and macOS too. A family it does not find there goes on to
+        what the system has: to PDFsharp, to
+        <classname>MacFontResolver</classname>, or to the directories of
+        Linux. What this class goes by is said in
+        <xref linkend="dev-write-names"/> and
+        <xref linkend="dev-write-linux"/>.</para>
+      <para><classname>MacFontResolver</classname> knows four directories of macOS and looks in
         them for a file <literal>.ttf</literal> named after the family
         with <literal>Bold</literal>, <literal>Italic</literal> or both
         behind it. If there is none, it takes the file named after the
@@ -187,8 +200,10 @@
       The answer may be <literal>null</literal>: the file is not there, or
       PDFsharp cannot read it. Then <methodname>GraphicSize</methodname>
       gives none, and the graphic takes no place and is not in the file.
-      No message says so.</para>
+      The function notes it once a path in <property>Warnings</property>,
+      which the tool prints and the API hands to the caller.</para>
     <programlisting language="dsssl">@@flines 21-dev/dev-write-images.dsl 5 17@@</programlisting>
+    <screen>@@wlines 21-dev/dev-write-images.out 1 2@@</screen>
     <screen>@@lines 21-dev/dev-write-images.pdf.facts 5 13@@</screen>
     <para>The broken file and the missing one leave no gap. The last file
       is a PDF: PDFsharp takes its first page as an image, with its text
@@ -257,12 +272,12 @@
       <methodname>EnsureFontResolver</methodname> has run.</para>
     <para>Several threads can write documents at the same time; 64
       conversions, eight at once, repeated many times, all gave whole
-      files. One gap can be seen in the code:
-      <property>resolverChecked_</property> is set before the resolver is.
-      A second thread that comes in between finds the matter settled and
-      asks PDFsharp for a font with no resolver there. A program that
-      starts with many threads at once sets a resolver itself, or writes
-      one document first.</para>
+      files. <methodname>EnsureFontResolver</methodname> works under a
+      lock, and <property>resolverChecked_</property> is set last: a
+      second thread that comes in between waits, and does not ask PDFsharp
+      for a font with no resolver there. The table of
+      <classname>DirectoryFontResolver</classname> is read once, by the
+      thread that asks for the first font, in the same way.</para>
   </section>
 
   <section xml:id="dev-write-must">
@@ -293,10 +308,76 @@
         <methodname>EnsureFontResolver</methodname> only fills it where it
         is empty, and looks before the first font is made. A library that
         replaced it would take the fonts away from everything else the
-        program does with PDFsharp, and on Linux, where
-        <classname>MacFontResolver</classname> finds nothing, would leave
-        it without any. Held by
+        program does with PDFsharp, and with them the font files it brought
+        along for this. <envar>DAZZLE_FONTS</envar> does not go before it
+        either: it is the wish of whoever starts the program, and the
+        program knows better. Held by
         <filename>book/examples/01-install/install-fonts-resolver.cs</filename>.</para>
+    </section>
+
+    <section xml:id="dev-write-names">
+      <title>A Font Is Known by What Its File Says, Not by the Name of the File</title>
+      <para><indexterm significance="preferred"><primary><classname>DirectoryFontResolver</classname></primary></indexterm><indexterm><primary>font</primary><secondary>name in the file</secondary></indexterm><classname>DirectoryFontResolver</classname> opens every
+        <literal>.ttf</literal> and <literal>.otf</literal> file in its
+        directories and what lies under them, and reads two tables of it:
+        the family from <literal>name</literal>, in every language it has
+        there, and from <literal>head</literal> whether it is bold or
+        italic. The names of the files say little: Linux has
+        <literal>LiberationSans-Bold.ttf</literal> for the family
+        <literal>Liberation Sans</literal>, and a family found by guessing
+        at them would be found on one system and not on the next. Capitals
+        do not count. If two files say the same, the first counts, by the
+        order of the directories and in one directory by that of the
+        paths, so that a page is the same in every run.</para>
+      <para>A file PDFsharp cannot use never gets into the table, or the
+        run would end at it although another file would do: a collection
+        (<literal>.ttc</literal>), outlines of PostScript, a file that is
+        no font. The table is read when the first font is asked for, and
+        once; a font that is installed later is found by the next
+        process. A directory is read once by its real path, because a link
+        can lead back to where it is.</para>
+      <para><filename>book/examples/21-dev/dev-write-directories.cs</filename>
+        holds it, on a Mac too: it lays three fonts under names that say
+        nothing beside a file that is none, and asks the class, which is
+        internal, by reflection:</para>
+      <programlisting language="csharp">@@flines 21-dev/dev-write-directories.cs 11 28@@</programlisting>
+      <screen>@@wexp 21-dev/dev-write-directories.out@@</screen>
+    </section>
+
+    <section xml:id="dev-write-linux">
+      <title>On Linux There Is Always a Font, or the Run Ends and Says What to Do</title>
+      <para><indexterm><primary>Linux</primary><secondary>fonts</secondary></indexterm>The list <property>OfLinux</property> has the directories
+        fontconfig reads on the usual systems, those of the user before
+        those of the machine: <literal>fonts</literal> under
+        <envar role="system">XDG_DATA_HOME</envar>,
+        <filename role="made">~/.local/share/fonts</filename>,
+        <filename role="made">~/.fonts</filename>,
+        <literal>fonts</literal> under each directory of
+        <envar role="system">XDG_DATA_DIRS</envar>,
+        <filename role="made">/usr/local/share/fonts</filename>,
+        <filename role="made">/usr/share/fonts</filename> and
+        <filename role="made">/usr/share/X11/fonts</filename>. The
+        configuration of fontconfig itself is not read. Before all of them
+        come those of <envar>DAZZLE_FONTS</envar>.</para>
+      <para>A server seldom has the family a stylesheet names. So there are
+        three lists of families that stand in, <property>Sans</property>,
+        <property>Serif</property> and <property>Mono</property>, and the
+        name that was asked for decides which is gone through first. In
+        each, those come first that are as wide as Arial, Times New Roman
+        and Courier New: a line then breaks where it does with the font
+        itself. A family with other widths does not go before them. If
+        none of the three lists has anything, whatever is there is taken.
+        <methodname>Taken</methodname> tells
+        <classname>PdfFontCache</classname> what it was, for the
+        warning.</para>
+      <para>Without a single font <methodname>Require</methodname> ends the
+        run, before PDFsharp is asked, whose message would name a family
+        and not the cause. The sentence names the directories that were
+        looked in and the packages to install. The last three lines of the
+        output above hold the standing in and this sentence. The list of
+        the directories is held by no example, since the facts of the PDFs
+        are held on a Mac: whoever changes it tries it in a container of a
+        system with fonts and in one without.</para>
     </section>
 
     <section xml:id="dev-write-simulated">
@@ -305,8 +386,10 @@
         file of a family for its bold or italic face, it hands both wishes
         on with it, and PDFsharp draws the difference. Without them the
         bold text of such a family looks like the rest, and no error
-        points to it. Held by
-        <filename>book/examples/21-dev/dev-write-fonts.cmd</filename>.</para>
+        points to it. <classname>DirectoryFontResolver</classname> does
+        the same where a face is missing. Held by
+        <filename>book/examples/21-dev/dev-write-fonts.cmd</filename> and
+        <filename>book/examples/21-dev/dev-write-directories.cs</filename>.</para>
     </section>
 
     <section xml:id="dev-write-dashes">

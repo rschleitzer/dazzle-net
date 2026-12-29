@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<!DOCTYPE text [
+<!ELEMENT text (p)*>
+<!ELEMENT p (#PCDATA)>
+]>
+<text><p>in a font of its own directory</p></text>

@@ -360,6 +360,9 @@ page 3: 300.0 x 140.0
   text 40.0-111.2 y 97.9 Arial 10: "a line in a group"
 page 4: 300.0 x 140.0
   text 40.0-101.7 y 49.9 Arial 10: "the next block"</screen>
+      <para>The space behind a heading that goes to the next page goes
+        along only with the corrected layout
+        (<xref linkend="pages-corrected"/>).</para>
     </section>
 
     <section xml:id="pages-breaks-space">
@@ -576,7 +579,9 @@ page 2: 300.0 x 140.0
       first column down to the end of the body, then the next one, which
       begins as high as the first, and after the last column it goes on in
       the first column of the next page. The set ends below its longest
-      column, and what follows it has the whole width again. Indents are
+      column, and what follows it has the whole width again. (A heading that
+      went on to the next column still counts in the one it left, unless
+      the layout is the corrected one: <xref linkend="pages-corrected"/>.) Indents are
       counted from the edges of the column.</para>
     <para><indexterm><primary>column set</primary><secondary>model</secondary></indexterm><indexterm><primary><literal>define-column-set-model</literal></primary></indexterm><indexterm><primary><literal>column-subset</literal></primary></indexterm>A column-set model has one <literal>column-subset</literal>, and
       that has one <literal>column</literal> or more, each with its
@@ -687,6 +692,8 @@ dazzle:pages-outside.dsl:18:13:E: notSupportedInPageModel: justify? in
     column-subset
 dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: keep on a
     column-set-sequence
+dazzle:pages-outside.dsl:32:13:W: "justified" is not defined: a call of it
+    gives its first argument, and in a condition it is true
 dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: fill-out #t
 dazzle:pages-outside.dsl:36:61:E: invalidPageModel: missing: x-origin of
     column
@@ -707,7 +714,10 @@ dazzle:E: a column-set-sequence without a column-set-model
       reported when it is used, and its place is not the model but the end of the stylesheet's text, the same for every such
       message: here the end of the rule of the root. The
       model <literal>unused</literal> lacks its height, and nothing is
-      said of it.</para>
+      said of it. The warning is of the program itself, and its line is
+      right (<xref linkend="command-mistakes"/>): the engine refused
+      <literal>justified</literal>, so nobody has defined that
+      name.</para>
     <para><indexterm><primary>Invalid value for characteristic (message)</primary></indexterm>A model that was refused is not there, which the message
       <quote>Invalid value for characteristic</quote> says. For a
       column-set model the command then goes on, sets one column, and says
@@ -793,5 +803,67 @@ page 1: 300.0 x 200.0
       it, and each line of a paragraph is painted, from its start indent to
       its end indent. The 4pt between the two paragraphs stay
       white.</para>
+  </section>
+
+  <section xml:id="pages-corrected">
+    <title>The Corrected Layout</title>
+    <para><indexterm significance="preferred"><primary>corrected layout</primary></indexterm><indexterm><primary><literal>%corrected-layout%</literal></primary></indexterm><indexterm><primary>version</primary><secondary>that sets pages otherwise</secondary></indexterm>Four things are set right only if the stylesheet asks for it, with
+      the line <literal>(define %corrected-layout% #t)</literal>. They are off without it because they can move what is on a page,
+      and documents set before version 0.15.0 are to come out as they did.
+      On the command line <option>-V %corrected-layout%</option> does the
+      same without a change to the stylesheet. The switch holds for the
+      whole document:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>indent</primary><secondary>computed from the inherited one</secondary></indexterm>An inherited length can be computed with however it was
+          written: <literal>(+ (inherited-start-indent) 14pt)</literal> is
+          14pt more also where the start indent outside is a bare
+          <literal>5pt</literal>, or where nobody has set one. Without the
+          switch the characteristic is lost, and a warning says so and names
+          the switch. <xref linkend="text-indents"/> has an example.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>keep</primary></indexterm><indexterm><primary>space before and after</primary><secondary>behind a kept block</secondary></indexterm>A block kept with the next, a heading as a rule, takes the space
+          behind it along when it goes to the next page or column. Without
+          the switch the text follows it there without that space.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>column set</primary><secondary>balanced</secondary></indexterm>A kept block that has left a column no longer counts in the
+          height of that column. Without the switch it does, so that what
+          stands below the column set may stand too low, and the columns are
+          balanced after a height none of them has.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>line end</primary><secondary>in a string of a stylesheet</secondary></indexterm>A line end between two words in a string of the stylesheet, a
+          <literal>literal</literal> broken over two lines, is a space.
+          Without the switch it is nothing, and the two words are one
+          (<xref linkend="text-white"/>).</para>
+      </listitem>
+    </itemizedlist>
+    <para>A heading with 10pt behind it, which finds no room for its text
+      on the first page:</para>
+    <programlisting language="dsssl">(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 140pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    (line "first") (line "second") (line "third")
+    (make paragraph
+      keep-with-next?: #t space-after: 10pt
+      (literal "A heading"))
+    (line "its text")))</programlisting>
+    <programlisting language="sh">dazzle -t pdf -o pages-as-ever.pdf -d pages-corrected.dsl pages-report.sgml
+dazzle -V %corrected-layout% -t pdf -o pages-corrected.pdf \
+  -d pages-corrected.dsl pages-report.sgml</programlisting>
+    <para>The second page, first as the stylesheet sets it, then with the
+      switch:</para>
+    <screen>page 2: 300.0 x 140.0
+  text 40.0-85.0 y 49.9 Arial 10: "A heading"
+  text 40.0-68.9 y 61.9 Arial 10: "its text"</screen>
+    <screen>page 2: 300.0 x 140.0
+  text 40.0-85.0 y 49.9 Arial 10: "A heading"
+  text 40.0-68.9 y 71.9 Arial 10: "its text"</screen>
+    <para>A new stylesheet should have the line from the beginning. Whoever
+      puts it into an old one looks at the documents set with it: a page can
+      break elsewhere.</para>
   </section>
 </chapter>

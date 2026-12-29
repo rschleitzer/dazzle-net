@@ -1,0 +1,8 @@
+<!DOCTYPE log [
+<!ELEMENT log - - (cell)>
+<!ELEMENT cell - - (#PCDATA | em)*>
+<!ELEMENT em - - (#PCDATA)>
+]>
+<log><cell>high
+<em>water</em> at the
+harbour</cell></log>

@@ -1,0 +1,2 @@
+dazzle:tables-computed.dsl:19:33:W: "display-size" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:W: (* ...) is given an argument it does not take: the expression it stands in is lost

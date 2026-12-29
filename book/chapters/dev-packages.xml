@@ -373,7 +373,7 @@ gh workflow run publish -f dry_run=true</programlisting>
         that arises: a question mark behind a reference type, where
         nullable types are not checked. The sources write it on purpose,
         as a note to the reader that a value may be missing, in some
-        seventy places. CS0109 and CS0414, a <literal>new</literal>
+        eighty places. CS0109 and CS0414, a <literal>new</literal>
         that hides nothing and a field that is set and never read, do not
         occur now.</para>
       <para>Every other warning shows. IL3000 is switched off at one

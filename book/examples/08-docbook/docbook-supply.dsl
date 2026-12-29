@@ -2,9 +2,8 @@
 <style-sheet>
 <style-specification id="supply">
 <style-specification-body>
-;; Indents that can be computed with.
-(declare-initial-value start-indent (* 1 0pt))
-(declare-initial-value end-indent (* 1 0pt))
+;; Indents that can be computed with, and headings that keep their space.
+(define %corrected-layout% #t)
 
 ;; The nodes before a node among its siblings, for preced.
 (define (nodes-before nd)

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!DOCTYPE text [
+<!ELEMENT text (p | block)*>
+<!ELEMENT block (p | block)*>
+<!ELEMENT p (#PCDATA)>
+]>
+<text>
+<p>at five points</p>
+<block>
+<p>fourteen further in</p>
+<block><p>and once more</p></block>
+</block>
+</text>

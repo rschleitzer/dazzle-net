@@ -10,7 +10,7 @@
 
   <section xml:id="dev-overview-layout">
     <title>The Repository</title>
-    <para><indexterm><primary>directories of the repository</primary></indexterm>The repository holds three projects, some 5100 lines of C#
+    <para><indexterm><primary>directories of the repository</primary></indexterm>The repository holds three projects, some 6100 lines of C#
       between them, their documentation and these books. It has no
       directory of tests
       (<xref linkend="dev-change"/> says what stands in for them).</para>
@@ -18,7 +18,7 @@
       <varlistentry>
         <term><filename>src/cli/</filename></term>
         <listitem>
-          <para><indexterm><primary><filename>src/cli/</filename></primary></indexterm>the tool <command>dazzle</command>, 350 lines.
+          <para><indexterm><primary><filename>src/cli/</filename></primary></indexterm>the tool <command>dazzle</command>, 360 lines.
             <filename>src/cli/Program.cs</filename> only starts;
             <filename>src/cli/DazzleApp.cs</filename> puts the catalog
             that comes with the tool before the arguments, reads the
@@ -40,8 +40,8 @@
       <varlistentry>
         <term><filename>src/pdf/</filename></term>
         <listitem>
-          <para><indexterm><primary><filename>src/pdf/</filename></primary></indexterm>the PDF backend and the library's API, 3900 lines in
-            nine files (<xref linkend="dev-overview-pdf"/>), and in
+          <para><indexterm><primary><filename>src/pdf/</filename></primary></indexterm>the PDF backend and the library's API, 4900 lines in
+            eleven files (<xref linkend="dev-overview-pdf"/>), and in
             <filename>src/pdf/sgml/</filename> what the engine reads
             besides the user's files
             (<xref linkend="dev-overview-sgml"/>).</para>
@@ -97,7 +97,7 @@
 
   <section xml:id="dev-overview-pdf">
     <title>The Files of the PDF Backend</title>
-    <para><indexterm><primary>PDF backend</primary></indexterm>The nine files of <filename>src/pdf/</filename> follow each
+    <para><indexterm><primary>PDF backend</primary></indexterm>The eleven files of <filename>src/pdf/</filename> follow each
       other as the work does:</para>
     <informaltable>
       <tgroup cols="2">
@@ -124,6 +124,12 @@
               (<literal>InternalsVisibleTo</literal>)</entry>
           </row>
           <row>
+            <entry><filename>src/pdf/StylesheetCheck.cs</filename></entry>
+            <entry>looks through the text of a stylesheet for the
+              mistakes the engine passes over, and says where they
+              are</entry>
+          </row>
+          <row>
             <entry><filename>src/pdf/PdfFOTBuilder.cs</filename></entry>
             <entry>what the engine calls: takes characteristics and flow
               objects and builds a tree of nodes; the table of the
@@ -145,7 +151,7 @@
             <entry><filename>src/pdf/PdfLayout.cs</filename></entry>
             <entry>sets the tree into pages: lines, columns, tables,
               headers and footers; the result is a list of drawing
-              operations a page. The largest file by far, 1560
+              operations a page. The largest file by far, 1590
               lines</entry>
           </row>
           <row>
@@ -160,8 +166,14 @@
           </row>
           <row>
             <entry><filename>src/pdf/MacFontResolver.cs</filename></entry>
-            <entry>finds font files where neither the program nor
-              Windows does</entry>
+            <entry>finds the font files of macOS, by their
+              names</entry>
+          </row>
+          <row>
+            <entry><filename>src/pdf/DirectoryFontResolver.cs</filename></entry>
+            <entry>finds font files in directories, by what the files
+              say: those <envar>DAZZLE_FONTS</envar> names, and those of
+              Linux</entry>
           </row>
         </tbody>
       </tgroup>
@@ -292,7 +304,10 @@
           <classname>StylesheetRun</classname>, which has
           <literal>builtins.dsl</literal> read as soon as it is made.
           <methodname>StylesheetRun.Parse</methodname> reads the
-          stylesheet and then the definitions of <option>-V</option>;
+          stylesheet and then the definitions of <option>-V</option>, and
+          has a <classname>StylesheetCheck</classname> look for what the
+          engine passes over (<xref linkend="dev-engine-check"/>), which
+          is printed before the document is processed;
           <methodname>StylesheetRun.Process</methodname> starts at the
           root of the grove.</para>
       </listitem>
@@ -313,7 +328,10 @@
           <methodname>PdfFOTBuilder.Finish</methodname>, which hands the
           page sequences to
           <methodname>PdfRenderer.Render</methodname> and writes the file
-          when the PDF is complete. If there is no page, it throws, and
+          when the PDF is complete. Then the tool prints
+          <property>Warnings</property> of the builder, the pictures and
+          fonts that were not there. If there is no page,
+          <methodname>Finish</methodname> throws, and
           there is no file.</para>
       </listitem>
       <listitem>
@@ -352,7 +370,8 @@
       stage it looks whether anything was reported, and throws if so. A
       stylesheet that ends in an exception is run a second time, without
       <literal>builtins.dsl</literal>, before the caller gets it
-      (<xref linkend="dev-engine-again"/>).</para>
+      (<xref linkend="dev-engine-again"/>). The warnings of the
+      stylesheet and of the builder go to the caller with the PDF.</para>
     <para><indexterm><primary><classname>StylesheetRun</classname></primary></indexterm>From <classname>StylesheetRun</classname> on, the two ways are
       one: a stylesheet has the same procedures and means the same in
       both. What is changed in how a stylesheet is read is changed there.
@@ -384,6 +403,14 @@
             <entry><classname>StylesheetRun</classname>,
               <methodname>SgmlFiles.Read</methodname></entry>
             <entry><xref linkend="dev-engine-builtins"/></entry>
+          </row>
+          <row>
+            <entry>what is told of a mistake the engine passes
+              over</entry>
+            <entry><classname>StylesheetCheck</classname>, and
+              <classname>Watched</classname> in
+              <classname>StylesheetRun</classname></entry>
+            <entry><xref linkend="dev-engine-check"/></entry>
           </row>
           <row>
             <entry>which files the API reads, and what it throws</entry>
@@ -454,6 +481,7 @@
           <row>
             <entry>fonts</entry>
             <entry><classname>PdfFontCache</classname>,
+              <classname>DirectoryFontResolver</classname>,
               <classname>MacFontResolver</classname></entry>
             <entry><xref linkend="dev-write"/></entry>
           </row>

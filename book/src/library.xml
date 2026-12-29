@@ -50,6 +50,13 @@
               (<xref linkend="library-locations"/>)</entry>
           </row>
           <row>
+            <entry><methodname>GeneratePdf</methodname> and
+              <methodname>GeneratePdfBytes</methodname> with a function
+              as last argument</entry>
+            <entry>as above; the function gets the warnings
+              (<xref linkend="library-warnings"/>)</entry>
+          </row>
+          <row>
             <entry><methodname>BundledCatalogPath</methodname></entry>
             <entry>makes no PDF: answers the path of the catalog that
               comes with the package</entry>
@@ -65,9 +72,11 @@
       the path of the stylesheet. Both are paths of files; there is no
       call that takes a text. A relative path counts from the current
       directory of the program, and so does the relative path of a
-      picture in a stylesheet. The last argument of every call that makes
-      a PDF is the path of a catalog and may be left out
-      (<xref linkend="library-catalog"/>).</para>
+      picture in a stylesheet. Behind them, and behind the place for the
+      PDF, comes the path of a catalog. It may be left out
+      (<xref linkend="library-catalog"/>), or be
+      <literal>null</literal> where a function for the warnings
+      follows.</para>
     <para><indexterm><primary>environment variable</primary></indexterm>The calls know nothing of the options of the command; what
       <option>-V</option> does there, a small stylesheet does here
       (<xref linkend="library-builtins"/>). The package does not look at
@@ -108,13 +117,14 @@
       (<xref linkend="ref-classes-stops"/>), and it comes through as it
       is. Catch <literal>Exception</literal> where the documents or the
       stylesheets are not your own.</para>
-    <para><indexterm><primary>error</primary><secondary>that is not reported</secondary></indexterm>Not every mistake in a stylesheet has a message. A name that is
+    <para><indexterm><primary>error</primary><secondary>that is not reported</secondary></indexterm>Not every mistake in a stylesheet is an exception. A name that is
       defined nowhere, or a parenthesis that is missing, can cost the
       rule it stands in or the rest of the stylesheet, and the call
-      succeeds.
-      <xref linkend="generate-silent"/> shows such cases. So a new
-      stylesheet is judged by its pages, not by the missing
-      exception.</para>
+      succeeds: the program is told by a warning
+      (<xref linkend="library-warnings"/>). A few mistakes have not even
+      that; <xref linkend="generate-silent"/> shows such cases. So a new
+      stylesheet is judged by its warnings and its pages, not by the
+      missing exception.</para>
     <section xml:id="library-errors-no-page">
       <title>A Document Without a Page Is an Exception</title>
       <para><indexterm><primary>PDF</primary><secondary>without a page</secondary></indexterm><indexterm><primary>version</primary><secondary>what changed for a program</secondary></indexterm>Since version 0.15.0 every call either gives a PDF with at least one
@@ -143,6 +153,49 @@
       <programlisting language="csharp">@@file 09-library/library-file.cs@@</programlisting>
       <screen>@@exp 09-library/library-file.out@@</screen>
     </section>
+  </section>
+
+  <section xml:id="library-warnings">
+    <title>Warnings for the Log</title>
+    <para><indexterm><primary>warning</primary><secondary>in a program</secondary></indexterm><indexterm><primary><property>Warnings</property></primary></indexterm><indexterm><primary>log of a program</primary></indexterm>What is wrong with a stylesheet and still gives a PDF comes to the
+      program as a warning: a name nobody defined, a characteristic the
+      flow object class does not have, a parenthesis that is missing, a
+      picture that is not there. The library throws for none of them and
+      writes none of them to the console. (Only a <literal>cond</literal> in
+      which no clause fits is no warning: the engine writes a line
+      <computeroutput>ERROR: no matching cond clause</computeroutput> to the
+      standard error of the program.) A program that wants to know has two
+      ways:</para>
+    <programlisting language="csharp">@@file 09-library/library-warnings.cs@@</programlisting>
+    <para>The stylesheet has a characteristic that is misspelled and a
+      picture that is missing:</para>
+    <programlisting language="dsssl">@@file 09-library/library-warnings.dsl@@</programlisting>
+    <screen>@@wexp 09-library/library-warnings.out@@</screen>
+    <para>The function is called once for each warning, after the PDF is
+      written. <methodname>GeneratePdf</methodname> takes it for a path
+      and for a stream, <methodname>GeneratePdfBytes</methodname> as
+      well. <methodname>GeneratePdfWithLocations</methodname> has the same
+      lines in <property>Warnings</property> of its result.</para>
+    <para>A line begins with the file, the line and the column where the
+      mistake is in the text of the stylesheet, and this place is right,
+      unlike that of an error. What shows only while the document is
+      processed or the pages are set has no place. Then comes
+      <literal>W:</literal>, or <literal>E:</literal> where a
+      parenthesis or a quotation mark of the stylesheet is missing or a
+      parenthesis is one too many. For the command that is an error and the
+      status 1 (<xref linkend="command-mistakes"/>); the library gives the
+      PDF for it too.</para>
+    <para><indexterm><primary><classname>DssslProcessingException</classname></primary></indexterm>If the call fails after all, what was noticed before is in
+      <property>Warnings</property> of the
+      <classname>DssslProcessingException</classname>. Where there is no
+      page, these lines are in its message as well, since one of them is
+      mostly the reason.</para>
+    <para>Write the warnings to the log of a program in production. Those
+      about the stylesheet come again with every document; one that is new
+      comes from the document or from the machine: a picture that was
+      moved, or, under Linux, a font that is not installed and was
+      replaced by another. A test of a stylesheet asks that there be
+      none.</para>
   </section>
 
   <section xml:id="library-catalog">
@@ -239,7 +292,10 @@
       <literal>notAString</literal>, by the rules of the language. So that
       no document is refused that was set before, the library sets one
       whose stylesheet ends in an error a second time without the file,
-      and throws the exception only if that fails as well. The command
+      and throws the exception only if that fails as well. If it does not,
+      a warning begins with
+      <literal>W: set as before 0.15.0</literal> and has the error in it
+      (<xref linkend="library-warnings"/>). The command
       reports such an error every time: try a stylesheet with it, and with
       documents that leave out what may be left out.</para>
     <para>This stylesheet uses two of them:</para>
@@ -286,11 +342,40 @@
       it there as an element or an attribute.</para>
   </section>
 
+  <section xml:id="library-corrected">
+    <title>The Corrected Layout and a Program in Production</title>
+    <para><indexterm><primary><literal>%corrected-layout%</literal></primary><secondary>in a program</secondary></indexterm>Four mends of the layout are made only where the stylesheet asks
+      for them, with
+      <literal>(define %corrected-layout% #t)</literal>;
+      <xref linkend="pages-corrected"/> says which. For a program that has
+      set documents for years this means: with a new version of the
+      package the four change nothing. No page breaks elsewhere on their
+      account, and nobody has to look at the documents.</para>
+    <para>A stylesheet that is written now should have the line. Whoever
+      puts it into one that is in use compares first: set a good number of
+      real documents with and without it, the long ones and those with
+      columns above all, and look at each whose number of pages or whose
+      places of elements differ. A heading that keeps its space behind it
+      at the top of a page can send the last line of that page to the
+      next. A program that draws on the pages by
+      <property>Locations</property> draws in the right place either way,
+      because the places are those of the same run.</para>
+    <para>The library has no argument for it. The line goes into the
+      stylesheet itself, or into a small one over it, as in the section
+      before; so a program can switch it on for one kind of document and
+      leave the others. If a warning names
+      <literal>%corrected-layout%</literal>, the stylesheet computes with
+      an inherited length, and a characteristic is lost that the switch
+      would give back.</para>
+  </section>
+
   <section xml:id="library-locations">
     <title>Where an Element Stands on the Page</title>
     <para><indexterm><primary>location of an element</primary></indexterm><indexterm><primary><methodname>GeneratePdfWithLocations</methodname></primary></indexterm><indexterm><primary><classname>PdfElementLocation</classname></primary></indexterm><methodname>GeneratePdfWithLocations</methodname> answers a
-      <classname>PdfResult</classname> with two properties:
-      <property>Pdf</property>, the bytes, and
+      <classname>PdfResult</classname> with three properties:
+      <property>Pdf</property>, the bytes,
+      <property>Warnings</property>
+      (<xref linkend="library-warnings"/>), and
       <property>Locations</property>, a dictionary from the ID of an
       element to a <classname>PdfElementLocation</classname>. That has
       the number of the page, <property>Page</property>, counted from 1
@@ -355,7 +440,8 @@
     <screen>@@exp 09-library/library-many.out@@</screen>
     <para>Neither the engine nor the backend has variables that all calls
       share and change, with the exception of what is set up once at the
-      first use: tables of the parser, and the font resolver. Two first
+      first use. The font resolver is set up by one thread while the
+      others wait; tables of the parser are not guarded so. Two first
       calls at the same instant can meet there, so the program makes one
       call by itself before it starts the threads. Each call must have
       an output of its own. The current directory belongs to the whole
@@ -366,20 +452,26 @@
     <title>Fonts</title>
     <para><indexterm><primary>font</primary><secondary>in a program</secondary></indexterm><indexterm><primary>font resolver</primary></indexterm>The fonts come from PDFsharp. If the program has set
       <code>GlobalFontSettings.FontResolver</code> before the first call,
-      that resolver is asked. Otherwise the first call settles where fonts come from: on Windows
-      it is PDFsharp's own search, which knows six families of the
-      system and no other font; elsewhere the
-      <literal>.ttf</literal> files in the font directories of macOS,
-      found by their names. The setting holds for the whole program, also
+      that resolver is asked. Otherwise the first call settles where fonts
+      come from. The directories the environment variable
+      <envar>DAZZLE_FONTS</envar> names come first, on every system. Then
+      on Windows it is PDFsharp's own search, which knows six families of
+      the system and no other font; on macOS the
+      <literal>.ttf</literal> files in its font directories, found by
+      their names; on Linux the font directories of the system, where a
+      family that is missing is replaced by a similar one, with a warning.
+      The setting holds for the whole program, also
       for what it does with PDFsharp itself, and what is set later than
       the first use may come too late. <xref linkend="install-fonts"/>
-      describes all of it, with a program that brings its own font files,
-      which is what a server under Linux needs.</para>
+      describes all of it, with a program that brings its own font files.
+      A server under Linux needs a package of fonts, or a directory in
+      <envar>DAZZLE_FONTS</envar>; if it has no font at all, the call
+      throws and says what to install.</para>
   </section>
 
   <section xml:id="library-beneath">
     <title>The Classes Beneath</title>
-    <para><indexterm><primary><classname>PdfFOTBuilder</classname></primary></indexterm><indexterm><primary><classname>PdfRenderer</classname></primary></indexterm><classname>DssslProcessor</classname> is some two hundred lines
+    <para><indexterm><primary><classname>PdfFOTBuilder</classname></primary></indexterm><indexterm><primary><classname>PdfRenderer</classname></primary></indexterm><classname>DssslProcessor</classname> is some three hundred lines
       over public classes. A program that needs another arrangement --
       a document parsed once and set with two stylesheets, a parser with
       warnings turned on -- can take the classes of the parser and the engine from the
@@ -395,7 +487,9 @@
             <methodname>PdfFOTBuilder.Finish</methodname> sets the pages
             and writes them, to a stream or to the file of that name.
             Afterwards <property>ElementLocations</property> has the
-            places of the elements. <property>Errors</property> lists
+            places of the elements, and <property>Warnings</property> the
+            pictures and fonts that were not there.
+            <property>Errors</property> lists
             what the backend cannot set; a program that drives the engine
             itself looks at it before
             <methodname>Finish</methodname>, which throws where there is
@@ -442,7 +536,8 @@
           <classname>DssslProcessor</classname>. Messages go to the
           standard error output and the encoding is taken from the
           environment, as with the command; but the status is 0 for most
-          mistakes in a stylesheet, where the command has 1, and
+          mistakes in a stylesheet, where the command has 1, nothing
+          warns of a misspelled name, and
           <option>-V</option> has no effect.</para>
       </listitem>
       <listitem>

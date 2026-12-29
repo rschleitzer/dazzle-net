@@ -79,7 +79,8 @@
         <term>Für PDF</term>
         <listitem>
           <para><indexterm><primary>Schrift</primary><secondary>für PDF benötigte</secondary></indexterm><indexterm><primary>TrueType-Schrift</primary></indexterm>Schriften als TrueType-Dateien. macOS und Windows haben, was
-            nötig ist; unter Linux müssen sie bereitgestellt werden
+            nötig ist, ein Linux-Desktop ebenso; auf einem Server oder in
+            einem Container muss oft erst ein Paket installiert werden
             (<xref linkend="install-fonts-linux"/>).</para>
         </listitem>
       </varlistentry>
@@ -206,8 +207,7 @@ error: Invalid value for characteristic destination
           <para>wenn das Programm ohne Laufzeitumgebung auskommen soll: Es
             wird fertig gebaut ausgeliefert, für macOS, Linux und Windows;
             wenn RTF, TeX, MIF oder HTML geschrieben werden soll, wofür
-            dazzle-net kein Backend hat; unter Linux, wo die Portierung
-            die Schriften des Systems von selbst findet; für Fußnoten am Fuß
+            dazzle-net kein Backend hat; für Fußnoten am Fuß
             der Seite und eine Gliederung; für einen Sprachserver oder die
             Engine in einer Webseite.</para>
         </listitem>

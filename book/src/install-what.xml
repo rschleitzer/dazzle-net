@@ -74,7 +74,8 @@
         <term>For PDF</term>
         <listitem>
           <para><indexterm><primary>font</primary><secondary>needed for PDF</secondary></indexterm><indexterm><primary>TrueType font</primary></indexterm>Fonts, as TrueType files. macOS and Windows have what is
-            needed; on Linux they have to be provided
+            needed, and so has a Linux desktop; a server or a container
+            often wants a package installed
             (<xref linkend="install-fonts-linux"/>).</para>
         </listitem>
       </varlistentry>
@@ -184,8 +185,7 @@
           <para>where a program without a runtime is wanted: it is handed
             out built, for macOS, Linux and Windows; where RTF, TeX, MIF
             or HTML is to be written, for which dazzle-net has no
-            backend; on Linux, where it finds the fonts of the system by
-            itself; for footnotes at the foot of a page and an outline;
+            backend; for footnotes at the foot of a page and an outline;
             for a language server, or the engine in a web
             page.</para>
         </listitem>

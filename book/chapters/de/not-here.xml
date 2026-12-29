@@ -39,7 +39,8 @@
           Dokument.</para>
       </listitem>
       <listitem>
-        <para>Das Übrige: <literal>error</literal>,
+        <para>Das Übrige: <literal>display-size</literal>,
+          <literal>error</literal>,
           <literal>time</literal>,
           <literal>sosofo-label</literal>,
           <literal>sosofo-discard-labeled</literal>, Sprachen und was von
@@ -47,10 +48,10 @@
           Ersetzung.</para>
       </listitem>
     </itemizedlist>
-    <para>Ein Name ohne Definition wird nicht gemeldet. Er steht für eine
-      Prozedur, die ihr erstes Argument zurückgibt; ein fehlendes
-      <literal>max</literal> hält also nichts auf und ergibt eine falsche
-      Zahl:</para>
+    <para>Zu einem Namen ohne Definition gibt es eine Warnung, und der Lauf
+      geht weiter: Der Name steht für eine Prozedur, die ihr erstes Argument
+      zurückgibt; ein fehlendes <literal>max</literal> ergibt also eine
+      falsche Zahl:</para>
     <programlisting language="dsssl">(element any
   (make entity
     system-id: "not-here-procedures.txt"
@@ -58,7 +59,15 @@
     (line "(quotient 17 5)" (quotient 17 5))
     (line "(expt 2 10)" (expt 2 10))
     (line "(no-such-name 42)" (no-such-name 42))))</programlisting>
-    <screen>[exit 0]
+    <screen>dazzle:not-here-procedures.dsl:14:23:W: "max" is not defined: a call of it
+    gives its first argument, and in a condition it is true
+dazzle:not-here-procedures.dsl:15:29:W: "quotient" is not defined: a call of
+    it gives its first argument, and in a condition it is true
+dazzle:not-here-procedures.dsl:16:25:W: "expt" is not defined: a call of it
+    gives its first argument, and in a condition it is true
+dazzle:not-here-procedures.dsl:17:31:W: "no-such-name" is not defined: a call
+    of it gives its first argument, and in a condition it is true
+[exit 0]
 (max 3 7) 3
 (quotient 17 5) 17
 (expt 2 10) 2
@@ -78,20 +87,9 @@
           Namen.</para>
       </listitem>
       <listitem>
-        <para><indexterm><primary>Einzug</primary><secondary>aus dem geerbten berechneter</secondary></indexterm>Mit einem Einzug oder einer anderen Länge lässt sich weiter innen
-          nicht rechnen, wenn sie als bloße Länge geschrieben ist, etwa
-          <literal>start-indent: 5pt</literal>, oder wenn niemand sie
-          angegeben hat:
-          <literal>(+ (inherited-start-indent) 14pt)</literal> bleibt dann
-          ohne Wirkung. Ist sie als Ausdruck geschrieben,
-          <literal>start-indent: (* 1 5pt)</literal>, geht es. Für den
-          Anfangswert hilft
-          <literal>(declare-initial-value start-indent (* 1 0pt))</literal>.</para>
-      </listitem>
-      <listitem>
         <para><literal>(with-mode #f ...)</literal>, der Weg zurück in den
           Anfangsmodus, wird nicht gelesen, und die ganze Form, in der dieser
-          Ausdruck steht, geht verloren.</para>
+          Ausdruck steht, geht verloren; eine Warnung sagt es.</para>
       </listitem>
       <listitem>
         <para>Die Bibliothek hat kein Argument für einen Wert, den ein
@@ -144,7 +142,7 @@
       </listitem>
       <listitem>
         <para><indexterm><primary>Grafik</primary><secondary>Format</secondary></indexterm>Kein GIF, TIFF oder SVG. Ein Bild, das nicht gelesen werden kann
-          oder fehlt, wird ohne Meldung weggelassen
+          oder fehlt, wird mit einer Warnung weggelassen
           (<xref linkend="tables-graphics-formats"/>).</para>
       </listitem>
       <listitem>
@@ -234,9 +232,7 @@
           </row>
           <row>
             <entry>Systeme</entry>
-            <entry>überall, wo .NET 10 läuft; für PDF unter Linux müssen die
-              Schriften bereitgestellt werden
-              (<xref linkend="install-fonts-linux"/>)</entry>
+            <entry>überall, wo .NET 10 läuft</entry>
             <entry>gebaut für macOS, Linux und Windows, jeweils für zwei
               Prozessoren</entry>
           </row>
@@ -282,7 +278,7 @@
           </row>
           <row>
             <entry>Ein nicht definierter Name</entry>
-            <entry>keine Meldung</entry>
+            <entry>eine Warnung mit Angabe der Stelle, Status 0</entry>
             <entry>ein Fehler mit Angabe der Stelle, Status 1</entry>
           </row>
           <row>
@@ -292,10 +288,10 @@
           </row>
           <row>
             <entry>Schriften</entry>
-            <entry>eingebettet, nur die verwendeten Zeichen; unter macOS und
-              Linux über den Namen der Datei gefunden, unter Windows sechs
-              Familien; oder das, was ein Font-Resolver in Ihrem Programm
-              liefert</entry>
+            <entry>eingebettet, nur die verwendeten Zeichen; unter Linux und in
+              eigenen Verzeichnissen über den Familiennamen in der Datei
+              gefunden, unter macOS über den Namen der Datei, unter Windows
+              sechs Familien</entry>
             <entry>eingebettet, nur die verwendeten Zeichen; über den
               Familiennamen in der Datei gefunden; Standardschriften, wenn es
               keine gibt</entry>

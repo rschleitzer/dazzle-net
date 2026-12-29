@@ -39,7 +39,8 @@
           document.</para>
       </listitem>
       <listitem>
-        <para>The rest: <literal>error</literal>,
+        <para>The rest: <literal>display-size</literal>,
+          <literal>error</literal>,
           <literal>time</literal>,
           <literal>sosofo-label</literal>,
           <literal>sosofo-discard-labeled</literal>, languages and what
@@ -47,9 +48,9 @@
           substitution.</para>
       </listitem>
     </itemizedlist>
-    <para>A name without a definition is not reported. It stands for a
-      procedure that gives back its first argument, so a missing
-      <literal>max</literal> does not stop anything and gives a wrong
+    <para>A name without a definition is told by a warning, and the run goes
+      on: the name stands for a procedure that gives back its first
+      argument, so a missing <literal>max</literal> gives a wrong
       number:</para>
     <programlisting language="dsssl">(element any
   (make entity
@@ -58,7 +59,15 @@
     (line "(quotient 17 5)" (quotient 17 5))
     (line "(expt 2 10)" (expt 2 10))
     (line "(no-such-name 42)" (no-such-name 42))))</programlisting>
-    <screen>[exit 0]
+    <screen>dazzle:not-here-procedures.dsl:14:23:W: "max" is not defined: a call of it
+    gives its first argument, and in a condition it is true
+dazzle:not-here-procedures.dsl:15:29:W: "quotient" is not defined: a call of
+    it gives its first argument, and in a condition it is true
+dazzle:not-here-procedures.dsl:16:25:W: "expt" is not defined: a call of it
+    gives its first argument, and in a condition it is true
+dazzle:not-here-procedures.dsl:17:31:W: "no-such-name" is not defined: a call
+    of it gives its first argument, and in a condition it is true
+[exit 0]
 (max 3 7) 3
 (quotient 17 5) 17
 (expt 2 10) 2
@@ -77,20 +86,9 @@
           message and not used. Give it another name.</para>
       </listitem>
       <listitem>
-        <para><indexterm><primary>indent</primary><secondary>computed from the inherited one</secondary></indexterm>An indent or another length that was written as a bare length,
-          <literal>start-indent: 5pt</literal>, or that nobody has set,
-          cannot be computed with further in:
-          <literal>(+ (inherited-start-indent) 14pt)</literal> has no
-          effect then. Written as an expression,
-          <literal>start-indent: (* 1 5pt)</literal>, it can. For the
-          initial value,
-          <literal>(declare-initial-value start-indent (* 1 0pt))</literal>
-          helps.</para>
-      </listitem>
-      <listitem>
         <para><literal>(with-mode #f ...)</literal>, back to the initial
           mode, is not read, and the whole form it stands in is
-          lost.</para>
+          lost, with a warning.</para>
       </listitem>
       <listitem>
         <para>No argument of the library for a value a stylesheet is to
@@ -142,7 +140,7 @@
       </listitem>
       <listitem>
         <para><indexterm><primary>graphic</primary><secondary>format</secondary></indexterm>No GIF, TIFF or SVG. A picture that cannot be read, or is
-          missing, is left out without a message
+          missing, is left out with a warning
           (<xref linkend="tables-graphics-formats"/>).</para>
       </listitem>
       <listitem>
@@ -226,8 +224,7 @@
           </row>
           <row>
             <entry>Systems</entry>
-            <entry>wherever .NET 10 runs; for PDF on Linux the fonts have to
-              be provided (<xref linkend="install-fonts-linux"/>)</entry>
+            <entry>wherever .NET 10 runs</entry>
             <entry>built for macOS, Linux and Windows, each for two
               processors</entry>
           </row>
@@ -273,7 +270,7 @@
           </row>
           <row>
             <entry>An undefined name</entry>
-            <entry>no message</entry>
+            <entry>a warning with its place, status 0</entry>
             <entry>an error with its place, status 1</entry>
           </row>
           <row>
@@ -283,9 +280,10 @@
           </row>
           <row>
             <entry>Fonts</entry>
-            <entry>embedded, only the characters used; on macOS and Linux
-              found by the name of the file, on Windows six families; or
-              what a resolver in your program gives</entry>
+            <entry>embedded, only the characters used; on Linux and in
+              directories of your own found by the family name in the file,
+              on macOS by the name of the file, on Windows six
+              families</entry>
             <entry>embedded, only the characters used; found by the
               family name in the file; standard fonts where there is
               none</entry>

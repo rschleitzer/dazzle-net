@@ -159,16 +159,17 @@ dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</p
         aufrufen, fehlen in der Engine; eine, <literal>preced</literal>,
         liefert etwas anderes, als die Norm sagt; die Form
         <literal>(with-mode #f ...)</literal> wird nicht gelesen; und mit
-        einem Einzug, der als bloße Länge geschrieben ist, lässt sich nicht
-        rechnen. Gegen die erste und die letzte Ursache hilft ein
-        Stylesheet:</para>
+        einem Einzug, der als bloße Länge geschrieben ist, lässt sich nur
+        beim korrigierten Umbruch rechnen
+        (<xref linkend="pages-corrected"/>). Auf jede dieser Ursachen außer
+        <literal>preced</literal> weist das Programm mit einer Warnung hin.
+        Gegen die erste und die letzte hilft ein Stylesheet:</para>
       <programlisting language="dsssl">&lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN"&gt;
 &lt;style-sheet&gt;
 &lt;style-specification id="supply"&gt;
 &lt;style-specification-body&gt;
-;; Indents that can be computed with.
-(declare-initial-value start-indent (* 1 0pt))
-(declare-initial-value end-indent (* 1 0pt))
+;; Indents that can be computed with, and headings that keep their space.
+(define %corrected-layout% #t)
 
 ;; The nodes before a node among its siblings, for preced.
 (define (nodes-before nd)
@@ -236,14 +237,31 @@ dazzle -t pdf -o docbook-article.pdf -c docbook/catalog \
   -d docbook-print.dsl docbook/xml.dcl docbook-article.xml
 echo "[exit $?]"</programlisting>
       <para>Die Variable <envar>DAZY_OUTFIT</envar> steht für den Pfad des
-        Skripts. In den Meldungen geht es um den Wert
+        Skripts. In den Fehlermeldungen geht es um den Wert
         <literal>#f</literal>, den die Engine bei zwei Merkmalen ablehnt,
         obwohl er dort ohnehin der Anfangswert ist. Das PDF entsteht trotzdem;
-        der Beendigungsstatus ist ihretwegen 1:</para>
-      <screen>dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
-dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic break-before
+        der Beendigungsstatus ist ihretwegen 1. Die Warnungen nennen, was von
+        der Ausstattung die Engine sonst noch nicht hat oder nicht lesen
+        kann:</para>
+      <screen>dazzle:docbook/dsssl/text.dsl:25:8:W: the definition of "%capitals%" is lost:
+    the engine cannot read it
+dazzle:docbook/dsssl/text.dsl:33:43:W: "%capitals%" is not defined: a call of
+    it gives its first argument, and in a condition it is true
+dazzle:docbook/dsssl/text.dsl:42:7:W: "string-&gt;symbol" is not defined: a call
+    of it gives its first argument, and in a condition it is true (2 times)
+dazzle:docbook/dsssl/book.dsl:19:10:W: "error" is not defined: a call of it
+    gives its first argument, and in a condition it is true
+dazzle:docbook/dsssl/verbatim.dsl:99:6:W: "asis-wrap-char:" is no
+    characteristic of "paragraph", and it is ignored
+dazzle:docbook/dsssl/math.dsl:186:6:W: "grid-n-columns:" is no characteristic
+    of "grid", and it is ignored
+dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
+dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic
+    break-before
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
+dazzle:W: (car ...) is given an argument it does not take: the expression it
+    stands in is lost
 [exit 1]</screen>
       <para>Die Seite hat jetzt die Nummern, die Verweise, die Zeichen der
         Listenpunkte und am Ende die Fußnote unter einer Linie. Ihre ersten

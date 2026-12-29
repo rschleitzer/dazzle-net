@@ -390,7 +390,7 @@ gh workflow run publish -f dry_run=true</programlisting>
       <para><indexterm><primary>Warnung des Compilers</primary></indexterm>Drei sind in allen Projekten ausgeschaltet. Von ihnen tritt nur
         CS8632 auf: ein Fragezeichen hinter einem Verweistyp, wo nicht
         geprüft wird, ob ein Typ null sein darf. Die Quellen schreiben es
-        absichtlich an rund siebzig Stellen, als Hinweis für den Leser,
+        absichtlich an rund achtzig Stellen, als Hinweis für den Leser,
         dass ein Wert fehlen kann. CS0109 und CS0414, ein
         <literal>new</literal>, das nichts verdeckt, und ein Feld, das
         belegt und nie gelesen wird, kommen zurzeit nicht vor.</para>

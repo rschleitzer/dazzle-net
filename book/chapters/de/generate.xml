@@ -590,8 +590,10 @@ e9</screen>
   </section>
 
   <section xml:id="generate-silent">
-    <title>Was ohne Meldung durchgeht</title>
-    <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Vieles, was in einem Stylesheet falsch ist, wird nicht gemeldet.
+    <title>Was nur eine Warnung ist und was gar nicht gemeldet wird</title>
+    <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Vieles, was in einem Stylesheet falsch ist, beendet den Lauf nicht.
+      Es ergibt eine Warnung, und der Beendigungsstatus bleibt 0
+      (<xref linkend="command-mistakes"/>); einiges wird gar nicht gemeldet.
       Bei einem Generator schmerzt das am meisten, denn niemand liest jede
       Datei, die er schreibt. Diese Fehler sollte man kennen:</para>
     <programlisting language="dsssl">(declare-flow-object-class nobodys
@@ -606,17 +608,23 @@ e9</screen>
     (make empty-element gi: "br" (literal "5"))
     (literal "&lt;?render draft?&gt;6 ")
     (make entity (literal "7"))))</programlisting>
-    <screen>[exit 0]
+    <screen>dazzle:generate-silent.dsl:18:10:W: there is no flow object class "elemnt": its content is set as that of a sequence
+dazzle:generate-silent.dsl:19:26:W: "colour:" is no characteristic of "element", and it is ignored
+[exit 0]
 1 2 &lt;a&gt;3&lt;/a&gt;
 &lt;&gt;4&lt;/&gt;
 &lt;br/&gt;
 6 7</screen>
-    <para>Eine Klasse, die mit einem öffentlichen Bezeichner deklariert
-      ist, den niemand kennt, und eine Klasse, die überhaupt nicht
+    <para>Zwei davon werden gemeldet: eine Klasse, die überhaupt nicht
       deklariert ist, wie das falsch geschriebene
-      <literal>elemnt</literal>, schreiben ihren Inhalt und nichts Eigenes.
-      Ein unbekanntes Schlüsselwort wird übergangen; ein falsch
-      geschriebenes Merkmal ist also ein fehlendes.</para>
+      <literal>elemnt</literal>, die ihren Inhalt schreibt und nichts
+      Eigenes, und ein Schlüsselwort, das die Klasse nicht hat. Es wird
+      übergangen; ein falsch geschriebenes Merkmal ist also ein fehlendes.
+      Die anderen werden nicht gemeldet. Auch eine Klasse, die mit einem
+      öffentlichen Bezeichner deklariert ist, den niemand kennt,
+      <literal>nobodys</literal>, schreibt nur ihren Inhalt, und
+      <literal>element</literal> ohne <literal>gi:</literal> schreibt Tags
+      ohne Namen.</para>
     <para><indexterm><primary>Datei</primary><secondary>die nicht geschrieben wird</secondary></indexterm>Vor der <literal>6</literal> ist verschwunden, was wie eine
       Verarbeitungsanweisung des Stylesheets aussieht
       (<xref linkend="generate-classes"/>). Die <literal>7</literal> sollte
@@ -636,33 +644,39 @@ e9</screen>
 
 (element p
   (literal "(" (car '()) ")"))</programlisting>
-    <screen>[exit 0]
+    <screen>dazzle:generate-wrong-name.dsl:13:16:W: "upcase" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:W: (car ...) is given an argument it does not take: the expression it stands in is lost (first at an element "p")
+[exit 0]
 [Fish &amp;amp; chips]Friday is fish day.
 Come early.</screen>
     <para><indexterm><primary>Prozedur</primary><secondary>die nicht definiert ist</secondary></indexterm>Eine Prozedur <literal>upcase</literal> gibt es nicht. Der Aufruf
-      einer Prozedur, die nicht definiert ist, ist kein Fehler: Sein Wert
+      einer Prozedur, die nicht definiert ist, ergibt eine Warnung und ist
+      kein Fehler: Sein Wert
       ist das erste Argument oder, wenn es keines gibt,
       <literal>#f</literal>. Und wenn der Wert einer Regel ein Fehler
       ist, wie in der Regel für <literal>p</literal>, wird das Element
       verarbeitet, als hätte es keine Regel: Die runden Klammern fehlen,
       und der Text erscheint.</para>
-    <para><indexterm><primary>Klammer</primary></indexterm><indexterm><primary>Datei</primary><secondary>die nicht geschrieben wird</secondary></indexterm>Auch eine fehlende schließende Klammer wird nicht gemeldet. Die
+    <para><indexterm><primary>Klammer</primary></indexterm><indexterm><primary>Datei</primary><secondary>die nicht geschrieben wird</secondary></indexterm>Eine fehlende schließende Klammer ist ein Fehler; gemeldet wird die
+      Stelle, an der die Form beginnt, und der Status ist 1. Die
       Regel oder Definition, in der sie fehlt, ist verloren und
       möglicherweise auch die dahinter. Ist das die Regel mit der
       <literal>entity</literal>, so wird deren Datei nicht geschrieben, und
       eine aus einem früheren Lauf bleibt liegen und sieht wie ein Ergebnis
-      aus. Eine Klammer zu viel ist harmlos.</para>
-    <para><indexterm><primary>Beendigungsstatus</primary><secondary>nach einem Fehler im Stylesheet</secondary></indexterm>Was gemeldet <emphasis>wird</emphasis>, geht auf die
-      Standardfehlerausgabe, und der Beendigungsstatus ist 1, bei einem
-      Fehler im Stylesheet ebenso wie bei einem im Dokument. Ein
-      Build-Skript bricht dann ab:</para>
+      aus. Auch eine Klammer zu viel ist ein Fehler, doch verloren geht
+      dadurch nichts.</para>
+    <para><indexterm><primary>Beendigungsstatus</primary><secondary>nach einem Fehler im Stylesheet</secondary></indexterm>Alle Meldungen gehen auf die Standardfehlerausgabe. Nach einem
+      Fehler ist der Beendigungsstatus 1, bei einem im Stylesheet ebenso wie
+      bei einem im Dokument, und ein Build-Skript bricht dann ab:</para>
     <programlisting language="sh">if dazzle -d generate-shop.dsl "$DAZZLE_SGML/xml.dcl" generate-shop.xml
 then
   echo "generated"
 else
   echo "stopped"; exit 1
 fi</programlisting>
-    <para>Gegen die Fehler ohne Meldung hilft am besten ein Compiler oder
+    <para>Bei einer Warnung läuft es weiter; wie ein Skript sie bemerkt,
+      steht in <xref linkend="command-mistakes"/>. Gegen das, was nicht
+      gemeldet wird, hilft am besten ein Compiler oder
       ein Parser, der das Ergebnis liest, und am zweitbesten ein Blick auf
       die Unterschiede zum vorigen Ergebnis. Ein Skript, das vor dem Lauf
       das Verzeichnis leert, bemerkt außerdem, welche Datei nicht

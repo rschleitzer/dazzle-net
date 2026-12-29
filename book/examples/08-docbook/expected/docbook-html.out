@@ -1,3 +1,6 @@
+dazzle:docbook/dsssl/text.dsl:25:8:W: the definition of "%capitals%" is lost: the engine cannot read it
+dazzle:docbook/dsssl/text.dsl:33:43:W: "%capitals%" is not defined: a call of it gives its first argument, and in a condition it is true (2 times)
+dazzle:docbook/dsssl/text.dsl:42:7:W: "string->symbol" is not defined: a call of it gives its first argument, and in a condition it is true (2 times)
 [exit 0]
 <!DOCTYPE html><html lang="en">
 <head>

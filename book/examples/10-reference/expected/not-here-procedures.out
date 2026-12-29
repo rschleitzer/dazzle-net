@@ -1,3 +1,7 @@
+dazzle:not-here-procedures.dsl:14:23:W: "max" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:not-here-procedures.dsl:15:29:W: "quotient" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:not-here-procedures.dsl:16:25:W: "expt" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:not-here-procedures.dsl:17:31:W: "no-such-name" is not defined: a call of it gives its first argument, and in a condition it is true
 [exit 0]
 (max 3 7) 3
 (quotient 17 5) 17

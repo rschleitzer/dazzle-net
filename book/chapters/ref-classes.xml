@@ -104,7 +104,8 @@
       <literal>glyph-annotation</literal>,
       <literal>multi-line-inline-note</literal>,
       <literal>emphasizing-mark</literal> and <literal>anchor</literal>. A
-      misspelt name is such a class too, and no error. This example makes one
+      misspelt name is such a class too, and no error, but a warning names
+      each of them. This example makes one
       of each, with <literal>b</literal> as its content between
       <literal>a</literal> and <literal>c</literal>:</para>
     <screen>  text 20.0-93.4 y 29.9 Arial 10: "marginalia: a b c"

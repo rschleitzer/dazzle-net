@@ -1,0 +1,10 @@
+pages 1
+font Arial
+font Arial,Bold
+page 1: 595.3 x 841.9
+  text 72.0-90.9 y 81.9 Arial 10: "high"
+  text 93.7-119.8 y 81.9 Arial,Bold 10: "water"
+  text 122.6-184.8 y 81.9 Arial 10: "at the harbour"
+  text 72.0-90.9 y 93.9 Arial 10: "high"
+  text 93.7-119.8 y 93.9 Arial,Bold 10: "water"
+  text 122.6-184.8 y 93.9 Arial 10: "at the harbour"

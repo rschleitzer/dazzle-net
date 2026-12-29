@@ -27,14 +27,16 @@
       dem anderen Namen. Die übrigen zeigen, was schiefgeht:</para>
     <itemizedlist>
       <listitem>
-        <para><indexterm><primary>öffentlicher Bezeichner</primary><secondary>falsch geschriebener</secondary></indexterm>Ein falsch geschriebener Bezeichner ist kein Fehler. Das Merkmal
+        <para><indexterm><primary>öffentlicher Bezeichner</primary><secondary>falsch geschriebener</secondary></indexterm>Ein falsch geschriebener Bezeichner ist kein Fehler und wird nicht
+          gemeldet, denn das Stylesheet kann auch für ein anderes Programm
+          gedacht sein. Das Merkmal
           ist dann eines, das das Programm nicht hat: Es darf angegeben
           werden, nimmt jeden Wert an und bewirkt nichts. Bleibt eine
           Erweiterung ohne Wirkung, ist ihr Bezeichner das Erste, was man
           sich ansieht.</para>
       </listitem>
       <listitem>
-        <para>Dasselbe gilt für ein Merkmal, das gar nicht deklariert ist, und in Jade für die hier aufgeführten: Ein Stylesheet, das sie deklariert, läuft dort ohne sie.</para>
+        <para>Dasselbe gilt für ein Merkmal, das gar nicht deklariert ist, doch dann besagt eine Warnung, dass es keines ist, und in Jade für die hier aufgeführten: Ein Stylesheet, das sie deklariert, läuft dort ohne sie.</para>
       </listitem>
       <listitem>
         <para>Ein Wert der falschen Art, hier eine Zeichenkette statt einer
@@ -44,7 +46,8 @@
       <listitem>
         <para>Ist eine Flow-Objekt-Klasse nicht bekannt, ihres Bezeichners
           wegen oder weil die Deklaration fehlt, so wird ihr Inhalt gesetzt
-          wie der einer <literal>sequence</literal>. Die Merkmale der
+          wie der einer <literal>sequence</literal>; eine Warnung gibt es nur
+          bei der fehlenden Deklaration. Die Merkmale der
           Klasse werden übergangen. Ein geerbtes Merkmal, das an ihr
           angegeben ist, etwa <literal>font-size</literal>, gilt nur, bis
           das nächste Flow-Objekt endet, ob es darin steht oder
@@ -53,7 +56,7 @@
       <listitem>
         <para>Fehlt in einem <literal>declare-characteristic</literal> der
           Anfangswert, so geht der Engine der Rest des Stylesheets
-          verloren, ohne Meldung.</para>
+          verloren. Eine Warnung nennt die Stelle der Deklaration.</para>
       </listitem>
     </itemizedlist>
     <para><indexterm><primary>Merkmal</primary><secondary>als Erweiterung</secondary></indexterm>Jedes Erweiterungsmerkmal außer <literal>column-set</literal> wird

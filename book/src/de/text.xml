@@ -45,12 +45,13 @@
       ergibt das:</para>
     <screen>@@lines 06-text/text-fonts.pdf.facts 7 12@@</screen>
     <para><indexterm><primary>Schrift</primary><secondary>nicht vorhandene</secondary></indexterm>Wird
-      eine Familie nicht gefunden, ist das kein Fehler, und es gibt keine
-      Meldung: Der Text wird in der ersten Familie gesetzt, die sich von
-      Arial, Helvetica, Liberation Sans, DejaVu Sans, Noto Sans und Times
-      New Roman finden lässt, wie die letzte Zeile zeigt. Erst wenn auch von
-      diesen keine vorhanden ist, scheitert der Lauf. Woher die Schriften
-      kommen, steht in <xref linkend="install-fonts"/>.</para>
+      eine Familie nicht gefunden, ist das kein Fehler: Der Text wird in
+      einer anderen gesetzt, unter macOS und Windows in Arial und ohne
+      Meldung, wie die letzte Zeile zeigt, unter Linux in einer derselben
+      Art und mit einer Warnung. Erst wenn es gar keine Schrift gibt, die
+      sich nehmen lässt, scheitert der Lauf. Woher die Schriften kommen und
+      wie Sie dem Programm eigene geben, steht in
+      <xref linkend="install-fonts"/>.</para>
     <para><indexterm><primary>Unterschneidung</primary></indexterm><indexterm><primary>Ligatur</primary></indexterm><indexterm><primary>fehlendes Zeichen</primary></indexterm>Text
       wird Zeichen für Zeichen mit den Breiten der Schrift gesetzt:
       Unterschneidung und Ligaturen gibt es nicht.
@@ -90,18 +91,23 @@
       Spalte oder des Inhalts einer Tabellenzelle. Sie werden vererbt; soll
       eine Liste weiter eingezogen sein als der Text um sie herum, addiert
       das Stylesheet etwas zu <literal>(inherited-start-indent)</literal>.
-      Diese Summe wirkt nur bei einem Einzug, der selbst als Ausdruck
-      geschrieben ist. Gilt außen <literal>start-indent: 5pt</literal> oder
-      ist nirgends ein Einzug angegeben, so geht
-      <literal>(+ (inherited-start-indent) 14pt)</literal> ohne Meldung
-      verloren, und der geerbte Einzug bleibt. Schreiben Sie darum
-      <literal>start-indent: (* 1 5pt)</literal>, und stellen Sie
-      <literal>(declare-initial-value start-indent (* 1 0pt))</literal> an
-      den Anfang des Stylesheets; für <literal>end-indent</literal> gilt
-      dasselbe.
+      Damit diese Summe wirkt, steht im Stylesheet
+      <literal>(define %corrected-layout% #t)</literal>
+      (<xref linkend="pages-corrected"/>).
       <literal>first-line-start-indent</literal> wird in der ersten Zeile
       zum Einzug am Anfang addiert; ein Wert unter 0 lässt diese Zeile
       heraushängen.</para>
+    <para><indexterm><primary>Einzug</primary><secondary>aus dem geerbten berechneter</secondary></indexterm><indexterm><primary>Liste</primary><secondary>weiter eingezogen als der Text</secondary></indexterm>Eine Gruppe in einer Gruppe, jede 14 Punkt weiter eingezogen als
+      das, was sie umgibt:</para>
+    <programlisting language="dsssl">@@flines 06-text/text-inherited.dsl 3 15@@</programlisting>
+    <programlisting language="sh">@@file 06-text/text-inherited.cmd@@</programlisting>
+    <para>Der zweite Befehl hat den Schalter, und die Gruppen stehen, wo sie
+      stehen sollen:</para>
+    <screen>@@lines 06-text/text-inherited-corrected.pdf.facts 4 6@@</screen>
+    <para>Der erste hat ihn nicht. Der Einzug außen ist als bloße Länge
+      geschrieben, die Summen gehen verloren, und alle Zeilen beginnen bei
+      77. Das Programm sagt es:</para>
+    <screen>@@wexp 06-text/text-inherited.out@@</screen>
     <para><indexterm><primary><literal>quadding</literal></primary></indexterm><indexterm significance="preferred"><primary>Blocksatz</primary></indexterm><indexterm><primary>Ausrichtung</primary></indexterm>Wo
       die Zeile zwischen den Einzügen steht, bestimmt
       <literal>quadding</literal>:</para>
@@ -138,10 +144,12 @@
       jedes anderen Absatzes so wie die Zeilen davor.</para>
     <para><indexterm><primary><literal>display-size</literal></primary></indexterm><indexterm><primary>Länge</primary><secondary>berechnete</secondary></indexterm>Eine
       Länge, die ein Anteil von <literal>(display-size)</literal> ist,
-      funktioniert hier nicht: Mit <literal>(* 0.5 (display-size))</literal>
-      geht das Merkmal ohne Meldung verloren, und für das Flow-Objekt gilt
-      der Wert, den es erbt. <literal>(display-size)</literal> allein wird
-      als ungültiger Wert gemeldet. Geben Sie einen solchen Einzug als feste
+      funktioniert nicht: Die Engine hat diese Prozedur der Norm nicht, und
+      eine Warnung besagt, dass sie nicht definiert ist. Mit
+      <literal>(* 0.5 (display-size))</literal> geht das Merkmal verloren,
+      und für das Flow-Objekt gilt der Wert, den es erbt.
+      <literal>(display-size)</literal> allein ist außerdem ein Fehler, ein
+      ungültiger Wert. Geben Sie einen solchen Einzug als feste
       Länge an.</para>
   </section>
 
@@ -262,23 +270,17 @@
       beginnt das Backend, die Norm dagegen mit
       <literal>'preserve</literal>. <literal>'ignore</literal> bewirkt
       dasselbe wie <literal>'collapse</literal>.</para>
-    <important>
-      <para><indexterm><primary>Zeilenende</primary><secondary>in einem SGML-Dokument</secondary></indexterm><indexterm><primary>SGML</primary><secondary>Zeilenende in</secondary></indexterm>Das
-        gilt für ein XML-Dokument. In einem SGML-Dokument fällt ein
-        Zeilenende innerhalb des Texts eines Absatzes weg, statt als
-        Leerzeichen zu gelten, und das letzte Wort einer Zeile und das erste
-        der nächsten werden als ein Wort gesetzt. Ein Leerzeichen vor dem
-        Zeilenende oder am Anfang der nächsten Zeile hält die beiden Wörter
-        auseinander; dasselbe leistet ein XML-Dokument (wie eines gelesen wird, steht in <xref linkend="command-xml"/>).</para>
-    </important>
-    <para>Dieselbe Regel, <literal>(element p (make paragraph
-      (process-children)))</literal>, setzt aus einem SGML-Dokument</para>
+    <para><indexterm><primary>Zeilenende</primary><secondary>in einem SGML-Dokument</secondary></indexterm><indexterm><primary>SGML</primary><secondary>Zeilenende in</secondary></indexterm>Ein
+      Zeilenende zwischen zwei Wörtern ist in einem SGML-Dokument ebenso ein
+      Leerzeichen wie in einem XML-Dokument. Am Ende eines Absatzes ist es in
+      einem SGML-Dokument nichts. Die Regel <literal>(element p (make
+      paragraph (process-children)))</literal> setzt aus</para>
     <programlisting language="sgml">@@file 06-text/text-line-end.sgml@@</programlisting>
     <para>das hinter dem zweiten <quote>one</quote> ein Leerzeichen hat,
-      dies:</para>
+      zwei gleiche Absätze:</para>
     <screen>@@lines 06-text/text-line-end-sgml.pdf.facts 4 5@@</screen>
-    <para>und aus dem ersten Absatz in einem XML-Dokument</para>
-    <screen>@@lines 06-text/text-line-end-xml.pdf.facts 4 4@@</screen>
+    <para>Vor Version 0.15.0 stand im ersten
+      <quote>onetwo</quote>.</para>
     <para><indexterm><primary>Text, der seine Zeilen behält</primary></indexterm><indexterm><primary><literal>lines</literal></primary></indexterm><indexterm><primary>Listing</primary></indexterm>Text
       behält seine Zeilen mit <literal>'preserve</literal>. Hat
       <literal>lines</literal> den Wert <literal>'asis</literal>,
@@ -323,9 +325,13 @@
       Zeilenende, wie im Beispiel, oder als <literal>\U-000D;</literal> oder
       <literal>\U-000A;</literal>. Die Entität
       <literal>&amp;#RE;</literal> hinterlässt in einer Zeichenkette nichts.
-      Das gilt für Text, der seine Zeilen behält: In anderem Text ist
-      <literal>\U-000A;</literal> ein Leerzeichen, und die beiden anderen
-      fallen weg wie die Zeilenenden eines SGML-Dokuments.</para>
+      Das gilt für Text, der seine Zeilen behält. In anderem Text ist
+      <literal>\U-000A;</literal> ein Leerzeichen. Die beiden anderen sind
+      nichts: Eine Adresse, die in einem <literal>literal</literal> auf zwei
+      Zeilen verteilt ist, bleibt ganz, und aus zwei Wörtern wird eines. Beim
+      korrigierten Umbruch (<xref linkend="pages-corrected"/>) sind sie
+      zwischen zwei Wörtern ein Leerzeichen und nur am Anfang und am Ende der
+      Zeichenkette sowie neben anderem Leerraum nichts.</para>
   </section>
 
   <section xml:id="text-breaks">

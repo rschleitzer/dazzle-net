@@ -50,9 +50,10 @@ An XML document wants the SGML declaration for XML before it, `xml.dcl` from
 the tool's `sgml` directory: `dazzle -t pdf -d letter.dsl .../sgml/xml.dcl
 letter.xml`. Files are read as ISO 8859-1 unless the environment says
 `SP_ENCODING=utf-8`. The DTDs of the DSSSL architecture and a catalog for them
-come with the tool. The exit status is 1 where an error was reported, in the
+come with the tool. The environment variable `DAZZLE_FONTS` names directories
+of fonts (below). The exit status is 1 where an error was reported, in the
 document, the stylesheet or the output, and where a PDF would have no page;
-else 0.
+else 0, also after a warning.
 
 The tool holds the libraries of its own number. An older one, 0.2.0, has
 neither page models nor links nor most of the extension characteristics
@@ -99,8 +100,16 @@ file and a line, which is mostly not that of the mistake but the end of the
 expression or of the stylesheet; what the backend cannot set although the
 language allows it is reported without a place. The tool prints the message,
 writes the pages it can make and ends with status 1; the library throws a
-`DssslProcessingException`. Not everything is found: a name nobody defined, a
-characteristic nobody knows and a missing parenthesis pass without a message.
+`DssslProcessingException`. Mistakes in the stylesheet the
+engine passes over are told as well, with the right place: a missing parenthesis
+as an error, a name nobody defined and a characteristic or a flow object class
+nobody knows as warnings, and so is a graphic that is not there.
+The tool prints them; the library hands them over in `PdfResult.Warnings` or to
+a function given to `GeneratePdf`, and throws for none of them. A few mistakes
+are not told: a procedure called with too many or too few arguments, a `case` in
+which nothing fits, a misspelt public identifier. For a `cond` in which nothing
+fits the engine writes a bare line `ERROR: no matching cond clause` to the
+standard error, also from a program; it is no warning, and the status stays 0.
 
 **A document without a page is an error.** Where the stylesheet makes no page
 sequence, or nothing in it can be set, the tool says so and ends with status 1,
@@ -154,6 +163,14 @@ them:
   (below) are inherited: a table in a cell has the height of the row around it
   for its own rows, unless it says 0pt.
 
+**The corrected layout.** With `(define %corrected-layout% #t)` in the stylesheet,
+or `-V %corrected-layout%`, four more things are right: an inherited indent that
+was written as a bare length can be computed with, a heading that goes to the next
+page takes the space behind it along, one that left a column no longer counts in
+its height, and a line end between two words of a `literal` is a space, where it is
+nothing otherwise. It is off without that, since it can move what stands on the pages
+of existing documents; a new stylesheet should have it.
+
 Two deviations: the initial `input-whitespace-treatment` is `'collapse`, not
 `'preserve`, and the initial `score-spaces?` is `#t`, not `#f`.
 
@@ -162,12 +179,16 @@ Header and footer parts are set as blocks across the width of the page body,
 `header-margin` from the top and `footer-margin` from the bottom of the page,
 and without these in the middle of the margin.
 
-The fonts come from PDFsharp's font resolver: the one the program sets in
-`GlobalFontSettings.FontResolver`; else, on Windows, the six families PDFsharp
-finds there itself, and on macOS the `.ttf` files of the font directories, by
-their names. A family that is not found is set in Arial without a message. On
-Linux those directories do not exist: a program there brings a resolver, or the
-machine gets fonts in `/Library/Fonts`.
+Fonts are looked for in the directories `DAZZLE_FONTS` names (separated as those
+of `PATH`), by the family the font file says; then in the system: on Linux in its
+font directories, `/usr/share/fonts` and the others, by the family too; on macOS
+in the font directories, by the names of the `.ttf` files; on Windows there are
+the six families PDFsharp finds itself. On Linux a family that is not found is set
+in one like it, Liberation Sans for Arial, with a warning; on macOS and Windows in
+Arial, without one. A machine without any font needs one installed
+(`fonts-liberation` on Debian and Ubuntu, `liberation-fonts` on Fedora and
+AlmaLinux). A resolver the program sets in `GlobalFontSettings.FontResolver` goes
+before all this.
 
 From a program:
 

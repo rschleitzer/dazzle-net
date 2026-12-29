@@ -321,11 +321,11 @@ version 0.1, final, columns: 2</screen>
       definition of the name, and of two options for the same name the
       last counts. This holds for definitions: a rule handed over this way
       is used only where the stylesheet has none for the element. A
-      parenthesis that is missing in the third form is not reported, and
-      nothing is defined.</para>
+      parenthesis that is missing in the third form is an error; nothing is
+      defined then, and the status is 1.</para>
     <para>Define in the stylesheet every name it asks for. In a test such
       as <literal>(if draft ...)</literal> a name nobody defined counts as
-      true, without a message. Before version 0.15.0 the program took
+      true, and all that says so is a warning. Before version 0.15.0 the program took
       <option>-V</option> and defined nothing.</para>
     <para><indexterm><primary><option>-i</option></primary></indexterm><indexterm><primary>marked section</primary></indexterm><indexterm><primary>parameter entity</primary></indexterm>Whole parts of a stylesheet, rules included, are switched by
       <option>-i</option>. A stylesheet is an SGML document, and a part of
@@ -387,7 +387,7 @@ DRAFT</screen>
     <para><indexterm><primary>graphic</primary><secondary>file name</secondary></indexterm>The file name of an <literal>external-graphic</literal> that is
       relative also counts from the directory the command is given in,
       neither from the document nor from the stylesheet. A graphic that is
-      not found is left out without a message.</para>
+      not found is left out, with a warning.</para>
   </section>
 
   <section xml:id="command-xml">
@@ -654,9 +654,11 @@ café –
       <literal>dotnet dazzle.dll</literal> it says
       <literal>dotnet</literal>, but in the messages of
       <command>dazzle</command> itself, such as that about a missing page,
-      always <literal>dazzle</literal>. These have no place.</para>
-    <para><indexterm><primary>line number of a message</primary></indexterm>The line of a message is mostly <emphasis>one too high</emphasis>:
-      12 for something in line 11. This holds for the first or only file
+      always <literal>dazzle</literal>. Of these only the ones about the
+      text of the stylesheet have a place
+      (<xref linkend="command-mistakes"/>).</para>
+    <para><indexterm><primary>line number of a message</primary></indexterm>The line of a message of the parser or the engine is mostly
+      <emphasis>one too high</emphasis>: 12 for something in line 11. This holds for the first or only file
       of the document, for the stylesheet, and for every DTD and entity
       they take in from a file of its own. In a second or later file on
       the command line, as an XML document behind
@@ -665,9 +667,7 @@ café –
       the line does not help: it is the one where the text of the
       specification ends. The file is right. A long stylesheet is
       easier to search when its parts are files of their own.</para>
-    <para><indexterm><primary>error</primary><secondary>that is not reported</secondary></indexterm>Many mistakes in a stylesheet give no message: a misspelled
-      characteristic, a missing parenthesis, a call of a procedure nobody
-      defined. In a document, a reference to an ID that does not exist is
+    <para>In a document, a reference to an ID that does not exist is
       reported only with <option>-widref</option>
       (<xref linkend="command-warnings"/>).</para>
     <para><indexterm><primary><option>-n</option></primary></indexterm><indexterm><primary><option>-g</option></primary></indexterm><indexterm><primary><option>-e</option></primary></indexterm>Three options make a message say more: <option>-n</option> its
@@ -700,6 +700,129 @@ cat command-errors.txt</programlisting>
     <screen>[exit 1]
 dazzle:command-wrong.sgml:7:19:E: element 'B' undefined
 dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined</screen>
+  </section>
+
+  <section xml:id="command-mistakes">
+    <title>What Is Said about a Stylesheet</title>
+    <para><indexterm significance="preferred"><primary>stylesheet</primary><secondary>mistakes in</secondary></indexterm><indexterm><primary>error</primary><secondary>in the stylesheet</secondary></indexterm><indexterm><primary>warning</primary><secondary>about a stylesheet</secondary></indexterm>The engine passes over much that is wrong in a stylesheet. The
+      program therefore looks through the text of the stylesheet before it
+      runs, and watches while it runs and while the pages are set. This
+      stylesheet has five mistakes:</para>
+    <programlisting language="dsssl">&lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN"&gt;
+
+(define (name nd)
+  (string-upcase (data nd)))
+
+(root
+  (make simple-page-sequence
+    font-family-name: "Arial"
+    left-magin:       50pt
+    (process-children)))
+
+(element title
+  (make paragraf
+    (literal (name (current-node)))))
+
+(element para
+  (make paragraph
+    (literal (car '()))))
+
+(element note
+  (make paragraph
+    (process-children))</programlisting>
+    <screen>dazzle:command-mistakes.dsl:20:0:E: "(element note" is not closed at the end
+    of the text: a parenthesis is missing, and it is lost
+dazzle:command-mistakes.dsl:4:3:W: "string-upcase" is not defined: a call of
+    it gives its first argument, and in a condition it is true
+dazzle:command-mistakes.dsl:9:4:W: "left-magin:" is no characteristic of
+    "simple-page-sequence", and it is ignored
+dazzle:command-mistakes.dsl:13:8:W: there is no flow object class "paragraf":
+    its content is set as that of a sequence
+dazzle:W: (car ...) is given an argument it does not take: the expression it
+    stands in is lost (first at an element "para")
+[exit 1]</screen>
+    <para>The line and the column are right here, unlike in the messages of
+      the engine; columns are counted from 0. Each mistake is told once,
+      where it is first made, and with the number of times if there are
+      more. What is noticed only while the stylesheet runs, like the last,
+      has no place: the message names the element that was being
+      processed.</para>
+    <variablelist>
+      <varlistentry>
+        <term>An error, <literal>E</literal></term>
+        <listitem>
+          <para><indexterm><primary>parenthesis</primary></indexterm>is a parenthesis or a quotation mark that is missing, or a
+            closing parenthesis too many. A form that is not closed is lost,
+            with all it holds. The place is that where the form begins,
+            since nobody can say where its end should have been. Where one
+            is missing and further on there is one too many, parentheses balance, and no message speaks of them. The rest of
+            the stylesheet is used and the output written, but the exit
+            status is 1.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>A warning, <literal>W</literal>, from the text of the
+          stylesheet</term>
+        <listitem>
+          <para><indexterm><primary>characteristic</primary><secondary>misspelt</secondary></indexterm><indexterm><primary>procedure</primary><secondary>that is not defined</secondary></indexterm><indexterm><primary>flow object class</primary><secondary>unknown</secondary></indexterm>is a name nobody defined; a characteristic the flow object class
+            does not have; a flow object class that does not exist; a
+            definition the engine cannot read; a
+            <literal>with-mode</literal> without the name of a mode; a
+            <literal>declare-characteristic</literal> without an initial
+            value.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>A warning from the run</term>
+        <listitem>
+          <para>is a procedure of the engine that is given something it does
+            not take, <literal>car</literal> of an empty list for one, where
+            the engine itself is silent. It is told once for each
+            procedure.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>A warning from the pages</term>
+        <listitem>
+          <para><indexterm><primary>graphic</primary><secondary>that is not there</secondary></indexterm>is a graphic that is not there or cannot be read
+            (<xref linkend="tables-graphics-formats"/>), and on Linux a font
+            that was replaced
+            (<xref linkend="install-fonts-linux"/>).</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para><indexterm><primary>exit status</primary><secondary>with warnings</secondary></indexterm>Warnings leave the exit status as it is, 0 if there is nothing
+      else. A script that is to stop at them has the messages written to a
+      file with <option>-f</option> and looks whether it is empty.</para>
+    <para><indexterm><primary>error</primary><secondary>that is not reported</secondary></indexterm>Some things are not told:</para>
+    <itemizedlist>
+      <listitem>
+        <para>a procedure called with too many or too few arguments, a
+          <literal>case</literal> in which nothing fits, and a value where a
+          flow object is wanted;</para>
+      </listitem>
+      <listitem>
+        <para>a public identifier in a declaration that the program does not
+          know: a stylesheet may be written for another program too
+          (<xref linkend="ref-extensions-declaring"/>);</para>
+      </listitem>
+      <listitem>
+        <para>what the standard has and the PDF does not show
+          (<xref linkend="ref-classes-content"/>,
+          <xref linkend="ref-characteristics-passed"/>);</para>
+      </listitem>
+      <listitem>
+        <para>on macOS and Windows, a font that was replaced
+          (<xref linkend="install-fonts"/>).</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary><literal>cond</literal></primary></indexterm>A <literal>cond</literal> in which no clause fits is told by the engine
+      itself, with a bare line on the standard error that begins with
+      <computeroutput>ERROR: no matching cond clause</computeroutput>. It
+      names no place, is not in the file of <option>-f</option>, and leaves
+      the exit status as it is.</para>
+    <para>Versions before 0.15.0 have none of the errors and warnings of the
+      list above.</para>
   </section>
 
   <section xml:id="command-warnings">
@@ -775,7 +898,7 @@ dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined</screen>
             count.</entry></row>
           <row><entry>1</entry><entry>There was an error, and what can be
             made is written all the same: with errors in the document or in
-            the stylesheet; with a stylesheet, a document or a catalog of
+            the stylesheet, a missing parenthesis among them; with a stylesheet, a document or a catalog of
             <option>-c</option> that cannot be opened; with an
             <literal>entity</literal> or a <literal>directory</literal>
             that cannot be made.</entry></row>
@@ -829,9 +952,8 @@ else echo "failed"; cat command-check.log
 fi</programlisting>
     <para><indexterm><primary>PDF</primary><secondary>after an error</secondary></indexterm>After the status 1 it must not go on with the PDF: the file may
       be there with a part missing, or be that of an earlier run, which
-      stays where no new one is written. What gives no message
-      (<xref linkend="command-messages"/>) does not change the status
-      either. Before version 0.15.0 the status was 0 after an error in the
+      stays where no new one is written. Warnings do not
+      change the status (<xref linkend="command-mistakes"/>). Before version 0.15.0 the status was 0 after an error in the
       stylesheet and with a PDF without a page, and 134 after an
       exception.</para>
   </section>
@@ -851,6 +973,7 @@ fi</programlisting>
           <row><entry><envar role="engine">SGML_CATALOG_FILES</envar></entry><entry>catalogs, read last: <xref linkend="command-catalogs"/></entry></row>
           <row><entry><envar role="engine">SP_USE_DOCUMENT_CATALOG</envar></entry><entry><literal>NO</literal>: no catalog beside the document: <xref linkend="command-catalogs"/></entry></row>
           <row><entry><envar role="engine">SGML_SEARCH_PATH</envar></entry><entry>directories to look for files in: <xref linkend="command-search"/></entry></row>
+          <row><entry><envar>DAZZLE_FONTS</envar></entry><entry>directories fonts are looked for in first: <xref linkend="install-fonts-own"/></entry></row>
         </tbody>
       </tgroup>
     </informaltable>

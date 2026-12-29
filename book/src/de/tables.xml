@@ -89,17 +89,20 @@
       <title>Berechnete Breiten</title>
       <para><indexterm><primary>Länge</primary><secondary>berechnete</secondary></indexterm><indexterm><primary><literal>display-size</literal></primary></indexterm><literal>(table-unit 2)</literal> nimmt eine ganze Zahl, und das
         Ergebnis lässt sich nur unverändert angeben. Weder damit noch mit
-        <literal>(display-size)</literal> lässt sich rechnen: Hat eines der
+        <literal>(display-size)</literal>, einer Prozedur, die die Engine
+        nicht hat, lässt sich rechnen: Hat eines der
         nicht geerbten Merkmale dieses Kapitels
         (<literal>width</literal>, <literal>table-width</literal>,
         <literal>length</literal>, <literal>max-width</literal>,
         <literal>max-height</literal>) einen solchen Wert, so wird das
-        Flow-Objekt ohne Meldung weggelassen. Auch
+        Flow-Objekt weggelassen. Eine Warnung nennt die Prozedur, die nicht
+        rechnen konnte, nicht das Flow-Objekt. Auch
         <literal>(display-size)</literal> allein ergibt nichts: Die Länge
         gilt als nicht angegeben, bei den meisten dieser Merkmale mit der
         Meldung <quote>Invalid value for characteristic</quote> (ungültiger
         Wert für ein Merkmal).</para>
       <programlisting language="dsssl">@@flines 07-tables/tables-computed.dsl 15 20@@</programlisting>
+      <screen>@@wexp 07-tables/tables-computed.out@@</screen>
       <screen>@@lines 07-tables/tables-computed.pdf.facts 3 6@@</screen>
       <para>Die erste <literal>table-column</literal> geht verloren; die
         zweite wird dadurch zur ersten, und die erste Spalte ist 50 Punkt
@@ -507,10 +510,11 @@
     <section xml:id="tables-graphics-formats">
       <title>Formate</title>
       <para><indexterm><primary>Grafik</primary><secondary>Format</secondary></indexterm><indexterm><primary>PNG</primary></indexterm><indexterm><primary>JPEG</primary></indexterm>PDFsharp liest die Dateien. Was es nicht lesen kann, wird weggelassen,
-        ebenso eine Datei, die es nicht gibt: <emphasis>Gemeldet wird davon
-        nichts</emphasis>, und der Text rückt zusammen, als wäre kein Bild
-        vorgesehen. Wer ein Dokument mit Bildern setzt, sieht sich das PDF an
-        oder lässt das Programm, das es erzeugt, die Dateien prüfen.</para>
+        ebenso eine Datei, die es nicht gibt, und der Text rückt zusammen,
+        als wäre kein Bild vorgesehen. Eine Warnung nennt jede solche Datei;
+        der Beendigungsstatus bleibt 0. Ein Skript achtet darum auf die
+        Warnungen (<xref linkend="command-mistakes"/>), und ein Programm
+        lässt sie sich geben (<xref linkend="library-warnings"/>).</para>
       <informaltable>
         <tgroup cols="2">
           <thead><row><entry>Format</entry><entry>Gesetzt</entry></row></thead>
@@ -528,6 +532,8 @@
         jeweils mit dem Namen der Datei dahinter. Die letzten fünf Namen
         stehen allein:</para>
       <screen>@@lines 07-tables/tables-formats.pdf.facts 4 25@@</screen>
+      <para>Und das sind die Warnungen:</para>
+      <screen>@@wexp 07-tables/tables-formats.out@@</screen>
       <para><indexterm><primary><literal>notation-system-id</literal></primary></indexterm><indexterm><primary>SVG</primary></indexterm>Das Format der Datei wird an ihrem Inhalt erkannt.
         <literal>notation-system-id</literal> wird nicht gelesen. Eine
         Zeichnung in SVG muss zuerst in ein PDF umgewandelt werden.</para>

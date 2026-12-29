@@ -370,10 +370,18 @@ endNode</screen>
       container that there is none to close.</para>
     <para><indexterm><primary>white space</primary></indexterm><methodname>characters</methodname> settles white space while
       it takes text in: unless the characteristics say to keep it
-      (<property>Verbatim</property>), a run of spaces, tabs and line
-      feeds becomes one space, and a carriage return is dropped. The rest
-      of it, spaces that meet across two pieces of text, is the
-      layout's.</para>
+      (<property>Verbatim</property>), a run of white space becomes one
+      space. A carriage return is a record end, the line end of an SGML
+      document. In the text of the document, which comes through
+      <methodname>charactersFromNode</methodname>, it goes on to the
+      layout, which knows whether the paragraph ends there
+      (<xref linkend="dev-layout-atoms"/>). In a string of the stylesheet
+      it is nothing, for there it is the author's own line, and a long
+      address may be broken there. Only with
+      <property>CorrectedLayout</property> is it a space between two words
+      (<xref linkend="dev-layout-switch"/>); at the beginning and the end of
+      the string and beside other white space it stays nothing. The rest of it, spaces that meet across two pieces
+      of text, is the layout's.</para>
   </section>
 
   <section xml:id="dev-engine-nodes">
@@ -549,6 +557,21 @@ endNode</screen>
             <entry>exception</entry>
           </row>
           <row>
+            <entry>errors in the stylesheet that the engine passes
+              over</entry>
+            <entry>printed as warnings, status 0; a form that is lost for a
+              parenthesis as an error, status 1</entry>
+            <entry>no exception: in <property>Warnings</property> of the
+              result, or to the function that was given</entry>
+          </row>
+          <row>
+            <entry>pictures and, on Linux, fonts that are not there,
+              <property>Warnings</property> of the builder</entry>
+            <entry>printed as warnings after the PDF is written, status
+              0</entry>
+            <entry>the same</entry>
+          </row>
+          <row>
             <entry>what the backend cannot set,
               <property>Errors</property></entry>
             <entry>printed at the end, before the PDF is written; status 1</entry>
@@ -642,8 +665,8 @@ dev-engine-map: dev-engine-map-api.pdf</screen>
           there was one, and the status becomes 1. For the API it is one that
           collects text, and <methodname>ThrowOnErrors</methodname> takes
           it out after the document, after the stylesheet and after the
-          processing. Whatever is there is thrown: a warning would be as
-          good as an error.</para>
+          processing. Whatever is there is thrown: a warning of the engine
+          is as good as an error.</para>
       </listitem>
       <listitem>
         <para><emphasis>The builder notes.</emphasis> It may meet
@@ -663,10 +686,17 @@ dev-engine-map: dev-engine-map-api.pdf</screen>
           other exception, and makes one line of it.</para>
       </listitem>
     </orderedlist>
-    <para>Below the three is a fourth way, which is silence. An unknown
-      name, a parenthesis too few and an unknown keyword of
-      <literal>make</literal> are not reported by the engine; what comes
-      of them is a rule without effect or an empty result.</para>
+    <para><indexterm><primary>warning</primary></indexterm>Below the three is what the engine passes over: an unknown name, a
+      parenthesis too few, an unknown keyword of
+      <literal>make</literal>. The engine reports none of them; what comes
+      of them is a rule without effect or an empty result.
+      <classname>StylesheetRun</classname> finds most of them beside the
+      engine and collects them as lines of text, not as messages, in
+      <property>LostForms</property> and <property>Warnings</property>
+      (<xref linkend="dev-engine-check"/>). They do not go through the
+      <code>Messenger</code>, because for the API whatever arrives there
+      is an exception. The builder has a <property>Warnings</property> of
+      its own for what turns out in the layout.</para>
   </section>
 
   <section xml:id="dev-engine-must">
@@ -868,9 +898,9 @@ page 1: 595.3 x 841.9
 
     <section xml:id="dev-engine-cannot">
       <title>What Cannot Be Set Is Said</title>
-      <para>Most of what the backend does not know is passed over in
-        silence, and cannot be otherwise: the engine calls a method the
-        backend does not have. Where the backend does have the method and cannot
+      <para>A characteristic the engine knows and the backend does not is
+        passed over in silence, and cannot be otherwise: the engine calls a
+        method the backend does not have. Where the backend does have the method and cannot
         do what is asked, it does not guess: the builder adds to
         <property>Errors</property>, the layout throws. Both sentences
         name the class or the characteristic as a stylesheet writes it,
@@ -904,14 +934,69 @@ page 1: 595.3 x 841.9
         this. The engine asks its grove manager for the file through
         <methodname>readEntity</methodname>, and an answer that there is
         none is not reported: <literal>map</literal> and
-        <literal>cadr</literal> are then unknown names, and rules are lost
-        without a word. So both grove managers answer with
+        <literal>cadr</literal> are then unknown names, rules are lost, and
+        only the check of the next section says so. So both grove managers answer with
         <methodname>SgmlFiles.Read</methodname>, which finds the file
         beside the catalog or among the bundled ones, also in a single
         file or a native program, where the assembly has no place of its
         own. Held by <literal>dev-engine-ways</literal> and
         <literal>dev-engine-ways-api</literal>, whose second stylesheet
         has no page without <literal>map</literal>.</para>
+    </section>
+
+    <section xml:id="dev-engine-check">
+      <title>The Check Only Looks</title>
+      <para><indexterm significance="preferred"><primary><classname>StylesheetCheck</classname></primary></indexterm><indexterm><primary><filename>src/pdf/StylesheetCheck.cs</filename></primary></indexterm><classname>StylesheetCheck</classname> says what the engine passes
+        over in a stylesheet. It must not make a difference to the pages,
+        and it must not say anything that is not so. Four things keep it
+        to that:</para>
+      <itemizedlist>
+        <listitem>
+          <para><emphasis>It reads the same text.</emphasis>
+            <methodname>StylesheetRun.Parse</methodname> hands it each
+            body of the stylesheet right before the engine reads it, with
+            the entities resolved; afterwards the source is wound back, or
+            opened again where it is a file of its own. A reader that
+            opened the file by itself would see other text than the engine
+            and name other lines.</para>
+        </listitem>
+        <listitem>
+          <para><emphasis>It asks the engine what it knows.</emphasis>
+            Whether a name is defined, a flow object class exists or a
+            class has a characteristic, it asks the interpreter, after
+            everything is read. A list of its own would be wrong with the
+            next version of the engine, and would not know the extensions
+            of the backend.</para>
+        </listitem>
+        <listitem>
+          <para><emphasis>It is silent where it is not sure.</emphasis> A
+            name counts as known if anything in the form binds it, however
+            deep, and a parenthesis counts as missing only where those of
+            the text do not balance. A false warning costs the trust in all the others; a
+            mistake that is missed is as it was before.</para>
+        </listitem>
+        <listitem>
+          <para><emphasis>It never ends a run.</emphasis> It is called
+            through <methodname>Looking</methodname>, which swallows every
+            exception but that for lack of memory: the warnings are missing
+            then, and the pages are there.</para>
+        </listitem>
+      </itemizedlist>
+      <para><indexterm><primary><classname>Watched</classname></primary></indexterm>What shows only while the stylesheet runs is seen by
+        <classname>Watched</classname>: it takes the place of each
+        procedure of the engine the stylesheet names, calls it, and looks
+        whether the result is an error and the count of messages has not
+        moved. It gives back what the engine gave. The one exception is
+        behind the switch (<xref linkend="dev-layout-switch"/>).</para>
+      <para>A lost form is <literal>E</literal> and makes the status of the
+        tool 1; everything else is <literal>W</literal>. The API throws for
+        neither, because a stylesheet with such a mistake may have been
+        right for years. Held by
+        <filename>book/examples/03-command/command-mistakes.cmd</filename>
+        and
+        <filename>book/examples/09-library/library-warnings.cs</filename>;
+        that an exception in the check is swallowed is held by
+        nothing.</para>
     </section>
 
     <section xml:id="dev-engine-again">
@@ -925,8 +1010,12 @@ page 1: 595.3 x 841.9
         <classname>DssslProcessor</classname> makes a run that ends in an
         exception again with a grove manager that has no
         <literal>builtins.dsl</literal>, and throws the first exception
-        only if the second run throws one, too. Not where the stream of the
-        caller fails: it may have a part of the PDF; and not where no font
+        only if the second run throws one, too. If it does not, a
+        warning says that the document was set as before
+        0.15.0, and what the error was. The second run is not checked: it
+        knows none of the procedures of the file, and each would be
+        reported. There is no second run where the stream of the
+        caller fails: it may have a part of the PDF; nor where no font
         is found, which would be no other the second time. The tool, whose
         messages a person reads, has no second run. Whoever makes an error
         out of what passed in silence asks first which documents came out

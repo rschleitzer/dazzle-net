@@ -20,12 +20,9 @@
       text with emphasis in it. The two hyphens say that neither the
       start tag nor the end tag may be left out. A larger document keeps
       these lines in a file of its own, the DTD.</para>
-    <para><indexterm significance="preferred"><primary>XML</primary></indexterm><indexterm><primary>line end</primary><secondary>in an SGML document</secondary></indexterm><indexterm significance="preferred"><primary>SGML</primary></indexterm>The memo is SGML. An XML document looks nearly the same and is
+    <para><indexterm significance="preferred"><primary>XML</primary></indexterm><indexterm significance="preferred"><primary>SGML</primary></indexterm>The memo is SGML. An XML document looks nearly the same and is
       processed the same way, with one more file named on the command
-      line: <xref linkend="command-xml"/>. In an SGML document a
-      paragraph for the PDF is best kept on one line, as here: the PDF
-      backend sets nothing for the line end, and the words on both sides
-      of it run together.</para>
+      line: <xref linkend="command-xml"/>.</para>
   </section>
 
   <section xml:id="first-pdf">
@@ -44,9 +41,10 @@
     <screen>@@wlines 02-first/first-memo.pdf.facts 5 12@@</screen>
     <para><indexterm><primary><filename role="made">output.pdf</filename></primary></indexterm><indexterm><primary>Linux</primary></indexterm>The vertical place is that of the line the letters stand on.
       Without <option>-o</option> the file would be called
-      <filename role="made">output.pdf</filename>. On Linux the program
-      finds no fonts until it is given some, and the run ends with an
-      error and without a PDF: <xref linkend="install-fonts-linux"/>.</para>
+      <filename role="made">output.pdf</filename>. On Linux the
+      text is set in the font that stands in for Arial there, and a machine
+      without any font ends the run with an error:
+      <xref linkend="install-fonts-linux"/>.</para>
   </section>
 
   <section xml:id="first-stylesheet">
@@ -173,25 +171,28 @@
       <filename role="made">first-name.dsl</filename> the rule for
       <literal>para</literal> ends with a name nobody defined:</para>
     <programlisting language="dsssl">@@flines 02-first/first-name.dsl 22 26@@</programlisting>
-    <screen>@@wlines 02-first/first-name.out 1 3@@</screen>
-    <para>Such a message is harder to read. <literal>notAString</literal>
-      says that a string was wanted and something else came:
-      an undefined name is not reported as one, it stands for a
-      procedure, and <literal>literal</literal> takes no procedure. The
-      message comes twice because there are two paragraphs. The line
-      number, 34, is that of the end of the stylesheet's text, not of the
-      mistake, which is in line 26: when an expression goes wrong while it
-      is evaluated, the message says the file, and the line does not help.
-      The exit status is 1. The rule is passed over, and the
-      paragraphs are processed as if they had none:</para>
-    <screen>@@lines 02-first/first-name.out 4 6@@</screen>
-    <para><indexterm><primary>characteristic</primary><secondary>misspelt</secondary></indexterm>The third says nothing at all. With
+    <screen>@@wlines 02-first/first-name.out 1 4@@</screen>
+    <para>The first line is the one to read. It names the mistake, and its
+      place, line 26, is right. It is a warning, because the run goes on: an
+      undefined name stands for a procedure. The two errors are what comes
+      of that. <literal>notAString</literal> says that a string was wanted
+      and something else came, for <literal>literal</literal> takes no
+      procedure; the message comes twice because there are two paragraphs.
+      Its line number, 34, is that of the end of the stylesheet's text:
+      when an expression goes wrong while it is evaluated, the message says
+      the file, and the line does not help. The exit status is 1. The rule
+      is passed over, and the paragraphs are processed as if they had
+      none:</para>
+    <screen>@@lines 02-first/first-name.out 5 7@@</screen>
+    <para><indexterm><primary>characteristic</primary><secondary>misspelt</secondary></indexterm>The third is a slip of the keyboard,
       <literal>font-wieght:</literal> for
-      <literal>font-weight:</literal> the run prints no message, the
-      exit status is 0, and the title is not bold. A name of a
-      characteristic that does not exist is passed over. When something
-      is set as if you had not asked for it, look at the spelling
-      first.</para>
+      <literal>font-weight:</literal>:</para>
+    <screen>@@wexp 02-first/first-weight.out@@</screen>
+    <para>The title is not bold: a characteristic that does not exist is
+      passed over. A warning does not change the exit status, so read what
+      a run prints even when a script calls it good. What else is said
+      about a stylesheet, and what is not, is in
+      <xref linkend="command-mistakes"/>.</para>
     <para><indexterm><primary>stylesheet</primary><secondary>without a page sequence</secondary></indexterm>The fourth is a wrong pairing: <option>-t pdf</option> with
       <filename role="made">first-text.dsl</filename>, a stylesheet that
       makes no page sequence:</para>

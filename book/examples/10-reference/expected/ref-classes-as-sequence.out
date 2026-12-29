@@ -1,0 +1,10 @@
+dazzle:ref-classes-as-sequence.dsl:31:19:W: "grid-n-columns:" is no characteristic of "grid", and it is ignored
+dazzle:ref-classes-as-sequence.dsl:37:34:W: there is no flow object class "embedded-text": its content is set as that of a sequence
+dazzle:ref-classes-as-sequence.dsl:38:44:W: there is no flow object class "included-container-area": its content is set as that of a sequence
+dazzle:ref-classes-as-sequence.dsl:39:33:W: there is no flow object class "side-by-side": its content is set as that of a sequence
+dazzle:ref-classes-as-sequence.dsl:40:38:W: there is no flow object class "side-by-side-item": its content is set as that of a sequence
+dazzle:ref-classes-as-sequence.dsl:41:35:W: there is no flow object class "aligned-column": its content is set as that of a sequence
+dazzle:ref-classes-as-sequence.dsl:42:37:W: there is no flow object class "glyph-annotation": its content is set as that of a sequence
+dazzle:ref-classes-as-sequence.dsl:43:43:W: there is no flow object class "multi-line-inline-note": its content is set as that of a sequence
+dazzle:ref-classes-as-sequence.dsl:44:37:W: there is no flow object class "emphasizing-mark": its content is set as that of a sequence
+dazzle:ref-classes-as-sequence.dsl:45:27:W: there is no flow object class "anchor": its content is set as that of a sequence

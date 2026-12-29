@@ -1,0 +1,5 @@
+Arial bold: two.ttf
+arial italic: one.ttf, made italic
+Garamond: three.TTF
+Courier bold: two.ttf
+DssslProcessingException: there is no font to set text in. A TrueType font (.ttf) is looked for in dev-fonts-none: install one (on Debian or Ubuntu the package fonts-liberation, on Fedora or AlmaLinux liberation-fonts), or name the directory yours is in with DAZZLE_FONTS

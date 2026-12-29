@@ -34,13 +34,9 @@
       können. Die beiden Bindestriche besagen, dass weder das Start-Tag noch
       das End-Tag fehlen darf. Bei einem größeren Dokument stehen diese
       Zeilen in einer eigenen Datei, der DTD.</para>
-    <para><indexterm significance="preferred"><primary>XML</primary></indexterm><indexterm><primary>Zeilenende</primary><secondary>in einem SGML-Dokument</secondary></indexterm><indexterm significance="preferred"><primary>SGML</primary></indexterm>Das Memo ist SGML. Ein XML-Dokument sieht fast genauso aus und
+    <para><indexterm significance="preferred"><primary>XML</primary></indexterm><indexterm significance="preferred"><primary>SGML</primary></indexterm>Das Memo ist SGML. Ein XML-Dokument sieht fast genauso aus und
       wird auf dieselbe Weise verarbeitet; auf der Kommandozeile steht dann
-      nur eine Datei mehr: <xref linkend="command-xml"/>. In einem
-      SGML-Dokument, aus dem ein PDF werden soll, schreibt man einen Absatz
-      am besten in eine einzige Zeile, wie hier: Das PDF-Backend setzt für
-      das Zeilenende nichts, und die Wörter davor und dahinter laufen
-      zusammen.</para>
+      nur eine Datei mehr: <xref linkend="command-xml"/>.</para>
   </section>
 
   <section xml:id="first-pdf">
@@ -105,9 +101,9 @@
   text 207.0-212.5 y 273.9 Times New Roman 11: "1"</screen>
     <para><indexterm><primary><filename role="made">output.pdf</filename></primary></indexterm><indexterm><primary>Linux</primary></indexterm>Die senkrechte Position ist die der Linie, auf der die Buchstaben
       stehen. Ohne <option>-o</option> hieße die Datei
-      <filename role="made">output.pdf</filename>. Unter Linux findet das
-      Programm keine Schriften, solange man ihm keine gibt, und der Lauf
-      endet mit einem Fehler und ohne PDF:
+      <filename role="made">output.pdf</filename>. Unter Linux wird
+      der Text in der Schrift gesetzt, die dort Arial ersetzt, und auf einem
+      Rechner ganz ohne Schriften endet der Lauf mit einem Fehler:
       <xref linkend="install-fonts-linux"/>.</para>
   </section>
 
@@ -282,32 +278,38 @@ dazzle:first-open.sgml:13:6:W: end tag for 'PARA' omitted, but end tag
     (literal "- ")
     (process-children)
     (literal line-ende)))</programlisting>
-    <screen>dazzle:first-name.dsl:34:E: notAString: argument 0:
+    <screen>dazzle:first-name.dsl:26:13:W: "line-ende" is not defined: a call of it gives
+    its first argument, and in a condition it is true
+dazzle:first-name.dsl:34:E: notAString: argument 0:
     OpenJade.Style.NoOpProcedureObj
 dazzle:first-name.dsl:34:E: notAString: argument 0:
     OpenJade.Style.NoOpProcedureObj
 [exit 1]</screen>
-    <para>Eine solche Meldung ist schwerer zu lesen.
-      <literal>notAString</literal> besagt, dass eine Zeichenkette verlangt
-      war und etwas anderes kam: Ein nicht definierter Name wird nicht als
-      solcher gemeldet, sondern steht für eine Prozedur, und
-      <literal>literal</literal> nimmt keine Prozedur an. Die Meldung kommt
-      zweimal, weil es zwei Absätze gibt. Die Zeilennummer 34 gehört
-      zum Ende des Stylesheet-Texts, nicht zum Fehler, der in Zeile 26
-      steht: Wenn ein Ausdruck erst beim Auswerten scheitert, nennt die
-      Meldung zwar die Datei, aber die Zeile hilft nicht weiter. Der
-      Beendigungsstatus ist 1. Die Regel wird übergangen, und die Absätze
-      werden verarbeitet, als hätten sie keine:</para>
+    <para>Auf die erste Zeile kommt es an. Sie nennt den Fehler, und die
+      Stelle, Zeile 26, stimmt. Es ist eine Warnung, denn der Lauf geht
+      weiter: Ein nicht definierter Name steht für eine Prozedur. Die beiden
+      Fehlermeldungen sind die Folge davon. <literal>notAString</literal>
+      besagt, dass eine Zeichenkette verlangt war und etwas anderes kam,
+      denn <literal>literal</literal> nimmt keine Prozedur an; die Meldung
+      kommt zweimal, weil es zwei Absätze gibt. Ihre Zeilennummer 34 gehört
+      zum Ende des Stylesheet-Texts: Wenn ein Ausdruck erst beim Auswerten
+      scheitert, nennt die Meldung zwar die Datei, aber die Zeile hilft
+      nicht weiter. Der Beendigungsstatus ist 1. Die Regel wird übergangen,
+      und die Absätze werden verarbeitet, als hätten sie keine:</para>
     <screen>MEMO OF 1 March
 Opening Hours
 The library is open from *ten* to six.On Sundays it is closed.</screen>
-    <para><indexterm><primary>Merkmal</primary><secondary>falsch geschriebenes</secondary></indexterm>Zum dritten Fehler sagt das Programm gar nichts. Steht
+    <para><indexterm><primary>Merkmal</primary><secondary>falsch geschriebenes</secondary></indexterm>Der dritte Fehler ist ein Tippfehler,
       <literal>font-wieght:</literal> statt
-      <literal>font-weight:</literal> da, gibt der Lauf keine Meldung aus,
-      der Beendigungsstatus ist 0, und der Titel ist nicht fett. Der Name
-      eines Merkmals, das es nicht gibt, wird übergangen. Ist etwas so
-      gesetzt, als hätten Sie es nicht verlangt, prüfen Sie zuerst die
-      Schreibweise.</para>
+      <literal>font-weight:</literal>:</para>
+    <screen>dazzle:first-weight.dsl:25:4:W: "font-wieght:" is no characteristic of
+    "paragraph", and it is ignored
+[exit 0]</screen>
+    <para>Der Titel ist nicht fett: Ein Merkmal, das es nicht gibt, wird
+      übergangen. Eine Warnung ändert den Beendigungsstatus nicht. Lesen Sie
+      also, was ein Lauf ausgibt, auch wenn er für ein Skript gelungen ist.
+      Was sonst noch zu einem Stylesheet gemeldet wird und was nicht, steht
+      in <xref linkend="command-mistakes"/>.</para>
     <para><indexterm><primary>Stylesheet</primary><secondary>ohne Seitenfolge</secondary></indexterm>Beim vierten Fehler passen zwei Dinge nicht zusammen:
       <option>-t pdf</option> und
       <filename role="made">first-text.dsl</filename>, ein Stylesheet, das

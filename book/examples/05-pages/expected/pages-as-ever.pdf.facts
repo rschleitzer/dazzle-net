@@ -1,0 +1,9 @@
+pages 2
+font Arial
+page 1: 300.0 x 140.0
+  text 40.0-56.1 y 49.9 Arial 10: "first"
+  text 40.0-72.2 y 61.9 Arial 10: "second"
+  text 40.0-59.4 y 73.9 Arial 10: "third"
+page 2: 300.0 x 140.0
+  text 40.0-85.0 y 49.9 Arial 10: "A heading"
+  text 40.0-68.9 y 61.9 Arial 10: "its text"

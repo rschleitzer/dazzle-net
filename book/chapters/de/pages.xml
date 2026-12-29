@@ -375,6 +375,9 @@ page 3: 300.0 x 140.0
   text 40.0-111.2 y 97.9 Arial 10: "a line in a group"
 page 4: 300.0 x 140.0
   text 40.0-101.7 y 49.9 Arial 10: "the next block"</screen>
+      <para>Der Abstand hinter einer Überschrift, die auf die nächste Seite
+        geht, geht nur beim korrigierten Umbruch mit
+        (<xref linkend="pages-corrected"/>).</para>
     </section>
 
     <section xml:id="pages-breaks-space">
@@ -595,7 +598,9 @@ page 2: 300.0 x 140.0
       auf derselben Höhe beginnt wie die erste; nach der letzten Spalte
       geht es in der ersten Spalte der nächsten Seite weiter. Der
       Spaltensatz endet unter seiner längsten Spalte, und was ihm folgt,
-      hat wieder die ganze Breite. Einzüge werden von den Kanten der Spalte
+      hat wieder die ganze Breite. (Eine Überschrift, die in die nächste
+      Spalte gegangen ist, zählt noch zu der, die sie verlassen hat, außer
+      beim korrigierten Umbruch: <xref linkend="pages-corrected"/>.) Einzüge werden von den Kanten der Spalte
       aus gezählt.</para>
     <para><indexterm><primary>Spaltensatz</primary><secondary>Modell</secondary></indexterm><indexterm><primary><literal>define-column-set-model</literal></primary></indexterm><indexterm><primary><literal>column-subset</literal></primary></indexterm>Ein Spaltensatzmodell hat eine einzige Spaltengruppe,
       <literal>column-subset</literal>, und diese hat eine oder mehrere
@@ -711,6 +716,8 @@ dazzle:pages-outside.dsl:18:13:E: notSupportedInPageModel: justify? in
     column-subset
 dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: keep on a
     column-set-sequence
+dazzle:pages-outside.dsl:32:13:W: "justified" is not defined: a call of it
+    gives its first argument, and in a condition it is true
 dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: fill-out #t
 dazzle:pages-outside.dsl:36:61:E: invalidPageModel: missing: x-origin of
     column
@@ -732,7 +739,10 @@ dazzle:E: a column-set-sequence without a column-set-model
       gemeldet. Als Stelle ist dann nicht das Modell angegeben, sondern das Ende des Stylesheet-Texts, für alle solchen Meldungen
       dasselbe: hier das Ende der Wurzelregel. Dem Modell
       <literal>unused</literal> fehlt die Höhe, und davon wird nichts
-      gemeldet.</para>
+      gemeldet. Die Warnung stammt vom Programm selbst, und ihre Zeile stimmt
+      (<xref linkend="command-mistakes"/>): Die Engine hat
+      <literal>justified</literal> abgelehnt, also hat niemand diesen Namen
+      definiert.</para>
     <para><indexterm><primary>Invalid value for characteristic (Meldung)</primary></indexterm>Ein Modell, das abgelehnt wurde, gibt es nicht; das besagt die
       Meldung <quote>Invalid value for characteristic</quote> (ungültiger
       Wert für ein Merkmal). Bei einem Spaltensatzmodell läuft der Befehl
@@ -822,5 +832,72 @@ page 1: 300.0 x 200.0
       geerbt, und jede Zeile eines Absatzes wird eingefärbt, von ihrem
       Einzug am Anfang bis zu ihrem Einzug am Ende. Die 4 Punkt zwischen
       den beiden Absätzen bleiben weiß.</para>
+  </section>
+
+  <section xml:id="pages-corrected">
+    <title>Der korrigierte Umbruch</title>
+    <para><indexterm significance="preferred"><primary>korrigierter Umbruch</primary></indexterm><indexterm><primary><literal>%corrected-layout%</literal></primary></indexterm><indexterm><primary>Version</primary><secondary>die Seiten anders setzt</secondary></indexterm>Vier Dinge werden nur dann richtig gesetzt, wenn das Stylesheet es
+      mit der Zeile <literal>(define %corrected-layout% #t)</literal>
+      verlangt. Ohne sie bleiben sie ausgeschaltet, denn sie können verschieben,
+      was auf einer Seite steht, und Dokumente aus der Zeit vor Version
+      0.15.0 sollen so herauskommen wie bisher. Auf der Kommandozeile bewirkt
+      <option>-V %corrected-layout%</option> dasselbe, ohne dass das
+      Stylesheet geändert wird. Der Schalter gilt für das ganze
+      Dokument:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>Einzug</primary><secondary>aus dem geerbten berechneter</secondary></indexterm>Mit einer geerbten Länge lässt sich rechnen, wie auch immer sie
+          geschrieben ist: <literal>(+ (inherited-start-indent) 14pt)</literal>
+          ergibt auch dann 14 Punkt mehr, wenn der Einzug außen eine bloße
+          Länge wie <literal>5pt</literal> ist oder niemand einen angegeben
+          hat. Ohne den Schalter geht das Merkmal verloren; eine Warnung sagt
+          das und nennt den Schalter. Ein Beispiel steht in
+          <xref linkend="text-indents"/>.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Zusammenhalt</primary></indexterm><indexterm><primary>Abstand davor und danach</primary><secondary>hinter einem gehaltenen Block</secondary></indexterm>Ein Block, der mit dem nächsten zusammengehalten wird, meist eine
+          Überschrift, nimmt den Abstand hinter sich mit, wenn er auf die
+          nächste Seite oder in die nächste Spalte geht. Ohne den Schalter
+          folgt ihm der Text dort ohne diesen Abstand.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Spaltensatz</primary><secondary>ausgeglichener</secondary></indexterm>Ein solcher Block, der eine Spalte verlassen hat, zählt nicht mehr
+          zu ihrer Höhe. Ohne den Schalter zählt er mit; was unter dem
+          Spaltensatz steht, kann dann zu tief stehen, und die Spalten werden
+          nach einer Höhe ausgeglichen, die keine von ihnen hat.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Zeilenende</primary><secondary>in einer Zeichenkette eines Stylesheets</secondary></indexterm>Ein Zeilenende zwischen zwei Wörtern in einer Zeichenkette des
+          Stylesheets, etwa in einem <literal>literal</literal>, das sich
+          über zwei Zeilen erstreckt, ist ein Leerzeichen. Ohne den Schalter
+          ist es nichts, und aus den zwei Wörtern wird eines
+          (<xref linkend="text-white"/>).</para>
+      </listitem>
+    </itemizedlist>
+    <para>Eine Überschrift mit 10 Punkt Abstand dahinter, deren Text auf der
+      ersten Seite keinen Platz mehr findet:</para>
+    <programlisting language="dsssl">(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 140pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    (line "first") (line "second") (line "third")
+    (make paragraph
+      keep-with-next?: #t space-after: 10pt
+      (literal "A heading"))
+    (line "its text")))</programlisting>
+    <programlisting language="sh">dazzle -t pdf -o pages-as-ever.pdf -d pages-corrected.dsl pages-report.sgml
+dazzle -V %corrected-layout% -t pdf -o pages-corrected.pdf \
+  -d pages-corrected.dsl pages-report.sgml</programlisting>
+    <para>Die zweite Seite, zuerst so, wie das Stylesheet sie setzt, dann mit
+      dem Schalter:</para>
+    <screen>page 2: 300.0 x 140.0
+  text 40.0-85.0 y 49.9 Arial 10: "A heading"
+  text 40.0-68.9 y 61.9 Arial 10: "its text"</screen>
+    <screen>page 2: 300.0 x 140.0
+  text 40.0-85.0 y 49.9 Arial 10: "A heading"
+  text 40.0-68.9 y 71.9 Arial 10: "its text"</screen>
+    <para>Ein neues Stylesheet sollte die Zeile von Anfang an haben. Wer sie
+      in ein altes schreibt, sieht sich die Dokumente an, die damit gesetzt
+      werden: Eine Seite kann anderswo enden.</para>
   </section>
 </chapter>

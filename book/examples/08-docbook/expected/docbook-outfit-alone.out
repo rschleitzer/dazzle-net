@@ -4,6 +4,22 @@ dazzle:E: unknownTopLevelForm
 dazzle:E: unknownTopLevelForm
 dazzle:E: unknownTopLevelForm
 dazzle:E: unknownTopLevelForm
+dazzle:docbook/dsssl/lib.dsl:193:16:W: "expt" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:docbook/dsssl/text.dsl:25:8:W: the definition of "%capitals%" is lost: the engine cannot read it
+dazzle:docbook/dsssl/text.dsl:33:35:W: "assoc" is not defined: a call of it gives its first argument, and in a condition it is true (7 times)
+dazzle:docbook/dsssl/text.dsl:33:43:W: "%capitals%" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:docbook/dsssl/text.dsl:42:7:W: "string->symbol" is not defined: a call of it gives its first argument, and in a condition it is true (2 times)
+dazzle:docbook/dsssl/labels.dsl:91:15:W: "element-number-list" is not defined: a call of it gives its first argument, and in a condition it is true (3 times)
+dazzle:docbook/dsssl/labels.dsl:184:24:W: "modulo" is not defined: a call of it gives its first argument, and in a condition it is true (3 times)
+dazzle:docbook/dsssl/filing.dsl:249:22:W: "quotient" is not defined: a call of it gives its first argument, and in a condition it is true (2 times)
+dazzle:docbook/dsssl/filing.dsl:250:66:W: "list-tail" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:docbook/dsssl/book.dsl:19:10:W: "error" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:docbook/dsssl/blocks.dsl:442:23:W: "with-mode" takes the name of a mode: with anything else the engine loses the form it stands in (3 times)
+dazzle:docbook/dsssl/lists.dsl:66:9:W: the definition of "item-mark" is lost: the engine cannot read it
+dazzle:docbook/dsssl/lists.dsl:85:5:W: "item-mark" is not defined: a call of it gives its first argument, and in a condition it is true (2 times)
+dazzle:docbook/dsssl/verbatim.dsl:99:6:W: "asis-wrap-char:" is no characteristic of "paragraph", and it is ignored
+dazzle:docbook/dsssl/verbatim.dsl:188:35:W: "remainder" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:docbook/dsssl/math.dsl:186:6:W: "grid-n-columns:" is no characteristic of "grid", and it is ignored
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic break-before
 dazzle:docbook/dsssl/dazy.dsl:113:E: notANumber: argument 0: OpenJade.Style.StringObj
@@ -11,4 +27,6 @@ dazzle:E: notAList: argument 0: OpenJade.Style.StringObj
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
 dazzle:docbook/dsssl/dazy.dsl:113:E: notANumber: argument 0: OpenJade.Style.StringObj
 dazzle:docbook/dsssl/dazy.dsl:113:E: Invalid value for characteristic keep
+dazzle:W: (cdr ...) is given an argument it does not take: the expression it stands in is lost
+dazzle:W: (+ ...) is given an inherited length that was specified as a bare length, and the engine cannot compute with it: the characteristic it stands in is lost (first at an element "programlisting"); (define %corrected-layout% #t) mends it
 [exit 1]

@@ -168,13 +168,17 @@
         </listitem>
       </varlistentry>
       <varlistentry>
-        <term><property>KeepAt</property>, <property>KeepY</property></term>
+        <term><property>KeepAt</property>, <property>KeepY</property>, <property>KeepEnd</property></term>
         <listitem>
           <para><indexterm significance="preferred"><primary>Zusammenhalt</primary></indexterm>die Folge von Zeichenoperationen, die beim nächsten Block
             bleiben muss: die Nummer ihrer ersten Operation und das y, bei
             dem sie beginnt. Gibt es keine solche Folge, ist
             <property>KeepAt</property> gleich -1. Die Folge reicht bis zum
-            Ende von <property>Ops</property>.</para>
+            Ende von <property>Ops</property>.
+            <property>KeepEnd</property> sagt, wo der Block vor der Folge
+            endete, noch über dem Abstand zwischen beiden; danach fragt nur
+            der korrigierte Umbruch
+            (<xref linkend="dev-layout-switch"/>).</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -343,7 +347,10 @@
       Aufrufers. Die Folge bleibt entweder als Ganzes bei ihm oder gar
       nicht: Ist sie so hoch wie die halbe Fläche oder höher oder beginnt
       sie am Anfang der Fläche, so bleibt sie, wo sie ist, und der
-      Seitenumbruch liegt hinter ihr.</para>
+      Seitenumbruch liegt hinter ihr. Beim korrigierten Umbruch
+      (<xref linkend="dev-layout-switch"/>) geht auch eine Folge mit, die
+      oben in einer Spalte steht, wenn deren Spaltensatz erst weiter unten
+      auf der Seite beginnt: Auf der nächsten Seite hat sie mehr Platz.</para>
     <programlisting language="dsssl">@@flines 21-dev/dev-layout-moved.dsl 13 25@@</programlisting>
     <screen>@@lines 21-dev/dev-layout-moved.pdf.facts 3 17@@</screen>
     <para><indexterm><primary>Abstand davor und danach</primary><secondary>hinter einer verschobenen Überschrift</secondary></indexterm>Das Beispiel zeigt auch einen Verlust. Hinter der ersten
@@ -352,7 +359,12 @@
       <methodname>NextColumn</methodname> löschen den ausstehenden bedingten
       Abstand, der hier aber nicht am Anfang der Seite stand, sondern
       zwischen der Überschrift und ihrem Text. Abstand mit
-      <literal>conditional?: #f</literal> bleibt.</para>
+      <literal>conditional?: #f</literal> bleibt. So ist es ohne den
+      Schalter <literal>%corrected-layout%</literal>. Mit ihm merkt sich
+      <methodname>NewPage</methodname> den ausstehenden Abstand, bevor die
+      Seite geöffnet wird, und stellt ihn hinter der Folge wieder her;
+      Seite 2 desselben Stylesheets sieht dann so aus:</para>
+    <screen>@@lines 21-dev/dev-layout-moved-corrected.pdf.facts 7 9@@</screen>
     <para>Das <literal>keep-with-next?</literal> eines Absatzes gelangt über
       <property>paraKeep_</property> zu dessen Zeilen, das einer Linie und
       einer Grafik geht unmittelbar an <methodname>MakeRoom</methodname>.
@@ -460,7 +472,11 @@
           bleiben zwei Leerzeichen stehen: Ein Leerzeichen vor dem Anfang
           eines Elements und eines an dessen Beginn werden beide gesetzt. An
           einem solchen Atom darf eine Zeile enden, wenn überhaupt umbrochen
-          wird, und der Blocksatz dehnt es;</para>
+          wird, und der Blocksatz dehnt es. Auch ein Zeilenende aus dem Text
+          eines SGML-Dokuments ist ein solches Leerzeichen, gekennzeichnet
+          mit <property>RecordEnd</property>: Es weicht jedem anderen
+          Leerzeichen neben sich, und am Ende des Absatzes nimmt
+          <methodname>FlushLines</methodname> es weg;</para>
       </listitem>
       <listitem>
         <para><constant>Space</constant> ohne Breite: eine Stelle, an der
@@ -853,24 +869,31 @@
         die Seite leer lassen, und eine Folge, die höher ist als die Seite,
         würde umsonst verschoben. Auf der dritten Seite von
         <filename>book/examples/21-dev/dev-layout-moved.cmd</filename> sind
-        von fünf Zeilen drei zusammengehalten, und sie bleiben dort.</para>
+        von fünf Zeilen drei zusammengehalten, und sie bleiben dort, mit dem
+        Schalter ebenso wie ohne ihn.</para>
     </section>
 
     <section xml:id="dev-layout-column-left">
-      <title>Eine Spalte gilt als so lang, wie sie war, bevor eine Folge sie verließ</title>
-      <para><indexterm><primary>Spaltensatz</primary><secondary>wo er endet</secondary></indexterm>Das ist eher eine Einschränkung als eine Regel.
-        <methodname>NextColumn</methodname> hält <property>Y</property> als
+      <title>Eine Folge, die eine Spalte verlassen hat, zählt dort nur ohne den Schalter mit</title>
+      <para><indexterm><primary>Spaltensatz</primary><secondary>wo er endet</secondary></indexterm><methodname>NextColumn</methodname> hält <property>Y</property> als
         Ende der Spalte fest, und zu diesem Zeitpunkt hat
         <methodname>NewPage</methodname> die zusammengehaltene Folge schon
-        abgetrennt, ohne <property>Y</property> nach oben zu rücken. Der
-        Spaltensatz endet also so weit unten, als wäre die Folge noch da, und
-        der Spaltenausgleich zählt sie doppelt. In
+        abgetrennt. Mit <property>CorrectedLayout</property> hat die Methode
+        auch <property>Y</property> auf <property>KeepEnd</property>
+        zurückgestellt, das Ende des Blocks vor der Folge, und die Spalte ist
+        so lang wie das, was in ihr steht. Ohne den Schalter bleibt
+        <property>Y</property>, wo es war: Der Spaltensatz endet so weit
+        unten, als wäre die Folge noch da, und der Spaltenausgleich zählt sie
+        doppelt. In
         <filename>book/examples/21-dev/dev-layout-low.cmd</filename> steht
-        die Zeile unter dem Spaltensatz auf einer eigenen Seite, obwohl die
-        Spalten Platz für sie lassen.</para>
-      <para>Wer das behebt, stellt <property>Y</property> dort, wo die Folge
-        abgetrennt wird, auf <property>KeepY</property> zurück, und zwar
-        nachdem <literal>oldY</literal> festgehalten ist.</para>
+        die Zeile unter dem Spaltensatz dann auf einer eigenen Seite, obwohl
+        die Spalten Platz für sie lassen:</para>
+      <screen>@@lines 21-dev/dev-layout-low.pdf.facts 7 13@@</screen>
+      <para>Mit dem Schalter steht sie unter dem Spaltensatz:</para>
+      <screen>@@lines 21-dev/dev-layout-low-corrected.pdf.facts 7 12@@</screen>
+      <para><property>Y</property> geht auf <property>KeepEnd</property>
+        zurück und nicht auf <property>KeepY</property>: Dieses liegt unter
+        dem Abstand vor der Folge, und der ist mit ihr gegangen.</para>
     </section>
 
     <section xml:id="dev-layout-space-top">
@@ -885,10 +908,56 @@
         sichert die Regel. Bei einer Seite und einer Spalte wird der bedingte
         Abstand beim Öffnen noch ein zweites Mal gelöscht; dort würde also
         eines von beidem genügen. Dieses zweite Löschen kostet eine
-        verschobene Überschrift ihren Abstand
-        (<xref linkend="dev-layout-room"/>): Fällt es weg, so ergibt nur
-        <filename>book/examples/21-dev/dev-layout-moved.cmd</filename> etwas
-        anderes, und zwar etwas Besseres.</para>
+        verschobene Überschrift ihren Abstand, wenn der Schalter nicht
+        gesetzt ist (<xref linkend="dev-layout-room"/>). Der Abstand hinter
+        einer verschobenen Folge steht nicht am Anfang; mit dem Schalter
+        stellt <methodname>NewPage</methodname> ihn deshalb in
+        <property>PendingConditional</property> wieder her, sobald die Folge
+        an ihrem Platz ist. Beides sichert das Beispiel
+        <filename>book/examples/21-dev/dev-layout-moved.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-switch">
+      <title>Eine Korrektur, die verschiebt, was richtig war, steht hinter dem Schalter</title>
+      <para><indexterm significance="preferred"><primary><literal>%corrected-layout%</literal></primary></indexterm><indexterm><primary><property>CorrectedLayout</property></primary></indexterm>Programme setzen Dokumente, die niemand ansieht, mit Stylesheets, an
+        denen so lange probiert wurde, bis die Seite stimmte. Hatte der
+        Umbruch einen Fehler, so wurde mit dem Fehler probiert: Jemand hat
+        den Abstand hinter einer Überschrift etwas größer gemacht oder
+        hingenommen, dass eine Zeile auf die nächste Seite ging. Eine
+        Korrektur verschiebt eine solche Seite, obwohl auf ihr nichts falsch
+        war. Darum gilt sie nur, wenn ein Stylesheet sie mit
+        <literal>(define %corrected-layout% #t)</literal> verlangt
+        (<xref linkend="pages-corrected"/>).
+        <classname>StylesheetRun</classname> sucht die Definition, wenn das
+        Stylesheet gelesen ist, und hält die Antwort in
+        <property>CorrectedLayout</property> bereit; das Werkzeug und die API
+        geben sie an den Builder weiter, der Builder an den
+        Renderer und dieser an jeden
+        <classname>PdfLayout</classname>, auch bei den Versuchen
+        (<xref linkend="dev-layout-same-again"/>).</para>
+      <para>Vier Korrekturen stehen dahinter: der Abstand hinter einer
+        verschobenen Folge und die Höhe der Spalte, die sie verlassen hat,
+        beide weiter oben; in <classname>Watched</classname> das Rechnen
+        mit einer geerbten Länge, bei dem die Engine das Merkmal verliert;
+        und im Builder das Zeilenende zwischen zwei Wörtern einer
+        Zeichenkette des Stylesheets
+        (<xref linkend="dev-engine-tree"/>). Es ist ein Schalter, nicht
+        vier, denn ein Stylesheet wurde entweder mit
+        dem alten Umbruch erprobt oder nicht. Eine spätere Korrektur
+        dieser Art kann nicht einfach dazukommen: Sobald ein Release den
+        Schalter hat, gibt es Stylesheets, die mit ihm erprobt sind, so wie
+        er ist.</para>
+      <para>Ohne den Schalter gilt eine Korrektur, wenn das bisherige
+        Ergebnis für jeden Leser falsch war: zwei Wörter in einem, ein Text
+        auf einem anderen, eine Ausnahme. Ob es so ist, zeigt sich, wenn man
+        viele Dokumente mit beiden Programmen setzt: Kommt eines, das richtig
+        war, anders heraus, so gehört die Korrektur hinter den Schalter. Die
+        Beispiele
+        <filename>book/examples/21-dev/dev-layout-moved.cmd</filename> und
+        <filename>book/examples/21-dev/dev-layout-low.cmd</filename>, die
+        ihre Seiten mit und ohne ihn setzen, und
+        <filename>book/examples/06-text/text-inherited.cmd</filename>
+        sichern die Regel.</para>
     </section>
 
     <section xml:id="dev-layout-top">
@@ -1102,8 +1171,9 @@
       <title>Ein Versuch setzt so, wie der letzte Durchgang setzen wird</title>
       <para><indexterm><primary>zwei Durchgänge</primary></indexterm>Eine Höhe für einen Spaltensatz taugt nur, wenn der letzte
         Durchgang die Spalten ebenso füllt wie der Versuch. Darum bekommt ein
-        Versuch dieselben bekannten Seiten, dieselben Schriften und dieselben
-        Höhen für die vorangehenden Spaltensätze wie der letzte Durchgang,
+        Versuch dieselben bekannten Seiten, dieselben Schriften, dieselben
+        Höhen für die vorangehenden Spaltensätze und dasselbe
+        <property>CorrectedLayout</property> wie der letzte Durchgang,
         und was immer der letzte Durchgang neu bekommt, bekommen auch die
         Versuche.
         Die Spaltensätze werden in der Reihenfolge gezählt, in der sie

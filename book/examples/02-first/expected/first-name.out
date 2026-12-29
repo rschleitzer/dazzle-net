@@ -1,3 +1,4 @@
+dazzle:first-name.dsl:26:13:W: "line-ende" is not defined: a call of it gives its first argument, and in a condition it is true
 dazzle:first-name.dsl:34:E: notAString: argument 0: OpenJade.Style.NoOpProcedureObj
 dazzle:first-name.dsl:34:E: notAString: argument 0: OpenJade.Style.NoOpProcedureObj
 [exit 1]

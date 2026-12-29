@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<!DOCTYPE letter [
+<!ELEMENT letter (p)*>
+<!ELEMENT p (#PCDATA)>
+]>
+<letter><p>To whom it may concern</p></letter>

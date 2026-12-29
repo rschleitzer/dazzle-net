@@ -162,12 +162,14 @@ page 1: 300.0 x 200.0
       <title>Computed Widths</title>
       <para><indexterm><primary>length</primary><secondary>computed</secondary></indexterm><indexterm><primary><literal>display-size</literal></primary></indexterm><literal>(table-unit 2)</literal> takes a whole number, and the result
         can only be given as it is. To compute with it, or with
-        <literal>(display-size)</literal>, is not possible: a flow object
+        <literal>(display-size)</literal>, is not possible (<literal>display-size</literal> is a procedure
+        the engine does not have): a flow object
         with such a value for one of the characteristics of this chapter
         that are not inherited (<literal>width</literal>,
         <literal>table-width</literal>, <literal>length</literal>,
         <literal>max-width</literal>, <literal>max-height</literal>) is left
-        out, without a message. By itself <literal>(display-size)</literal>
+        out. A warning names the procedure that could not compute, not the
+        flow object. By itself <literal>(display-size)</literal>
         gives nothing either: the length counts as not given, for most of
         these with the message <quote>Invalid value for
         characteristic</quote>.</para>
@@ -177,6 +179,10 @@ page 1: 300.0 x 200.0
         (make table-row (cell "a") (cell "b")))
       (make rule length: (* 0.5 (display-size)))
       (make rule length: (* 0.5 80pt)))))</programlisting>
+      <screen>dazzle:tables-computed.dsl:19:33:W: "display-size" is not defined: a call of
+    it gives its first argument, and in a condition it is true
+dazzle:W: (* ...) is given an argument it does not take: the expression it
+    stands in is lost</screen>
       <screen>page 1: 300.0 x 400.0
   text 50.0-55.6 y 59.9 Arial 10: "a"
   text 100.0-105.6 y 59.9 Arial 10: "b"
@@ -1003,10 +1009,11 @@ page 1: 300.0 x 400.0
     <section xml:id="tables-graphics-formats">
       <title>Formats</title>
       <para><indexterm><primary>graphic</primary><secondary>format</secondary></indexterm><indexterm><primary>PNG</primary></indexterm><indexterm><primary>JPEG</primary></indexterm>The files are read by PDFsharp. What it cannot read is left out, and
-        so is a file that is not there: <emphasis>nothing is said of
-        it</emphasis>, and the text closes up as if there were no picture.
-        Whoever sets a document with pictures looks at the PDF, or lets the
-        program that makes it check the files.</para>
+        so is a file that is not there, and the text closes up as if there
+        were no picture. A warning names each such file; the exit status
+        stays 0, so a script looks at the warnings
+        (<xref linkend="command-mistakes"/>), and a program has them handed
+        over (<xref linkend="library-warnings"/>).</para>
       <informaltable>
         <tgroup cols="2">
           <thead><row><entry>Format</entry><entry>Set</entry></row></thead>
@@ -1044,6 +1051,16 @@ page 1: 300.0 x 400.0
   text 50.0-90.5 y 228.8 Arial 10: "picture.tif"
   text 50.0-98.3 y 240.8 Arial 10: "picture.svg"
   text 50.0-102.2 y 252.8 Arial 10: "nothing.png"</screen>
+      <para>and these are the warnings:</para>
+      <screen>dazzle:W: the graphic "./deep.png" cannot be read (what can: PNG, JPEG, BMP):
+    it is left out
+dazzle:W: the graphic "./picture.gif" cannot be read (what can: PNG, JPEG,
+    BMP): it is left out
+dazzle:W: the graphic "./picture.tif" cannot be read (what can: PNG, JPEG,
+    BMP): it is left out
+dazzle:W: the graphic "./picture.svg" cannot be read (what can: PNG, JPEG,
+    BMP): it is left out
+dazzle:W: the graphic "./nothing.png" is not there: it is left out</screen>
       <para><indexterm><primary><literal>notation-system-id</literal></primary></indexterm><indexterm><primary>SVG</primary></indexterm>The file is known by its content. <literal>notation-system-id</literal>
         is not read. A drawing in SVG has to be turned into a PDF
         first.</para>

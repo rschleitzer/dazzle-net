@@ -221,6 +221,11 @@ both-out/OpenSP.dll</screen>
       schreibt keine Datei. Wenn Ihr Programm 0 Bytes als <quote>nichts zu
       drucken</quote> verstanden hat, muss es nun diese Ausnahme
       abfangen.</para>
+    <para>Die Seiten fallen aus wie bisher. Was sich besser setzen ließe,
+      wartet darauf, dass das Stylesheet es verlangt
+      (<xref linkend="pages-corrected"/>). Und wer Warnungen haben will,
+      bekommt sie jetzt von der Bibliothek
+      (<xref linkend="library-warnings"/>).</para>
     <para><indexterm><primary>Paket</primary><secondary>Aktualisieren und Entfernen</secondary></indexterm><indexterm><primary>Aktualisieren</primary></indexterm><indexterm><primary>Entfernen</primary></indexterm><command>dotnet add package Dazzle.Pdf</command>, noch einmal
       ausgeführt, hebt den Verweis auf die neueste Version an;
       <command>dotnet list package --outdated</command> sagt, ob es eine

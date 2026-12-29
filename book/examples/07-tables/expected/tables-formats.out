@@ -1,0 +1,5 @@
+dazzle:W: the graphic "./deep.png" cannot be read (what can: PNG, JPEG, BMP): it is left out
+dazzle:W: the graphic "./picture.gif" cannot be read (what can: PNG, JPEG, BMP): it is left out
+dazzle:W: the graphic "./picture.tif" cannot be read (what can: PNG, JPEG, BMP): it is left out
+dazzle:W: the graphic "./picture.svg" cannot be read (what can: PNG, JPEG, BMP): it is left out
+dazzle:W: the graphic "./nothing.png" is not there: it is left out

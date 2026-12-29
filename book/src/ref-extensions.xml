@@ -25,13 +25,15 @@
       name. The rest is what goes wrong:</para>
     <itemizedlist>
       <listitem>
-        <para><indexterm><primary>public identifier</primary><secondary>misspelt</secondary></indexterm>A misspelt identifier is no error. The characteristic is then
+        <para><indexterm><primary>public identifier</primary><secondary>misspelt</secondary></indexterm>A misspelt identifier is no error, and no message tells it, since
+          the stylesheet may be meant for another program too. The
+          characteristic is then
           one the program does not have: it may be specified, takes any
           value, and does nothing. If an extension has no effect, its
           identifier is the first thing to look at.</para>
       </listitem>
       <listitem>
-        <para>The same holds for a characteristic that is not declared at all, and in Jade for those listed here: a stylesheet that declares them runs there without them.</para>
+        <para>The same holds for a characteristic that is not declared at all, but then a warning says that it is none, and in Jade for those listed here: a stylesheet that declares them runs there without them.</para>
       </listitem>
       <listitem>
         <para>A value of the wrong kind, here a string for a length, is
@@ -41,15 +43,16 @@
       <listitem>
         <para>Of a flow object class that is not known, for its identifier
           or for want of a declaration, the content is set as that of a
-          <literal>sequence</literal>. The characteristics of the class
+          <literal>sequence</literal>; only the missing declaration gives a
+          warning. The characteristics of the class
           are passed over. An inherited one specified on it, a
           <literal>font-size</literal> say, holds only until the next
           flow object ends, whether that is in it or behind it.</para>
       </listitem>
       <listitem>
         <para>A <literal>declare-characteristic</literal> without an
-          initial value makes the engine lose the rest of the stylesheet,
-          without a message.</para>
+          initial value makes the engine lose the rest of the stylesheet. A
+          warning names the place of the declaration.</para>
       </listitem>
     </itemizedlist>
     <para><indexterm><primary>characteristic</primary><secondary>extension</secondary></indexterm>Every extension characteristic but <literal>column-set</literal>

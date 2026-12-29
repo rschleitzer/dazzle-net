@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!DOCTYPE text [
+<!ELEMENT text (title, para, note)>
+<!ELEMENT (title | para | note) (#PCDATA)>
+]>
+<text>
+<title>Tides</title>
+<para>High water comes twice a day.</para>
+<note>So does low water.</note>
+</text>

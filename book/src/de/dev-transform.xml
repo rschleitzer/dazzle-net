@@ -325,10 +325,13 @@
       <para><indexterm><primary><methodname>hasNIC</methodname></primary></indexterm><indexterm><primary><methodname>setNIC</methodname></primary></indexterm>Zu jedem Namen, den <methodname>setNIC</methodname> kennt, sagt
         <methodname>hasNIC</methodname> ja, und umgekehrt. Sagt
         <methodname>hasNIC</methodname> nein, so wird der Wert nie
-        übergeben, und niemand erfährt davon: Die Engine übergeht ein
-        Schlüsselwort, das sie nicht kennt. Sagt es ja und tut
+        übergeben: Die Engine übergeht ein Schlüsselwort, das sie nicht
+        kennt. Wer das Stylesheet schreibt, erfährt davon, denn auch die
+        Prüfung fragt <methodname>hasNIC</methodname>
+        (<xref linkend="dev-engine-check"/>). Sagt es ja und tut
         <methodname>setNIC</methodname> nichts, so hat das Stylesheet ein
-        Merkmal, das angenommen wird und ohne Wirkung bleibt. Beides zeigt
+        Merkmal, das angenommen wird und ohne Wirkung bleibt, und niemand
+        erfährt davon. Beides zeigt
         sich an einem Beispiel, in dem das Merkmal vorkommt, wie
         <literal>attributes:</literal> in
         <literal>generate-attributes</literal>.</para>

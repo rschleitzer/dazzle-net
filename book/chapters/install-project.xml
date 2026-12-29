@@ -208,7 +208,7 @@ both-out/OpenSP.dll</screen>
   <section xml:id="install-project-update">
     <title>Updating and Removing</title>
     <para><emphasis>From a version before 0.15.0</emphasis> there is one
-      change a program has to know
+      change a program has to be ready for
       <indexterm><primary>version</primary><secondary>what changed for callers of the library</secondary></indexterm>.
       Where a run gave no page, because the stylesheet made no page
       sequence or <filename role="made">sgml</filename> was missing, the
@@ -216,6 +216,11 @@ both-out/OpenSP.dll</screen>
       <classname>DssslProcessingException</classname> and writes no file.
       Whoever took 0 bytes for <quote>nothing to print</quote> catches the
       exception instead.</para>
+    <para>Pages come out as before. What could be set better waits until the
+      stylesheet asks for it
+      (<xref linkend="pages-corrected"/>). And the library now has a list of
+      warnings for whoever wants it
+      (<xref linkend="library-warnings"/>).</para>
     <para><indexterm><primary>package</primary><secondary>updating and removing it</secondary></indexterm><indexterm><primary>updating</primary></indexterm><indexterm><primary>uninstalling</primary></indexterm><command>dotnet add package Dazzle.Pdf</command> once more raises
       the reference to the newest version;
       <command>dotnet list package --outdated</command> says whether there

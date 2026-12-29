@@ -386,9 +386,19 @@ endNode</screen>
       dass es keinen Knoten zu schließen gibt.</para>
     <para><indexterm><primary>Leerraum</primary></indexterm><methodname>characters</methodname> bereinigt den Leerraum schon
       beim Entgegennehmen des Texts: Wenn die Merkmale nicht verlangen, ihn
-      zu erhalten (<property>Verbatim</property>), wird eine Folge von
-      Leerzeichen, Tabulatoren und Zeilenvorschüben zu einem einzigen
-      Leerzeichen, und ein Wagenrücklauf wird weggelassen. Der Rest,
+      zu erhalten (<property>Verbatim</property>), wird eine
+      Leerraumfolge zu einem einzigen Leerzeichen. Ein Wagenrücklauf ist
+      das Zeilenende eines SGML-Dokuments. Im Text des Dokuments, der über
+      <methodname>charactersFromNode</methodname> kommt, geht er an den
+      Umbruch weiter; dieser weiß, ob der Absatz dort endet
+      (<xref linkend="dev-layout-atoms"/>). In einer Zeichenkette des
+      Stylesheets ist er nichts, denn dort hat nur der Autor des Stylesheets
+      die Zeile gewechselt, und auch eine lange Adresse darf dort umbrochen
+      sein. Nur mit <property>CorrectedLayout</property> ist er zwischen zwei
+      Wörtern ein Leerzeichen (<xref linkend="dev-layout-switch"/>); am
+      Anfang und am Ende der Zeichenkette und neben anderem Leerraum bleibt
+      er nichts.
+      Der Rest,
       nämlich Leerzeichen, die an der Grenze zweier Textstücke
       zusammentreffen, ist Sache des Umbruchs.</para>
   </section>
@@ -580,6 +590,22 @@ endNode</screen>
             <entry>Ausnahme</entry>
           </row>
           <row>
+            <entry>Fehler im Stylesheet, die die Engine
+              übergeht</entry>
+            <entry>werden als Warnungen ausgegeben, Status 0; eine Form, die
+              wegen einer Klammer verloren geht, als Fehler, Status
+              1</entry>
+            <entry>keine Ausnahme: in <property>Warnings</property> des
+              Ergebnisses oder an die übergebene Funktion</entry>
+          </row>
+          <row>
+            <entry>Bilder und unter Linux Schriften, die nicht da sind,
+              <property>Warnings</property> des Builders</entry>
+            <entry>werden als Warnungen ausgegeben, wenn das PDF geschrieben
+              ist, Status 0</entry>
+            <entry>ebenso</entry>
+          </row>
+          <row>
             <entry>was das Backend nicht setzen kann,
               <property>Errors</property></entry>
             <entry>wird am Ende ausgegeben, bevor das PDF geschrieben wird;
@@ -679,7 +705,7 @@ dev-engine-map: dev-engine-map-api.pdf</screen>
           der Text sammelt, und <methodname>ThrowOnErrors</methodname>
           holt diesen Text nach dem Dokument, nach dem Stylesheet und nach
           der Verarbeitung ab. Ist irgendetwas da, so wird eine Ausnahme
-          ausgelöst: Eine Warnung würde ebenso viel zählen wie ein
+          ausgelöst: Eine Warnung der Engine zählt ebenso viel wie ein
           Fehler.</para>
       </listitem>
       <listitem>
@@ -701,11 +727,18 @@ dev-engine-map: dev-engine-map-api.pdf</screen>
           Ausnahme, und macht eine Zeile daraus.</para>
       </listitem>
     </orderedlist>
-    <para>Zu diesen dreien kommt ein vierter Weg: das Schweigen. Einen
-      unbekannten Namen, eine fehlende Klammer und ein unbekanntes
-      Schlüsselwort von <literal>make</literal> meldet die Engine nicht;
-      daraus wird eine Regel ohne Wirkung oder ein leeres
-      Ergebnis.</para>
+    <para><indexterm><primary>Warnung</primary></indexterm>Zu diesen dreien kommt, was die Engine übergeht: ein unbekannter
+      Name, eine fehlende Klammer, ein unbekanntes Schlüsselwort von
+      <literal>make</literal>. Die Engine meldet nichts davon; es wird
+      daraus eine Regel ohne Wirkung oder ein leeres Ergebnis.
+      <classname>StylesheetRun</classname> findet das meiste davon neben der
+      Engine her und sammelt es als Textzeilen, nicht als Meldungen, in
+      <property>LostForms</property> und <property>Warnings</property>
+      (<xref linkend="dev-engine-check"/>). Durch den
+      <code>Messenger</code> gehen diese Zeilen nicht, denn bei der API wird
+      alles, was dort ankommt, zu einer Ausnahme. Für das, was sich erst im
+      Umbruch zeigt, hat der Builder ein eigenes
+      <property>Warnings</property>.</para>
   </section>
 
   <section xml:id="dev-engine-must">
@@ -921,9 +954,9 @@ page 1: 595.3 x 841.9
 
     <section xml:id="dev-engine-cannot">
       <title>Was nicht gesetzt werden kann, wird gemeldet</title>
-      <para>Das meiste, was das Backend nicht kennt, wird ohne Meldung
-        übergangen, und anders geht es nicht: Die Engine ruft eine Methode
-        auf, die das Backend nicht hat. Hat das Backend die Methode, kann
+      <para>Ein Merkmal, das die Engine kennt und das Backend nicht, wird
+        ohne Meldung übergangen, und anders geht es nicht: Die Engine ruft
+        eine Methode auf, die das Backend nicht hat. Hat das Backend die Methode, kann
         aber nicht leisten, was verlangt wird, so rät es nicht: Der
         Builder fügt <property>Errors</property> einen Satz hinzu, der
         Umbruch löst eine Ausnahme aus. Beide Meldungen nennen die Klasse
@@ -961,7 +994,8 @@ page 1: 595.3 x 841.9
         ihrer Grove-Verwaltung, über <methodname>readEntity</methodname>,
         und wenn diese antwortet, es gebe keine, wird das nicht gemeldet:
         <literal>map</literal> und <literal>cadr</literal> sind dann
-        unbekannte Namen, und Regeln gehen ohne Meldung verloren. Darum
+        unbekannte Namen, Regeln gehen verloren, und nur die Prüfung aus
+        dem nächsten Abschnitt weist darauf hin. Darum
         antworten beide Grove-Verwaltungen mit
         <methodname>SgmlFiles.Read</methodname>. Diese Methode findet die
         Datei neben dem Katalog oder unter den mitgelieferten, auch in einem
@@ -971,6 +1005,65 @@ page 1: 595.3 x 841.9
         <literal>dev-engine-ways-api</literal> sichern die Regel; ihr
         zweites Stylesheet ergibt ohne <literal>map</literal> keine
         Seite.</para>
+    </section>
+
+    <section xml:id="dev-engine-check">
+      <title>Die Prüfung sieht nur nach</title>
+      <para><indexterm significance="preferred"><primary><classname>StylesheetCheck</classname></primary></indexterm><indexterm><primary><filename>src/pdf/StylesheetCheck.cs</filename></primary></indexterm><classname>StylesheetCheck</classname> sagt, was die Engine in einem
+        Stylesheet übergeht. Die Prüfung darf an den Seiten nichts ändern
+        und nichts behaupten, was nicht stimmt. Dafür sorgt
+        viererlei:</para>
+      <itemizedlist>
+        <listitem>
+          <para><emphasis>Sie liest denselben Text.</emphasis>
+            <methodname>StylesheetRun.Parse</methodname> übergibt ihr jeden
+            Rumpf des Stylesheets, unmittelbar bevor die Engine ihn liest,
+            mit aufgelösten Entitäten; danach wird die Quelle zurückgespult
+            oder, wenn sie eine eigene Datei ist, noch einmal geöffnet. Wer
+            die Datei selbst öffnete, sähe einen anderen Text als die Engine
+            und nennte andere Zeilen.</para>
+        </listitem>
+        <listitem>
+          <para><emphasis>Sie fragt die Engine, was diese
+            kennt.</emphasis> Ob ein Name definiert ist, ob es eine
+            Flow-Objekt-Klasse gibt und ob diese ein Merkmal hat, fragt sie
+            den Interpreter, wenn alles gelesen ist. Eine eigene Liste wäre
+            mit der nächsten Version der Engine falsch, und die
+            Erweiterungen des Backends stünden nicht darin.</para>
+        </listitem>
+        <listitem>
+          <para><emphasis>Sie schweigt, wenn sie nicht sicher
+            ist.</emphasis> Ein Name gilt als bekannt, wenn ihn irgendetwas
+            in der Form bindet, wie tief auch immer, und eine Klammer gilt
+            nur dann als fehlend, wenn die Klammern des Texts nicht
+            aufgehen. Eine falsche Warnung
+            kostet das Vertrauen in alle anderen; ein übersehener Fehler
+            ist nicht schlimmer als bisher.</para>
+        </listitem>
+        <listitem>
+          <para><emphasis>Sie beendet nie einen Lauf.</emphasis> Aufgerufen
+            wird sie über <methodname>Looking</methodname>; diese Methode
+            fängt jede Ausnahme ab, außer der wegen Speichermangels. Dann
+            fehlen die Warnungen, aber die Seiten sind da.</para>
+        </listitem>
+      </itemizedlist>
+      <para><indexterm><primary><classname>Watched</classname></primary></indexterm>Was sich erst zeigt, während das Stylesheet läuft, bemerkt
+        <classname>Watched</classname>: Ein solches Objekt tritt an die
+        Stelle jeder Prozedur der Engine, die das Stylesheet nennt, ruft sie
+        auf und sieht nach, ob das Ergebnis ein Fehler ist, ohne dass eine
+        Meldung dazugekommen ist. Zurück gibt es, was die Engine geliefert
+        hat. Die einzige Ausnahme steht hinter dem Schalter
+        (<xref linkend="dev-layout-switch"/>).</para>
+      <para>Eine verlorene Form ist <literal>E</literal>, und der Status des
+        Werkzeugs wird 1; alles andere ist <literal>W</literal>. Die API
+        löst in keinem der beiden Fälle eine Ausnahme aus, denn ein
+        Stylesheet mit einem solchen Fehler kann seit Jahren die richtigen
+        Seiten ergeben. Die Beispiele
+        <filename>book/examples/03-command/command-mistakes.cmd</filename>
+        und
+        <filename>book/examples/09-library/library-warnings.cs</filename>
+        sichern die Regel; dass eine Ausnahme in der Prüfung abgefangen
+        wird, sichert nichts.</para>
     </section>
 
     <section xml:id="dev-engine-again">
@@ -984,8 +1077,12 @@ page 1: 595.3 x 841.9
         <classname>DssslProcessor</classname> darum einen zweiten, dessen
         Grove-Verwaltung kein <literal>builtins.dsl</literal> hat, und löst
         die erste Ausnahme nur aus, wenn auch der zweite Lauf mit einer
-        endet. Das gilt nicht, wenn der Stream des Aufrufers versagt: Er
-        kann schon einen Teil des PDFs enthalten. Es gilt auch nicht, wenn
+        endet. Gelingt er, so sagt eine Warnung, dass das Dokument wie vor
+        0.15.0 gesetzt wurde und was der Fehler war. Geprüft wird das
+        Stylesheet im zweiten Lauf nicht: Er kennt keine der Prozeduren aus
+        der Datei, und jede würde gemeldet. Einen zweiten Lauf gibt es
+        nicht, wenn der Stream des Aufrufers versagt: Er
+        kann schon einen Teil des PDFs enthalten. Es gibt ihn auch nicht, wenn
         keine Schrift gefunden wird, denn daran änderte ein zweiter Lauf
         nichts. Das Werkzeug, dessen
         Meldungen ein Mensch liest, kennt keinen zweiten Lauf. Wer aus

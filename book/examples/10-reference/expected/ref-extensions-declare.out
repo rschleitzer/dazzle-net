@@ -1,2 +1,3 @@
 dazzle:ref-extensions-declare.dsl:22:63:E: Invalid value for characteristic letter-spacing
+dazzle:ref-extensions-declare.dsl:20:20:W: "undeclared:" is no characteristic of "paragraph", and it is ignored
 [exit 1]

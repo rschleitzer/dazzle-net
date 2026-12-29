@@ -12,7 +12,10 @@ using Char = System.UInt32;
 /// </summary>
 /// <remarks>
 /// Every method throws a <see cref="DssslProcessingException"/> where the document or the stylesheet has an error the
-/// engine reports, and where there would be no page: never an empty PDF.
+/// engine reports, and where there would be no page: never an empty PDF. What the engine passes over in silence (a name
+/// nobody defined, a characteristic it does not know, a parenthesis that is missing) ends nothing: it is handed to the
+/// <c>warning</c> of the overloads that have one, and is in <see cref="PdfResult.Warnings"/>. Nothing is written to
+/// the console.
 /// </remarks>
 public static class DssslProcessor
 {
@@ -27,7 +30,15 @@ public static class DssslProcessor
     public static void GeneratePdf(string xmlPath, string dssslPath, Stream output,
         string? catalogPath = null)
     {
-        Generate(xmlPath, dssslPath, output, catalogPath);
+        Generate(xmlPath, dssslPath, output, catalogPath, out _);
+    }
+
+    /// <summary>As above, and hands every warning to <paramref name="warning"/> after the PDF is written.</summary>
+    public static void GeneratePdf(string xmlPath, string dssslPath, Stream output,
+        string? catalogPath, Action<string> warning)
+    {
+        Generate(xmlPath, dssslPath, output, catalogPath, out var warnings);
+        foreach (var each in warnings) warning(each);
     }
 
     /// <summary>
@@ -38,8 +49,8 @@ public static class DssslProcessor
         string? catalogPath = null)
     {
         using var ms = new MemoryStream();
-        var locations = Generate(xmlPath, dssslPath, ms, catalogPath);
-        return new PdfResult(ms.ToArray(), locations);
+        var locations = Generate(xmlPath, dssslPath, ms, catalogPath, out var warnings);
+        return new PdfResult(ms.ToArray(), locations) { Warnings = warnings };
     }
 
     // Before 0.15.0 the library did not read builtins.dsl: a call of one of its procedures gave its first argument, and
@@ -47,18 +58,27 @@ public static class DssslProcessor
     // that was set before is set now, a run that ends in an error is made again as it was; the error counts where that
     // one ends in one too.
     private static IReadOnlyDictionary<string, PdfElementLocation> Generate(string xmlPath, string dssslPath,
-        Stream output, string? catalogPath)
+        Stream output, string? catalogPath, out IReadOnlyList<string> warnings)
     {
         catalogPath ??= BundledCatalogPath();
         try
         {
-            return Generate(xmlPath, dssslPath, output, catalogPath, true);
+            return Generate(xmlPath, dssslPath, output, catalogPath, true, out warnings);
         }
         catch (StylesheetException e)
         {
             try
             {
-                return Generate(xmlPath, dssslPath, output, catalogPath, false);
+                var locations = Generate(xmlPath, dssslPath, output, catalogPath, false, out warnings);
+                // (what the first run noticed: the second one knows none of the procedures of builtins.dsl)
+                warnings =
+                [
+                    .. (e.InnerException as DssslProcessingException)?.Warnings ?? [],
+                    "W: set as before 0.15.0, without builtins.dsl, for with it there is an error: "
+                        + e.Message.Replace("\r", "").Replace("\n", " "),
+                    .. warnings
+                ];
+                return locations;
             }
             catch (Exception)
             {
@@ -75,7 +95,7 @@ public static class DssslProcessor
     private sealed class StylesheetException(Exception inner) : Exception(inner.Message, inner);
 
     private static IReadOnlyDictionary<string, PdfElementLocation> Generate(string xmlPath, string dssslPath,
-        Stream output, string catalogPath, bool builtins)
+        Stream output, string catalogPath, bool builtins, out IReadOnlyList<string> warnings)
     {
 
         // Coding system: XMLCodingSystem takes the encoding from the XML declaration (UTF-8 without one).
@@ -100,7 +120,7 @@ public static class DssslProcessor
 
         // Messenger: captures errors with file:line:column location
         var messageStream = new StrOutputCharStream();
-        var messenger = new MessageReporter(messageStream);
+        var messenger = new CountingReporter(messageStream);
 
         // Merge xml.dcl + document path into one sysid (xml.dcl tells OpenSP this is XML)
         var xmlDclPath = Path.Combine(
@@ -131,7 +151,7 @@ public static class DssslProcessor
 
         try
         {
-            return Set(rootNode, dssslPath, output, catalogPath, builtins, entityManager, systemCharset, messageStream, messenger);
+            return Set(rootNode, dssslPath, output, catalogPath, builtins, entityManager, systemCharset, messageStream, messenger, out warnings);
         }
         // (not where the caller's stream fails, which may have a part of the PDF, nor where no font is found)
         catch (Exception e) when (builtins && !e.Data.Contains(Final) && e is not (IOException or ObjectDisposedException or OperationCanceledException))
@@ -142,7 +162,7 @@ public static class DssslProcessor
 
     private static IReadOnlyDictionary<string, PdfElementLocation> Set(NodePtr rootNode, string dssslPath, Stream output,
         string catalogPath, bool builtins, ExtendEntityManager entityManager, CharsetInfo systemCharset,
-        StrOutputCharStream messageStream, MessageReporter messenger)
+        StrOutputCharStream messageStream, CountingReporter messenger, out IReadOnlyList<string> warnings)
     {
         // Parse the DSSSL specification
         var specParams = new SgmlParser.Params();
@@ -156,28 +176,53 @@ public static class DssslProcessor
         // Create FOT builder and style engine
         var extensions = PdfFOTBuilder.GetExtensions();
         var groveManager = new SimpleGroveManager(Path.GetDirectoryName(catalogPath), builtins);
-        var stylesheet = new StylesheetRun(messenger, groveManager, false, false, extensions);
+        var stylesheet = new StylesheetRun(messenger, groveManager, false, false, extensions)
+        {
+            // an error that was reported ends the run below; only one that was not is a warning
+            MessageCount = () => messenger.Count,
+            Check = builtins
+        };
 
         stylesheet.Parse(specParser, systemCharset, new StringC());
-        ThrowOnErrors(messageStream, "DSSSL stylesheet parsing failed");
+        ThrowOnErrors(messageStream, "DSSSL stylesheet parsing failed", stylesheet);
 
         // Process document → FOT builder → PDF
-        var fotBuilder = new PdfFOTBuilder(messenger, "");
+        var fotBuilder = new PdfFOTBuilder(messenger, "") { CorrectedLayout = stylesheet.CorrectedLayout };
         stylesheet.Process(rootNode, fotBuilder);
-        ThrowOnErrors(messageStream, "DSSSL processing failed");
+        ThrowOnErrors(messageStream, "DSSSL processing failed", stylesheet);
         if (fotBuilder.Errors.Count > 0)
-            throw new DssslProcessingException("DSSSL processing failed:\n" + string.Join("\n", fotBuilder.Errors.Distinct()));
+            throw new DssslProcessingException("DSSSL processing failed:\n" + string.Join("\n", fotBuilder.Errors.Distinct()),
+                Of(stylesheet));
         try
         {
             fotBuilder.Finish(output);
         }
-        catch (DssslProcessingException e) when (!File.Exists(catalogPath))
+        catch (DssslProcessingException e)
         {
-            // without it no stylesheet is found to be one, and nothing else says so
-            throw new DssslProcessingException($"{e.Message} (the SGML catalog \"{catalogPath}\" is not there)");
+            // what the engine passed over is the likely reason, or a catalog that is not there: without it no stylesheet
+            // is found to be one, and nothing else says so
+            var catalog = File.Exists(catalogPath) ? "" : $" (the SGML catalog \"{catalogPath}\" is not there)";
+            var noticed = Of(stylesheet);
+            var told = new DssslProcessingException(string.Join("\n", noticed.Prepend(e.Message + catalog)), noticed);
+            if (e.Data.Contains(Final)) told.Data[Final] = true;
+            throw told;
         }
+        warnings = [.. Of(stylesheet), .. fotBuilder.Warnings];
         return fotBuilder.ElementLocations;
     }
+
+    private sealed class CountingReporter(OutputCharStream stream) : MessageReporter(stream)
+    {
+        public int Count { get; private set; }
+
+        public override void dispatchMessage(Message message)
+        {
+            Count++;
+            base.dispatchMessage(message);
+        }
+    }
+
+    private static System.Collections.Generic.List<string> Of(StylesheetRun stylesheet) => [.. stylesheet.LostForms, .. stylesheet.Warnings];
 
     /// <summary>
     /// Process an XML document with a DSSSL stylesheet and write PDF to a file. The file is written when the PDF is
@@ -188,6 +233,15 @@ public static class DssslProcessor
         string? catalogPath = null)
     {
         File.WriteAllBytes(outputPath, GeneratePdfBytes(xmlPath, dssslPath, catalogPath));
+    }
+
+    /// <summary>As above, and hands every warning to <paramref name="warning"/> after the PDF is written.</summary>
+    public static void GeneratePdf(string xmlPath, string dssslPath, string outputPath,
+        string? catalogPath, Action<string> warning)
+    {
+        var result = GeneratePdfWithLocations(xmlPath, dssslPath, catalogPath);
+        File.WriteAllBytes(outputPath, result.Pdf);
+        foreach (var each in result.Warnings) warning(each);
     }
 
     /// <summary>
@@ -202,18 +256,27 @@ public static class DssslProcessor
         return ms.ToArray();
     }
 
+    /// <summary>As above, and hands every warning to <paramref name="warning"/>.</summary>
+    public static byte[] GeneratePdfBytes(string xmlPath, string dssslPath,
+        string? catalogPath, Action<string> warning)
+    {
+        var result = GeneratePdfWithLocations(xmlPath, dssslPath, catalogPath);
+        foreach (var each in result.Warnings) warning(each);
+        return result.Pdf;
+    }
+
     /// <summary>
     /// Returns the path to the SGML catalog bundled with Dazzle.Pdf.
     /// </summary>
     public static string BundledCatalogPath() => Path.Combine(SgmlFiles.Directory, "catalog");
 
-    private static void ThrowOnErrors(StrOutputCharStream messageStream, string context)
+    private static void ThrowOnErrors(StrOutputCharStream messageStream, string context, StylesheetRun? stylesheet = null)
     {
         var str = new StringC();
         messageStream.extractString(str);
         var messages = str.ToString().Trim();
         if (!string.IsNullOrEmpty(messages))
-            throw new DssslProcessingException($"{context}:\n{messages}");
+            throw new DssslProcessingException($"{context}:\n{messages}", stylesheet == null ? null : Of(stylesheet));
     }
 
     // What the engine asks for by name: builtins.dsl when it starts, and the files of read-entity
@@ -234,7 +297,15 @@ public static class DssslProcessor
 }
 
 /// <summary>A PDF and where the elements with an ID begin in it, by their ID.</summary>
-public sealed record PdfResult(byte[] Pdf, IReadOnlyDictionary<string, PdfElementLocation> Locations);
+public sealed record PdfResult(byte[] Pdf, IReadOnlyDictionary<string, PdfElementLocation> Locations)
+{
+    /// <summary>
+    /// What the stylesheet says and was not done, a line each: "file:line:column:W: ..." for a mistake in the stylesheet
+    /// the engine passes over (E where a parenthesis is missing or one too many), "W: ..." for a graphic or a font that is
+    /// not there. The PDF is there all the same.
+    /// </summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+}
 
 /// <summary>
 /// Thrown where a document cannot be set: an error in it or in the stylesheet, as the engine reports it (with file, line
@@ -243,4 +314,12 @@ public sealed record PdfResult(byte[] Pdf, IReadOnlyDictionary<string, PdfElemen
 public class DssslProcessingException : Exception
 {
     public DssslProcessingException(string message) : base(message) { }
+
+    public DssslProcessingException(string message, IReadOnlyList<string>? warnings) : base(message)
+    {
+        Warnings = warnings ?? [];
+    }
+
+    /// <summary>What had been noticed until then, as in <see cref="PdfResult.Warnings"/>.</summary>
+    public IReadOnlyList<string> Warnings { get; } = [];
 }

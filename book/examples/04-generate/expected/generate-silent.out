@@ -1,3 +1,5 @@
+dazzle:generate-silent.dsl:18:10:W: there is no flow object class "elemnt": its content is set as that of a sequence
+dazzle:generate-silent.dsl:19:26:W: "colour:" is no characteristic of "element", and it is ignored
 [exit 0]
 1 2 <a>3</a>
 <>4</>

@@ -16,7 +16,7 @@
     <para><indexterm><primary>characteristic</primary><secondary>value of</secondary></indexterm><indexterm><primary>length</primary><secondary>units of</secondary></indexterm>A
       length is written with its unit. A whole number without one is a
       length too, in thousandths of a point. With a share of
-      <literal>(display-size)</literal> in the length the characteristic is lost (<xref linkend="text-indents"/>), and where it is not inherited, the whole flow object (<xref linkend="tables-widths-computed"/>).</para>
+      <literal>(display-size)</literal> in the length the characteristic is lost, with a warning (<xref linkend="text-indents"/>), and where it is not inherited, the whole flow object (<xref linkend="tables-widths-computed"/>).</para>
     <para><indexterm><primary>Invalid value for characteristic (message)</primary></indexterm>A value of
       the wrong kind is reported and the characteristic keeps the value it
       had. The command writes the PDF and ends with the status 1; the
@@ -26,7 +26,7 @@
     <screen>@@lines 10-reference/ref-characteristics-refused.pdf.facts 4 9@@</screen>
     <itemizedlist>
       <listitem>
-        <para>The place in such a message is not that of the
+        <para>The place in the message of such an error is not that of the
           characteristic but the end of the stylesheet's text,
           whichever form the mistake is in, and the line is one too
           high. The name
@@ -43,9 +43,10 @@
       <listitem>
         <para><indexterm><primary>characteristic</primary><secondary>misspelt</secondary></indexterm>A
           name that is no characteristic, as
-          <literal>start-ident</literal> above, is passed over without a
-          word, and so is an argument the flow object class does not
-          have.</para>
+          <literal>start-ident</literal> above, is passed over, and so is
+          an argument the flow object class does not have. A warning names
+          it, with the place where it stands
+          (<xref linkend="command-mistakes"/>).</para>
       </listitem>
     </itemizedlist>
   </section>
@@ -91,7 +92,7 @@
         <tbody>
           <row><entry><literal>font-family-name</literal></entry>
             <entry><literal>"Helvetica"</literal></entry>
-            <entry>the family of the font; one that is not there is replaced without a message</entry>
+            <entry>the family of the font; one that is not there is replaced (<xref linkend="install-fonts"/>)</entry>
             <entry><xref linkend="text-fonts"/></entry></row>
           <row><entry><literal>font-size</literal></entry>
             <entry><literal>10pt</literal></entry>

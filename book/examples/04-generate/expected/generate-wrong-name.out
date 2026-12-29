@@ -1,3 +1,5 @@
+dazzle:generate-wrong-name.dsl:13:16:W: "upcase" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:W: (car ...) is given an argument it does not take: the expression it stands in is lost (first at an element "p")
 [exit 0]
 [Fish &amp; chips]Friday is fish day.
 Come early.

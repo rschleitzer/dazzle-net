@@ -280,11 +280,12 @@ dazzle -d generate.dsl model.sgml</programlisting>
       Stylesheet selbst für den Namen hat; von zwei Optionen für denselben
       Namen zählt die letzte. Das gilt für Definitionen: Eine Regel, die auf
       diesem Weg übergeben wird, kommt nur zum Zug, wenn das Stylesheet für
-      das Element keine hat. Fehlt in der dritten Form eine Klammer, wird das
-      nicht gemeldet, und es wird nichts definiert.</para>
+      das Element keine hat. Fehlt in der dritten Form eine Klammer, ist das ein
+      Fehler; dann wird nichts definiert, und der Status ist 1.</para>
     <para>Definieren Sie im Stylesheet jeden Namen, nach dem es fragt. In
       einer Bedingung wie <literal>(if draft ...)</literal> zählt ein Name,
-      den niemand definiert hat, ohne Meldung als wahr. Vor Version 0.15.0
+      den niemand definiert hat, als wahr, und nur eine Warnung weist darauf
+      hin. Vor Version 0.15.0
       nahm das Programm <option>-V</option> an und definierte
       nichts.</para>
     <para><indexterm><primary><option>-i</option></primary></indexterm><indexterm><primary>markierter Abschnitt</primary></indexterm><indexterm><primary>Parameterentität</primary></indexterm>Ganze Teile eines Stylesheets, auch Regeln, schaltet
@@ -329,7 +330,7 @@ dazzle -d generate.dsl model.sgml</programlisting>
     <para><indexterm><primary>Grafik</primary><secondary>Dateiname</secondary></indexterm>Auch der relative Dateiname einer
       <literal>external-graphic</literal> gilt von dem Verzeichnis aus, in dem
       der Befehl eingegeben wird, nicht vom Dokument und nicht vom Stylesheet
-      aus. Eine Grafik, die nicht gefunden wird, wird ohne Meldung
+      aus. Eine Grafik, die nicht gefunden wird, wird mit einer Warnung
       weggelassen.</para>
   </section>
 
@@ -555,10 +556,11 @@ dazzle -d generate.dsl model.sgml</programlisting>
       wurde; als <literal>dotnet dazzle.dll</literal> ausgeführt, meldet es
       sich als <literal>dotnet</literal>. In den Meldungen, die von
       <command>dazzle</command> selbst kommen, wie der über eine fehlende
-      Seite, steht aber immer <literal>dazzle</literal>. Sie nennen keine
-      Stelle.</para>
-    <para><indexterm><primary>Zeilennummer einer Meldung</primary></indexterm>Die Zeile in einer Meldung ist meist <emphasis>um eins zu
-      hoch</emphasis>: 12 für etwas in Zeile 11. Das gilt für die erste oder
+      Seite, steht aber immer <literal>dazzle</literal>. Eine
+      Stelle nennen von ihnen nur die zum Text des Stylesheets
+      (<xref linkend="command-mistakes"/>).</para>
+    <para><indexterm><primary>Zeilennummer einer Meldung</primary></indexterm>Die Zeile in einer Meldung des Parsers oder der Engine ist meist
+      <emphasis>um eins zu hoch</emphasis>: 12 für etwas in Zeile 11. Das gilt für die erste oder
       einzige Datei des Dokuments, für das Stylesheet und für jede DTD und
       jede Entität, die Dokument oder Stylesheet aus einer eigenen Datei
       einbinden. In einer
@@ -569,9 +571,7 @@ dazzle -d generate.dsl model.sgml</programlisting>
       Spezifikation endet. Die Datei stimmt. Ein langes Stylesheet lässt sich
       leichter durchsuchen, wenn seine Teile in eigenen Dateien
       liegen.</para>
-    <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Zu vielen Fehlern in einem Stylesheet gibt es keine Meldung: zu
-      einem falsch geschriebenen Merkmal, einer fehlenden Klammer, dem Aufruf
-      einer Prozedur, die niemand definiert hat. In einem Dokument wird ein
+    <para>In einem Dokument wird ein
       Verweis auf eine ID, die es nicht gibt, nur mit
       <option>-widref</option> gemeldet
       (<xref linkend="command-warnings"/>).</para>
@@ -586,6 +586,104 @@ dazzle -d generate.dsl model.sgml</programlisting>
       Namens wird ersetzt:</para>
     <programlisting language="sh">@@file 03-command/command-errorfile.cmd@@</programlisting>
     <screen>@@wexp 03-command/command-errorfile.out@@</screen>
+  </section>
+
+  <section xml:id="command-mistakes">
+    <title>Was zu einem Stylesheet gemeldet wird</title>
+    <para><indexterm significance="preferred"><primary>Stylesheet</primary><secondary>Fehler darin</secondary></indexterm><indexterm><primary>Fehler</primary><secondary>im Stylesheet</secondary></indexterm><indexterm><primary>Warnung</primary><secondary>zu einem Stylesheet</secondary></indexterm>Vieles, was in einem Stylesheet falsch ist, übergeht die Engine.
+      Darum sieht das Programm den Text des Stylesheets durch, bevor es
+      läuft, und achtet auch während des Laufs und beim Setzen der Seiten
+      auf Fehler. Dieses Stylesheet enthält fünf:</para>
+    <programlisting language="dsssl">@@file 03-command/command-mistakes.dsl@@</programlisting>
+    <screen>@@wexp 03-command/command-mistakes.out@@</screen>
+    <para>Zeile und Spalte stimmen hier, anders als in den Meldungen der
+      Engine; Spalten werden von 0 an gezählt. Jeder Fehler wird einmal
+      gemeldet, dort, wo er zuerst vorkommt, und mit der Anzahl, wenn er
+      mehrmals vorkommt. Was sich erst beim Lauf zeigt, wie der letzte
+      Fehler, hat keine Stelle: Die Meldung nennt das Element, das gerade
+      verarbeitet wurde.</para>
+    <variablelist>
+      <varlistentry>
+        <term>Ein Fehler, <literal>E</literal>,</term>
+        <listitem>
+          <para><indexterm><primary>Klammer</primary></indexterm>ist eine fehlende Klammer, ein fehlendes Anführungszeichen oder
+            eine schließende Klammer zu viel. Eine Form, die nicht
+            geschlossen ist, geht mit allem verloren, was darin steht.
+            Angegeben ist die Stelle, an der die Form beginnt, denn wo sie
+            hätte enden sollen, kann niemand wissen. Fehlt eine Klammer und
+            ist weiter hinten eine zu viel, so gehen die Klammern auf, und
+            keine Meldung weist auf sie hin. Der Rest des
+            Stylesheets wird verwendet und die Ausgabe geschrieben, aber der
+            Beendigungsstatus ist 1.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Eine Warnung, <literal>W</literal>, zum Text des
+          Stylesheets</term>
+        <listitem>
+          <para><indexterm><primary>Merkmal</primary><secondary>falsch geschriebenes</secondary></indexterm><indexterm><primary>Prozedur</primary><secondary>die nicht definiert ist</secondary></indexterm><indexterm><primary>Flow-Objekt-Klasse</primary><secondary>unbekannte</secondary></indexterm>gibt es zu einem Namen, den niemand definiert hat; zu einem
+            Merkmal, das die Flow-Objekt-Klasse nicht hat; zu einer
+            Flow-Objekt-Klasse, die es nicht gibt; zu einer Definition, die
+            die Engine nicht lesen kann; zu einem
+            <literal>with-mode</literal> ohne den Namen eines Modus; zu einem
+            <literal>declare-characteristic</literal> ohne
+            Anfangswert.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Eine Warnung während des Laufs</term>
+        <listitem>
+          <para>gibt es, wenn eine Prozedur der Engine etwas bekommt, das sie
+            nicht annimmt, etwa <literal>car</literal> eine leere Liste, und
+            die Engine selbst dazu schweigt. Sie kommt einmal für jede
+            Prozedur.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Eine Warnung beim Setzen der Seiten</term>
+        <listitem>
+          <para><indexterm><primary>Grafik</primary><secondary>nicht vorhandene</secondary></indexterm>gibt es zu einer Grafik, die nicht da ist oder sich nicht lesen
+            lässt (<xref linkend="tables-graphics-formats"/>), und unter
+            Linux zu einer Schrift, die ersetzt wurde
+            (<xref linkend="install-fonts-linux"/>).</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para><indexterm><primary>Beendigungsstatus</primary><secondary>bei Warnungen</secondary></indexterm>Warnungen ändern den Beendigungsstatus nicht; er ist 0, wenn sonst
+      nichts war. Soll ein Skript auch bei Warnungen anhalten, lässt es die
+      Meldungen mit <option>-f</option> in eine Datei schreiben und prüft,
+      ob sie leer ist.</para>
+    <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Einiges wird nicht gemeldet:</para>
+    <itemizedlist>
+      <listitem>
+        <para>eine Prozedur, die mit zu vielen oder zu wenigen Argumenten
+          aufgerufen wird, ein <literal>case</literal>, in dem nichts
+          zutrifft, und ein Wert, wo ein Flow-Objekt stehen müsste;</para>
+      </listitem>
+      <listitem>
+        <para>ein öffentlicher Bezeichner in einer Deklaration, den das
+          Programm nicht kennt: Ein Stylesheet kann auch für ein anderes
+          Programm geschrieben sein
+          (<xref linkend="ref-extensions-declaring"/>);</para>
+      </listitem>
+      <listitem>
+        <para>was die Norm hat und das PDF nicht zeigt
+          (<xref linkend="ref-classes-content"/>,
+          <xref linkend="ref-characteristics-passed"/>);</para>
+      </listitem>
+      <listitem>
+        <para>unter macOS und Windows eine Schrift, die ersetzt wurde
+          (<xref linkend="install-fonts"/>).</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary><literal>cond</literal></primary></indexterm>Ein <literal>cond</literal>, in dem keine Klausel zutrifft, meldet die
+      Engine selbst, mit einer bloßen Zeile auf der Standardfehlerausgabe,
+      die mit <computeroutput>ERROR: no matching cond clause</computeroutput>
+      (keine passende Klausel in <quote>cond</quote>) beginnt. Sie nennt
+      keine Stelle, steht nicht in der Datei von <option>-f</option> und
+      ändert den Beendigungsstatus nicht.</para>
+    <para>In Versionen vor 0.15.0 gibt es die Fehlermeldungen und Warnungen
+      der Liste oben nicht.</para>
   </section>
 
   <section xml:id="command-warnings">
@@ -665,7 +763,8 @@ dazzle -d generate.dsl model.sgml</programlisting>
             zählen nicht.</entry></row>
           <row><entry>1</entry><entry>Es gab einen Fehler, und was sich
             herstellen lässt, wird trotzdem geschrieben: bei Fehlern im
-            Dokument oder im Stylesheet; bei einem Stylesheet, einem Dokument
+            Dokument oder im Stylesheet, auch bei einer fehlenden
+            Klammer; bei einem Stylesheet, einem Dokument
             oder einem Katalog von <option>-c</option>, die sich nicht öffnen
             lassen; bei einer <literal>entity</literal> oder einem
             <literal>directory</literal>, die sich nicht anlegen
@@ -693,9 +792,8 @@ dazzle -d generate.dsl model.sgml</programlisting>
     <programlisting language="sh">@@file 03-command/command-check.cmd@@</programlisting>
     <para><indexterm><primary>PDF</primary><secondary>nach einem Fehler</secondary></indexterm>Nach dem Status 1 darf es mit dem PDF nicht weiterarbeiten: In der
       Datei kann etwas fehlen, oder sie stammt aus einem früheren Lauf, denn
-      wo kein neues PDF geschrieben wird, bleibt das alte liegen. Was keine
-      Meldung ergibt (<xref linkend="command-messages"/>), ändert auch den
-      Status nicht. Vor Version 0.15.0 war der Status 0 nach einem Fehler im
+      wo kein neues PDF geschrieben wird, bleibt das alte liegen. Warnungen ändern den
+      Status nicht (<xref linkend="command-mistakes"/>). Vor Version 0.15.0 war der Status 0 nach einem Fehler im
       Stylesheet und bei einem PDF ohne Seite, und nach einer Ausnahme war er
       134.</para>
   </section>
@@ -715,6 +813,7 @@ dazzle -d generate.dsl model.sgml</programlisting>
           <row><entry><envar role="engine">SGML_CATALOG_FILES</envar></entry><entry>Kataloge, die zuletzt gelesen werden: <xref linkend="command-catalogs"/></entry></row>
           <row><entry><envar role="engine">SP_USE_DOCUMENT_CATALOG</envar></entry><entry><literal>NO</literal>: kein Katalog neben dem Dokument: <xref linkend="command-catalogs"/></entry></row>
           <row><entry><envar role="engine">SGML_SEARCH_PATH</envar></entry><entry>Verzeichnisse, in denen Dateien gesucht werden: <xref linkend="command-search"/></entry></row>
+          <row><entry><envar>DAZZLE_FONTS</envar></entry><entry>Verzeichnisse, in denen Schriften zuerst gesucht werden: <xref linkend="install-fonts-own"/></entry></row>
         </tbody>
       </tgroup>
     </informaltable>

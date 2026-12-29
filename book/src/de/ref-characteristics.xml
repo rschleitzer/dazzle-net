@@ -16,7 +16,7 @@
       Länge wird mit ihrer Maßeinheit geschrieben. Auch eine ganze Zahl ohne
       Einheit ist eine Länge, und zwar in Tausendsteln eines Punkts.
       Enthält die Länge einen Anteil von <literal>(display-size)</literal>,
-      geht das Merkmal verloren (<xref linkend="text-indents"/>) und, wenn es nicht vererbt wird, das ganze Flow-Objekt (<xref linkend="tables-widths-computed"/>).</para>
+      geht das Merkmal mit einer Warnung verloren (<xref linkend="text-indents"/>) und, wenn es nicht vererbt wird, das ganze Flow-Objekt (<xref linkend="tables-widths-computed"/>).</para>
     <para><indexterm><primary>Invalid value for characteristic (Meldung)</primary></indexterm>Ein Wert der
       falschen Art wird gemeldet, und das Merkmal behält den Wert, den es
       hatte. Der Befehl schreibt das PDF und endet mit dem Status 1; die
@@ -26,7 +26,7 @@
     <screen>@@lines 10-reference/ref-characteristics-refused.pdf.facts 4 9@@</screen>
     <itemizedlist>
       <listitem>
-        <para>Als Stelle ist in einer solchen Meldung nicht die des Merkmals
+        <para>Als Stelle ist in einer solchen Fehlermeldung nicht die des Merkmals
           angegeben, sondern das Ende des Stylesheet-Texts, in
           welcher Form der Fehler auch steckt, und die Zeilennummer ist um
           eins zu hoch. Suchen Sie nach dem Namen in der Meldung.</para>
@@ -42,9 +42,10 @@
       <listitem>
         <para><indexterm><primary>Merkmal</primary><secondary>falsch geschriebenes</secondary></indexterm>Ein
           Name, der kein Merkmal ist, wie oben
-          <literal>start-ident</literal>, wird ohne Meldung übergangen, ebenso
-          ein nicht geerbtes Merkmal, das die Flow-Objekt-Klasse nicht
-          hat.</para>
+          <literal>start-ident</literal>, wird übergangen, ebenso
+          ein nicht geerbtes Merkmal, das die Flow-Objekt-Klasse nicht hat.
+          Eine Warnung nennt es, mit der Stelle, an der es steht
+          (<xref linkend="command-mistakes"/>).</para>
       </listitem>
     </itemizedlist>
   </section>
@@ -90,7 +91,7 @@
         <tbody>
           <row><entry><literal>font-family-name</literal></entry>
             <entry><literal>"Helvetica"</literal></entry>
-            <entry>die Familie der Schrift; eine nicht vorhandene wird ohne Meldung ersetzt</entry>
+            <entry>die Familie der Schrift; eine nicht vorhandene wird ersetzt (<xref linkend="install-fonts"/>)</entry>
             <entry><xref linkend="text-fonts"/></entry></row>
           <row><entry><literal>font-size</literal></entry>
             <entry><literal>10pt</literal></entry>

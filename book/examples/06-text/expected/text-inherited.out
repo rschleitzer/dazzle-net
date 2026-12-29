@@ -1,0 +1,1 @@
+dazzle:W: (+ ...) is given an inherited length that was specified as a bare length, and the engine cannot compute with it: the characteristic it stands in is lost (first at an element "block"); (define %corrected-layout% #t) mends it

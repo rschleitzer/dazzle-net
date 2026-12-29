@@ -1,0 +1,3 @@
+log: library-warnings.dsl:13:4:W: "space-befor:" is no characteristic of "paragraph", and it is ignored
+log: W: the graphic "./library-no-logo.png" is not there: it is left out
+True, 2 warnings

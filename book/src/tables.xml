@@ -84,16 +84,19 @@
       <title>Computed Widths</title>
       <para><indexterm><primary>length</primary><secondary>computed</secondary></indexterm><indexterm><primary><literal>display-size</literal></primary></indexterm><literal>(table-unit 2)</literal> takes a whole number, and the result
         can only be given as it is. To compute with it, or with
-        <literal>(display-size)</literal>, is not possible: a flow object
+        <literal>(display-size)</literal>, is not possible (<literal>display-size</literal> is a procedure
+        the engine does not have): a flow object
         with such a value for one of the characteristics of this chapter
         that are not inherited (<literal>width</literal>,
         <literal>table-width</literal>, <literal>length</literal>,
         <literal>max-width</literal>, <literal>max-height</literal>) is left
-        out, without a message. By itself <literal>(display-size)</literal>
+        out. A warning names the procedure that could not compute, not the
+        flow object. By itself <literal>(display-size)</literal>
         gives nothing either: the length counts as not given, for most of
         these with the message <quote>Invalid value for
         characteristic</quote>.</para>
       <programlisting language="dsssl">@@flines 07-tables/tables-computed.dsl 15 20@@</programlisting>
+      <screen>@@wexp 07-tables/tables-computed.out@@</screen>
       <screen>@@lines 07-tables/tables-computed.pdf.facts 3 6@@</screen>
       <para>The first <literal>table-column</literal> is lost, so the second
         becomes the first and is the one 50pt wide. The first rule is lost
@@ -470,10 +473,11 @@
     <section xml:id="tables-graphics-formats">
       <title>Formats</title>
       <para><indexterm><primary>graphic</primary><secondary>format</secondary></indexterm><indexterm><primary>PNG</primary></indexterm><indexterm><primary>JPEG</primary></indexterm>The files are read by PDFsharp. What it cannot read is left out, and
-        so is a file that is not there: <emphasis>nothing is said of
-        it</emphasis>, and the text closes up as if there were no picture.
-        Whoever sets a document with pictures looks at the PDF, or lets the
-        program that makes it check the files.</para>
+        so is a file that is not there, and the text closes up as if there
+        were no picture. A warning names each such file; the exit status
+        stays 0, so a script looks at the warnings
+        (<xref linkend="command-mistakes"/>), and a program has them handed
+        over (<xref linkend="library-warnings"/>).</para>
       <informaltable>
         <tgroup cols="2">
           <thead><row><entry>Format</entry><entry>Set</entry></row></thead>
@@ -490,6 +494,8 @@
       <para>The example sets one picture in all of these, each with its name
         behind it. The last five names stand alone:</para>
       <screen>@@lines 07-tables/tables-formats.pdf.facts 4 25@@</screen>
+      <para>and these are the warnings:</para>
+      <screen>@@wexp 07-tables/tables-formats.out@@</screen>
       <para><indexterm><primary><literal>notation-system-id</literal></primary></indexterm><indexterm><primary>SVG</primary></indexterm>The file is known by its content. <literal>notation-system-id</literal>
         is not read. A drawing in SVG has to be turned into a PDF
         first.</para>

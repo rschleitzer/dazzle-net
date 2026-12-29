@@ -106,7 +106,7 @@
       <literal>multi-line-inline-note</literal>,
       <literal>emphasizing-mark</literal> und <literal>anchor</literal>.
       Auch ein falsch geschriebener Name ist eine solche Klasse und kein
-      Fehler. Das folgende Beispiel erzeugt von jeder ein Flow-Objekt, mit
+      Fehler, aber zu jeder gibt es eine Warnung. Das folgende Beispiel erzeugt von jeder ein Flow-Objekt, mit
       <literal>b</literal> als Inhalt zwischen <literal>a</literal> und
       <literal>c</literal>:</para>
     <screen>  text 20.0-93.4 y 29.9 Arial 10: "marginalia: a b c"

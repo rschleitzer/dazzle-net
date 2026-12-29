@@ -26,7 +26,7 @@ Usage: dazzle [options] document ...
 
 An XML document wants the SGML declaration for XML before it:
   dazzle -t pdf -d letter.dsl <tool>/sgml/xml.dcl letter.xml
-The environment: SP_ENCODING (utf-8, xml; else ISO 8859-1), SGML_CATALOG_FILES,
-SGML_SEARCH_PATH.
+The environment: SP_ENCODING (utf-8, xml; else ISO 8859-1), DAZZLE_FONTS (the
+directories of fonts looked in first), SGML_CATALOG_FILES, SGML_SEARCH_PATH.
 The status is 1 where an error was reported or nothing could be written.
 [exit 0]

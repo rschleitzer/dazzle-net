@@ -65,11 +65,11 @@
   text 176.3-236.9 y 93.4 Times New Roman 12: "back-slanted"
   text 72.0-134.8 y 105.9 Arial 10: "another family"</screen>
     <para><indexterm><primary>font</primary><secondary>that is not there</secondary></indexterm>A
-      family that is not found is no error and gives no message: the
-      text is set in the first family that is found of Arial, Helvetica,
-      Liberation Sans, DejaVu Sans, Noto Sans and Times New Roman, as the
-      last line shows. Only where none of them is there either does the
-      run fail. Where the fonts come from is told in
+      family that is not found is no error: the text is set in another, on
+      macOS and Windows in Arial and without a message, as the last line
+      shows, on Linux in one of the same kind and with a warning. Only
+      where there is no font to take does the run fail. Where the fonts
+      come from, and how you give the program your own, is told in
       <xref linkend="install-fonts"/>.</para>
     <para><indexterm><primary>kerning</primary></indexterm><indexterm><primary>ligature</primary></indexterm><indexterm><primary>missing character</primary></indexterm>A
       text is set character by character with the widths of the font:
@@ -127,18 +127,43 @@
       the area the paragraph is in: the body of the page, a column, the
       content of a table cell. They are inherited, and a stylesheet that
       wants a list to stand further in than the text around it adds to
-      <literal>(inherited-start-indent)</literal>. That sum works only
-      over an indent that was itself written as an expression: under
-      <literal>start-indent: 5pt</literal>, or where nobody has set one,
-      <literal>(+ (inherited-start-indent) 14pt)</literal> is lost
-      without a message, and the inherited indent stays. So write
-      <literal>start-indent: (* 1 5pt)</literal>, and put
-      <literal>(declare-initial-value start-indent (* 1 0pt))</literal>
-      at the head of the stylesheet; <literal>end-indent</literal> needs
-      the same.
+      <literal>(inherited-start-indent)</literal>. For that sum to work,
+      the stylesheet says <literal>(define %corrected-layout% #t)</literal>
+      (<xref linkend="pages-corrected"/>).
       <literal>first-line-start-indent</literal> is added to the start
       indent in the first line; below 0 it lets that line hang
       out.</para>
+    <para><indexterm><primary>indent</primary><secondary>computed from the inherited one</secondary></indexterm><indexterm><primary>list</primary><secondary>further in than the text</secondary></indexterm>A group within a group, each 14pt further in than what is around
+      it:</para>
+    <programlisting language="dsssl">(root
+  (make simple-page-sequence
+    font-family-name: "Arial"
+    font-size:        10pt
+    start-indent:     5pt
+    (process-children)))
+
+(element block
+  (make display-group
+    start-indent: (+ (inherited-start-indent) 14pt)
+    (process-children)))
+
+(element p</programlisting>
+    <programlisting language="sh">dazzle -t pdf -o text-inherited.pdf -d text-inherited.dsl \
+  "$DAZZLE_SGML/xml.dcl" text-inherited.xml
+dazzle -V %corrected-layout% -t pdf -o text-inherited-corrected.pdf \
+  -d text-inherited.dsl "$DAZZLE_SGML/xml.dcl" text-inherited.xml</programlisting>
+    <para>The second command has the switch, and the groups stand where they
+      are meant to:</para>
+    <screen>  text 77.0-133.1 y 81.9 Arial 10: "at five points"
+  text 91.0-169.9 y 93.9 Arial 10: "fourteen further in"
+  text 105.0-171.7 y 105.9 Arial 10: "and once more"</screen>
+    <para>The first has not. The start indent outside was written as a bare
+      length, the sums are lost, and all lines stand at 77. The program says
+      so:</para>
+    <screen>dazzle:W: (+ ...) is given an inherited length that was specified as a bare
+    length, and the engine cannot compute with it: the characteristic it
+    stands in is lost (first at an element "block"); (define
+    %corrected-layout% #t) mends it</screen>
     <para><indexterm><primary><literal>quadding</literal></primary></indexterm><indexterm significance="preferred"><primary>justified text</primary></indexterm><indexterm><primary>alignment</primary></indexterm>Between
       the indents <literal>quadding</literal> places the line:</para>
     <variablelist>
@@ -192,11 +217,12 @@
       any other stands as the lines before it.</para>
     <para><indexterm><primary><literal>display-size</literal></primary></indexterm><indexterm><primary>length</primary><secondary>computed</secondary></indexterm>A
       length that is a share of <literal>(display-size)</literal> does
-      not work here: with <literal>(* 0.5 (display-size))</literal> the
-      characteristic is lost without a message, and the flow object has
-      the value it inherits. <literal>(display-size)</literal> by itself
-      is reported as an invalid value. Say such an indent as a
-      length.</para>
+      not work: the engine does not have this procedure of the standard, and
+      a warning says that it is not defined. With
+      <literal>(* 0.5 (display-size))</literal> the characteristic is lost,
+      and the flow object has the value it inherits.
+      <literal>(display-size)</literal> by itself is an error besides, an
+      invalid value. Say such an indent as a length.</para>
   </section>
 
   <section xml:id="text-spacing">
@@ -372,26 +398,21 @@ page 3: 300.0 x 90.0
       the backend begins; the standard begins with
       <literal>'preserve</literal>. <literal>'ignore</literal> does the
       same as <literal>'collapse</literal>.</para>
-    <important>
-      <para><indexterm><primary>line end</primary><secondary>in an SGML document</secondary></indexterm><indexterm><primary>SGML</primary><secondary>line end in</secondary></indexterm>That
-        holds for an XML document. In an SGML document a line end
-        within the text of a paragraph is dropped instead of being taken
-        for a space, and the last word of a line and the first of the
-        next are set as one. A space before the line end or at the
-        beginning of the next line keeps them apart, as does an XML
-        document (<xref linkend="command-xml"/> says how one is read).</para>
-    </important>
-    <para>The same rule, <literal>(element p (make paragraph
-      (process-children)))</literal>, over an SGML document</para>
+    <para><indexterm><primary>line end</primary><secondary>in an SGML document</secondary></indexterm><indexterm><primary>SGML</primary><secondary>line end in</secondary></indexterm>A
+      line end between two words is a space in an SGML document as in an
+      XML document. At the end of a paragraph it is nothing in an SGML
+      document. The rule <literal>(element p (make paragraph
+      (process-children)))</literal> over</para>
     <programlisting language="sgml">&lt;!DOCTYPE doc [&lt;!ELEMENT doc - - (p+)&gt;&lt;!ELEMENT p - - (#PCDATA)&gt;]&gt;
 &lt;doc&gt;&lt;p&gt;one
 two&lt;/p&gt;&lt;p&gt;one 
 two&lt;/p&gt;&lt;/doc&gt;</programlisting>
-    <para>that has a space behind the second <quote>one</quote>, sets</para>
-    <screen>  text 72.0-104.2 y 81.9 Arial 10: "onetwo"
+    <para>that has a space behind the second <quote>one</quote>, sets
+      both paragraphs alike:</para>
+    <screen>  text 72.0-107.0 y 81.9 Arial 10: "one two"
   text 72.0-107.0 y 93.9 Arial 10: "one two"</screen>
-    <para>and over the first paragraph in an XML document</para>
-    <screen>  text 72.0-107.0 y 81.9 Arial 10: "one two"</screen>
+    <para>Before version 0.15.0 the first was
+      <quote>onetwo</quote>.</para>
     <para><indexterm><primary>verbatim text</primary></indexterm><indexterm><primary><literal>lines</literal></primary></indexterm><indexterm><primary>listing</primary></indexterm>Text
       is verbatim with <literal>'preserve</literal>, and with a
       <literal>lines</literal> of <literal>'asis</literal>,
@@ -457,9 +478,12 @@ two&lt;/p&gt;&lt;/doc&gt;</programlisting>
       in the example, or as <literal>\U-000D;</literal> or
       <literal>\U-000A;</literal>. The entity
       <literal>&amp;#RE;</literal> leaves nothing in a string. This is for
-      verbatim text: elsewhere <literal>\U-000A;</literal> is a space, and
-      the other two are dropped like the line ends of an SGML
-      document.</para>
+      verbatim text. Elsewhere <literal>\U-000A;</literal> is a space. The
+      other two are nothing: an address broken over two lines of a
+      <literal>literal</literal> stays whole, and two words become one. With
+      the corrected layout (<xref linkend="pages-corrected"/>) they are a
+      space between two words, and nothing only at the beginning and at the
+      end of the string and beside white space.</para>
   </section>
 
   <section xml:id="text-breaks">

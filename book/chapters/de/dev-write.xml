@@ -1,14 +1,15 @@
 <chapter xml:id="dev-write">
   <title>Wie das PDF geschrieben wird</title>
-  <para><indexterm significance="preferred"><primary><classname>PdfRenderer</classname></primary></indexterm><indexterm><primary>PDFsharp</primary></indexterm>Am Ende des Umbruchs stehen Seiten voller Zeichenoperationen. Drei
+  <para><indexterm significance="preferred"><primary><classname>PdfRenderer</classname></primary></indexterm><indexterm><primary>PDFsharp</primary></indexterm>Am Ende des Umbruchs stehen Seiten voller Zeichenoperationen. Vier
     kleine Dateien machen daraus ein PDF:
     <filename>src/pdf/PdfRenderer.cs</filename> setzt jede Operation in
     einen Aufruf von PDFsharp um,
     <filename>src/pdf/PdfFontCache.cs</filename> bewahrt die Schriften auf
     und misst mit ihnen, auch für den Umbruch, und
-    <filename>src/pdf/MacFontResolver.cs</filename> findet Schriftdateien.
+    <filename>src/pdf/DirectoryFontResolver.cs</filename> und
+    <filename>src/pdf/MacFontResolver.cs</filename> finden Schriftdateien.
     Der Aufbau der Datei, die Teilschriften und die Komprimierung sind
-    Sache von PDFsharp. Dieses Kapitel sagt, wo die Arbeit der drei Dateien
+    Sache von PDFsharp. Dieses Kapitel sagt, wo die Arbeit der vier Dateien
     aufhört und die von PDFsharp anfängt.</para>
 
   <section xml:id="dev-write-render">
@@ -37,7 +38,8 @@
       </listitem>
       <listitem>
         <para>Sie übernimmt <property>Locations</property> aus dem letzten
-          Lauf.</para>
+          Lauf; in <property>Warnings</property> stehen dann die Bilder, die
+          nicht zu bekommen waren, und die ersetzten Schriftfamilien.</para>
       </listitem>
       <listitem>
         <para>Sie ruft <methodname>Write</methodname> mit den Seiten des
@@ -137,8 +139,10 @@
       und die sechs anderen aus <property>Fallbacks</property> werden der
       Reihe nach versucht. Ist keine davon da, so wird aus der ersten
       Ausnahme eine <classname>DssslProcessingException</classname> mit dem
-      Namen der Familie. Keine Meldung sagt, welche Familie am Ende in der
-      Datei steht (<xref linkend="install-fonts-fallback"/>). Ein Zeichen, das die
+      Namen der Familie. Unter Windows und macOS sagt keine Meldung, welche
+      Familie am Ende in der Datei steht
+      (<xref linkend="install-fonts-fallback"/>); unter Linux sagt es eine
+      Warnung. Ein Zeichen, das die
       Schrift nicht hat, wird nicht in einer anderen gesucht: Gezeichnet
       wird die Glyphe, die die Schrift für fehlende Zeichen hat, in deren
       Breite.</para>
@@ -148,10 +152,20 @@
       <para><indexterm significance="preferred"><primary>Font-Resolver</primary></indexterm><indexterm><primary><classname>MacFontResolver</classname></primary></indexterm><methodname>EnsureFontResolver</methodname> wird je Prozess einmal
         tätig. Hat das Programm in PDFsharp einen eigenen Font-Resolver
         eingetragen, so tut die Methode nichts. Unter Windows weist sie
-        PDFsharp an, die installierten Schriften zu verwenden. Auf jedem
-        anderen System trägt sie <classname>MacFontResolver</classname>
-        ein, gleich welches System das ist.</para>
-      <para>Dieser Font-Resolver kennt vier Verzeichnisse von macOS und
+        PDFsharp an, die installierten Schriften zu verwenden, unter macOS
+        trägt sie <classname>MacFontResolver</classname> ein und auf jedem
+        anderen System einen <classname>DirectoryFontResolver</classname>
+        für die Verzeichnisse, in denen Linux seine Schriften hat.</para>
+      <para><indexterm><primary><classname>DirectoryFontResolver</classname></primary></indexterm><indexterm><primary><envar>DAZZLE_FONTS</envar></primary></indexterm>Nennt <envar>DAZZLE_FONTS</envar> Verzeichnisse, getrennt wie die
+        in <envar role="system">PATH</envar>, so sucht ein
+        <classname>DirectoryFontResolver</classname> zuerst dort, auch unter
+        Windows und macOS. Eine Familie, die er dort nicht findet, wird bei
+        dem gesucht, was das System hat: bei PDFsharp, bei
+        <classname>MacFontResolver</classname> oder in den Verzeichnissen
+        von Linux. Wonach sich diese Klasse richtet, steht in
+        <xref linkend="dev-write-names"/> und
+        <xref linkend="dev-write-linux"/>.</para>
+      <para><classname>MacFontResolver</classname> kennt vier Verzeichnisse von macOS und
         sucht darin eine Datei mit der Endung <literal>.ttf</literal>, die
         nach der Familie benannt ist, gefolgt von
         <literal>Bold</literal>, <literal>Italic</literal> oder beidem.
@@ -226,8 +240,9 @@ page 1: 300.0 x 200.0
       <literal>null</literal> sein: Die Datei ist nicht da, oder PDFsharp
       kann sie nicht lesen. Dann liefert
       <methodname>GraphicSize</methodname> keine Größe; die Grafik nimmt
-      keinen Platz ein und steht nicht in der Datei. Keine Meldung weist
-      darauf hin.</para>
+      keinen Platz ein und steht nicht in der Datei. Die Funktion vermerkt
+      das einmal je Pfad in <property>Warnings</property>; das Werkzeug gibt
+      es aus, und die API reicht es an den Aufrufer weiter.</para>
     <programlisting language="dsssl">(define (image file)
   (make external-graphic display?: #t entity-system-id: file max-width: 60pt))
 
@@ -241,6 +256,9 @@ page 1: 300.0 x 200.0
     (image "dev-write-nowhere.png")
     (image "dev-write-fonts.pdf")
     (make paragraph (literal "below"))))</programlisting>
+    <screen>dazzle:W: the graphic "./dev-write-broken.png" cannot be read (what can: PNG,
+    JPEG, BMP): it is left out
+dazzle:W: the graphic "./dev-write-nowhere.png" is not there: it is left out</screen>
     <screen>page 1: 200.0 x 200.0
   image 20.0 20.0 9.6 x 4.8 (40 x 20 pixels)
   image 20.0 24.8 60.0 x 30.0 (40 x 20 pixels)
@@ -329,14 +347,14 @@ without the numbers in the metadata: the same</screen>
       <methodname>EnsureFontResolver</methodname> gelaufen ist.</para>
     <para>Mehrere Threads können gleichzeitig Dokumente schreiben: 64
       Umwandlungen, je acht gleichzeitig und viele Male wiederholt,
-      ergaben ausnahmslos vollständige Dateien. Eine Lücke ist im Code zu
-      erkennen: <property>resolverChecked_</property> wird wahr, bevor der
-      Font-Resolver eingetragen ist. Ein zweiter Thread, der genau
-      dazwischen kommt, hält die Sache für erledigt und verlangt von
-      PDFsharp eine Schrift, obwohl noch kein Font-Resolver da ist. Ein
-      Programm, das gleich mit vielen Threads beginnt, trägt selbst einen
-      Font-Resolver ein oder schreibt zuerst ein einzelnes
-      Dokument.</para>
+      ergaben ausnahmslos vollständige Dateien.
+      <methodname>EnsureFontResolver</methodname> arbeitet unter einer
+      Sperre, und <property>resolverChecked_</property> wird erst zum
+      Schluss wahr: Ein zweiter Thread, der genau dazwischen kommt, wartet
+      und verlangt von PDFsharp keine Schrift, solange noch kein
+      Font-Resolver da ist. Ebenso wird die Tabelle von
+      <classname>DirectoryFontResolver</classname> nur einmal gelesen, von
+      dem Thread, der die erste Schrift verlangt.</para>
   </section>
 
   <section xml:id="dev-write-must">
@@ -369,11 +387,110 @@ without the numbers in the metadata: the same</screen>
         ein, wenn noch keiner da ist, und sieht nach, bevor die erste
         Schrift erzeugt wird. Eine Bibliothek, die ihn ersetzte, nähme
         allem anderen, was das Programm mit PDFsharp tut, die Schriften
-        weg, und unter Linux, wo <classname>MacFontResolver</classname>
-        nichts findet, stünde das Programm ganz ohne Schriften da. Das
+        weg, auch die Schriftdateien, die es eigens dafür mitbringt. Auch
+        <envar>DAZZLE_FONTS</envar> geht ihm nicht vor: Darin steht, was
+        sich wünscht, wer das Programm startet, und das Programm weiß es
+        besser. Das
         Beispiel
         <filename>book/examples/01-install/install-fonts-resolver.cs</filename>
         sichert die Regel.</para>
+    </section>
+
+    <section xml:id="dev-write-names">
+      <title>Eine Schrift wird an dem erkannt, was in ihrer Datei steht, nicht am Dateinamen</title>
+      <para><indexterm significance="preferred"><primary><classname>DirectoryFontResolver</classname></primary></indexterm><indexterm><primary>Schrift</primary><secondary>Name in der Datei</secondary></indexterm><classname>DirectoryFontResolver</classname> öffnet jede Datei mit der
+        Endung <literal>.ttf</literal> oder <literal>.otf</literal> in
+        seinen Verzeichnissen und in allen darunter und liest zwei Tabellen
+        daraus: aus <literal>name</literal> die Familie, in jeder Sprache,
+        in der sie dort steht, und aus <literal>head</literal>, ob die
+        Schrift fett oder kursiv ist. Die Dateinamen sagen wenig: Unter
+        Linux heißt die Datei
+        <literal>LiberationSans-Bold.ttf</literal> und die Familie
+        <literal>Liberation Sans</literal>; wer die Familie am Dateinamen
+        erraten wollte, fände sie auf dem einen System und auf dem nächsten
+        nicht. Groß- und Kleinschreibung zählt nicht. Sagen zwei Dateien
+        dasselbe, so gilt die erste, nach der Reihenfolge der Verzeichnisse
+        und innerhalb eines Verzeichnisses nach der der Pfade; so ergibt
+        jeder Lauf dieselbe Seite.</para>
+      <para>Eine Datei, mit der PDFsharp nichts anfangen kann, kommt nicht in
+        die Tabelle, sonst endete der Lauf an ihr, obwohl eine andere Datei
+        genügte: eine Schriftsammlung (<literal>.ttc</literal>), Umrisse in
+        PostScript, eine Datei, die keine Schrift ist. Gelesen wird die
+        Tabelle, wenn die erste Schrift verlangt wird, und nur einmal; eine
+        Schrift, die später installiert wird, findet erst der nächste
+        Prozess. Jedes Verzeichnis
+        wird unter seinem wirklichen Pfad einmal gelesen, denn ein Link kann
+        dorthin zurückführen, wo er liegt.</para>
+      <para><filename>book/examples/21-dev/dev-write-directories.cs</filename>
+        sichert die Regel, auch auf einem Mac: Das Beispiel legt drei
+        Schriften unter nichtssagenden Namen neben eine Datei, die keine
+        ist, und fragt die Klasse, die nur intern sichtbar ist, über
+        Reflection:</para>
+      <programlisting language="csharp">const string mac = "/System/Library/Fonts/Supplemental/";
+Directory.CreateDirectory("dev-fonts/truetype/a");
+Directory.CreateDirectory("dev-fonts/opentype");
+Directory.CreateDirectory("dev-fonts-none");
+File.Copy(mac + "Arial.ttf", "dev-fonts/truetype/a/one.ttf", true);
+File.Copy(mac + "Arial Bold.ttf", "dev-fonts/truetype/a/two.ttf", true);
+File.Copy(mac + "Times New Roman.ttf", "dev-fonts/opentype/three.TTF", true);
+File.WriteAllText("dev-fonts/truetype/a/none.ttf", "not a font");
+if (!Directory.Exists("dev-fonts/back")) Directory.CreateSymbolicLink("dev-fonts/back", ".");
+if (!Directory.Exists("dev-fonts/again")) Directory.CreateSymbolicLink("dev-fonts/again", ".");
+
+var fonts = Over("dev-fonts");
+foreach (var (family, bold, italic) in new[] { ("Arial", true, false), ("arial", false, true), ("Garamond", false, false), ("Courier", true, false) })
+{
+    var face = fonts.ResolveTypeface(family, bold, italic)!;
+    Console.WriteLine($"{family}{(bold ? " bold" : "")}{(italic ? " italic" : "")}: {Path.GetFileName(face.FaceName)}"
+        + (face.MustSimulateBold ? ", made bold" : "") + (face.MustSimulateItalic ? ", made italic" : ""));
+}</programlisting>
+      <screen>Arial bold: two.ttf
+arial italic: one.ttf, made italic
+Garamond: three.TTF
+Courier bold: two.ttf
+DssslProcessingException: there is no font to set text in. A TrueType font
+    (.ttf) is looked for in dev-fonts-none: install one (on Debian or Ubuntu
+    the package fonts-liberation, on Fedora or AlmaLinux liberation-fonts), or
+    name the directory yours is in with DAZZLE_FONTS</screen>
+    </section>
+
+    <section xml:id="dev-write-linux">
+      <title>Unter Linux gibt es immer eine Schrift, oder der Lauf endet und sagt, was zu tun ist</title>
+      <para><indexterm><primary>Linux</primary><secondary>Schriften</secondary></indexterm>In der Liste <property>OfLinux</property> stehen die Verzeichnisse,
+        die fontconfig auf den üblichen Systemen liest, die des Benutzers
+        vor denen des Rechners: <literal>fonts</literal> unter
+        <envar role="system">XDG_DATA_HOME</envar>,
+        <filename role="made">~/.local/share/fonts</filename>,
+        <filename role="made">~/.fonts</filename>,
+        <literal>fonts</literal> unter jedem Verzeichnis aus
+        <envar role="system">XDG_DATA_DIRS</envar>,
+        <filename role="made">/usr/local/share/fonts</filename>,
+        <filename role="made">/usr/share/fonts</filename> und
+        <filename role="made">/usr/share/X11/fonts</filename>. Die
+        Einstellungen von fontconfig selbst werden nicht gelesen. Vor all
+        diesen kommen die Verzeichnisse aus
+        <envar>DAZZLE_FONTS</envar>.</para>
+      <para>Ein Server hat selten die Familie, die ein Stylesheet nennt.
+        Darum gibt es drei Listen von Familien, die einspringen,
+        <property>Sans</property>, <property>Serif</property> und
+        <property>Mono</property>, und der verlangte Name entscheidet,
+        welche zuerst durchgegangen wird. In jeder stehen die Familien vorn,
+        die so breit laufen wie Arial, Times New Roman und Courier New: Eine
+        Zeile endet dann dort, wo sie mit der Schrift selbst endete. Eine
+        Familie mit anderen Breiten kommt nicht davor. Hat keine der drei
+        Listen etwas zu bieten, so wird genommen, was da ist.
+        <methodname>Taken</methodname> sagt
+        <classname>PdfFontCache</classname> für die Warnung, was es
+        war.</para>
+      <para>Gibt es keine einzige Schrift, so beendet
+        <methodname>Require</methodname> den Lauf, bevor PDFsharp gefragt
+        wird, denn dessen Meldung nennte eine Familie und nicht die Ursache.
+        Der Satz nennt die durchsuchten Verzeichnisse und die Pakete, die zu
+        installieren sind. Die letzten drei Zeilen der Ausgabe oben sichern
+        das Einspringen und diesen Satz. Die Liste der Verzeichnisse sichert
+        kein Beispiel, denn die Kenndaten der PDFs werden auf einem Mac
+        verglichen: Wer sie ändert, erprobt sie in einem Container mit einem
+        System, das Schriften hat, und in einem ohne.</para>
     </section>
 
     <section xml:id="dev-write-simulated">
@@ -382,10 +499,12 @@ without the numbers in the metadata: the same</screen>
         oder kursiven Schnitt einer Familie deren einfache Datei, so gibt
         er mit ihr weiter, ob fett und ob kursiv verlangt war, und PDFsharp
         zeichnet den Unterschied. Ohne diese Angaben sähe der fette Text einer solchen
-        Familie aus wie der übrige, und kein Fehler wiese darauf hin. Das
-        Beispiel
-        <filename>book/examples/21-dev/dev-write-fonts.cmd</filename>
-        sichert die Regel.</para>
+        Familie aus wie der übrige, und kein Fehler wiese darauf hin.
+        <classname>DirectoryFontResolver</classname> macht es ebenso, wenn
+        ein Schnitt fehlt. Die Beispiele
+        <filename>book/examples/21-dev/dev-write-fonts.cmd</filename> und
+        <filename>book/examples/21-dev/dev-write-directories.cs</filename>
+        sichern die Regel.</para>
     </section>
 
     <section xml:id="dev-write-dashes">

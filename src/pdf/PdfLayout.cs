@@ -77,6 +77,7 @@ internal sealed class PdfLayout
         public bool AtTop = true;
         public int KeepAt = -1;
         public double KeepY;
+        public double KeepEnd;                // where the block before the kept run ended
         public Symbol? Align;                 // the alignment of a header or footer part
         public List<string> Marks = new();    // elements waiting for the next line
         // where the cell backgrounds of tables go on this page: under the contents and borders of every table on it, so
@@ -122,6 +123,13 @@ internal sealed class PdfLayout
     private PdfPageSequence? seq_;
     private bool seqFirst_;
     private int seqPage_;
+
+    /// <summary>
+    /// Whether a kept run that goes to the next column or page takes the space behind it along and no longer counts in
+    /// the column it left. Off, as every version before 0.15 set it, unless the stylesheet asks for it: it moves what
+    /// follows a moved heading.
+    /// </summary>
+    public bool CorrectedLayout { get; init; }
 
     // The page number a page-number flow object shows (headers and footers ask for their page)
     private int? hfPage_;
@@ -375,13 +383,17 @@ internal sealed class PdfLayout
     {
         var a = area_;
         List<Op>? moved = null;
-        double fromY = a.KeepY, oldY = a.Y, oldX = a.X;
+        double fromY = a.KeepY, oldY = a.Y, oldX = a.X, behind = a.PendingConditional;
         double top = columns_?.Top ?? a.Top;
-        if (a.KeepAt >= fixedOps_ && a.KeepAt < a.Ops.Count && fromY > top
-            && (oldY - fromY) * 2 < a.Bottom - top)
+        // in a column set that begins low a run at the top of a column can still go on to the top of the next page; there
+        // it has the whole page
+        bool low = CorrectedLayout && columns_ is { } set && set.Top > a.Top + 0.001;
+        if (a.KeepAt >= fixedOps_ && a.KeepAt < a.Ops.Count && (fromY > top || low)
+            && (oldY - fromY) * 2 < a.Bottom - (low ? a.Top : top))
         {
             moved = a.Ops.GetRange(a.KeepAt, a.Ops.Count - a.KeepAt);
             a.Ops.RemoveRange(a.KeepAt, a.Ops.Count - a.KeepAt);
+            if (CorrectedLayout) a.Y = a.KeepEnd;
         }
         if (!NextColumn())
         {
@@ -397,6 +409,11 @@ internal sealed class PdfLayout
             a.Ops.AddRange(moved);
             a.Y = newTop + (oldY - fromY);
             a.AtTop = false;
+            if (CorrectedLayout)
+            {
+                a.KeepEnd = newTop;
+                a.PendingConditional = behind;
+            }
         }
     }
 
@@ -418,12 +435,14 @@ internal sealed class PdfLayout
         while (!a.NoBreak && columns_ is { } set && set.Top > a.Top + 0.001
                && a.Y + PendingSpace(a) + height > a.Bottom + 0.001)
             NewPage();
+        var end = a.Y;
         a.Y += PendingSpace(a);
         a.PendingConditional = a.PendingFixed = 0;
         if (keep)
         {
             if (a.KeepAt < 0)
             {
+                a.KeepEnd = end;
                 a.KeepAt = a.Ops.Count;
                 a.KeepY = a.Y;
             }
@@ -476,6 +495,7 @@ internal sealed class PdfLayout
         public bool Breakable;
         public bool Stretches;            // a space that justification widens
         public bool Holds;                // a zero width space: the line is there
+        public bool RecordEnd;            // a space that is nothing at the end of a paragraph
     }
 
     private readonly List<Atom> atoms_ = new();
@@ -708,10 +728,18 @@ internal sealed class PdfLayout
                     Word();
                     atoms_.Add(new Atom { Kind = AtomKind.Tab, Chars = c, Font = font });
                     break;
+                case '\r' when !verbatim:
+                    // a record end is a space, unless there is one beside it or the paragraph ends here
+                    Word();
+                    if (atoms_.Count == paraBase_ || atoms_[^1].Kind != AtomKind.Space)
+                        atoms_.Add(new Atom { Kind = AtomKind.Space, Chars = c, Font = font, Width = fonts_.Width(" ", font) + ls, Breakable = true, Stretches = true, RecordEnd = true });
+                    break;
                 case ' ':
                 case '\n':
                 case '\t':
                     Word();
+                    if (atoms_.Count > paraBase_ && atoms_[^1].RecordEnd)
+                        atoms_.RemoveAt(atoms_.Count - 1);
                     // outside verbatim text a run of white space is one space, also across runs
                     if (!verbatim && atoms_.Count > paraBase_ && atoms_[^1].Kind == AtomKind.Space && !atoms_[^1].Chars.Verbatim)
                         break;
@@ -758,7 +786,7 @@ internal sealed class PdfLayout
             if (child is PdfTextRun t && t.Text.Length > 0)
             {
                 c = t.Characteristics;
-                pattern = t.Text;
+                pattern = t.Text.Replace('\r', ' ');
                 break;
             }
         var font = fonts_.Font(c);
@@ -802,7 +830,11 @@ internal sealed class PdfLayout
     // The atoms collected since the paragraph began become lines
     private void FlushLines()
     {
-        int b = paraBase_, end = atoms_.Count;
+        int b = paraBase_;
+        for (int i = atoms_.Count - 1; i >= b && atoms_[i].Kind is AtomKind.Mark or AtomKind.Space; i--)
+            if (atoms_[i].RecordEnd) atoms_.RemoveAt(i);
+            else if (atoms_[i].Kind == AtomKind.Space) break;
+        int end = atoms_.Count;
         if (end == b) return;
         var pc = paraChars_;
         bool visible = false;

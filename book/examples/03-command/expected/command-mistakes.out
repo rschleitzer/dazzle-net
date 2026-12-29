@@ -1,0 +1,6 @@
+dazzle:command-mistakes.dsl:20:0:E: "(element note" is not closed at the end of the text: a parenthesis is missing, and it is lost
+dazzle:command-mistakes.dsl:4:3:W: "string-upcase" is not defined: a call of it gives its first argument, and in a condition it is true
+dazzle:command-mistakes.dsl:9:4:W: "left-magin:" is no characteristic of "simple-page-sequence", and it is ignored
+dazzle:command-mistakes.dsl:13:8:W: there is no flow object class "paragraf": its content is set as that of a sequence
+dazzle:W: (car ...) is given an argument it does not take: the expression it stands in is lost (first at an element "para")
+[exit 1]

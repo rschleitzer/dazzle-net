@@ -308,10 +308,13 @@
       <para><indexterm><primary><methodname>hasNIC</methodname></primary></indexterm><indexterm><primary><methodname>setNIC</methodname></primary></indexterm>A name <methodname>setNIC</methodname> knows is one
         <methodname>hasNIC</methodname> says yes to, and the other way
         round. Where <methodname>hasNIC</methodname> says no, the value
-        is never handed over, and nobody is told: the engine passes over
-        a keyword it does not know. Where it says yes and
+        is never handed over: the engine passes over a keyword it does not
+        know. Of that the author of the stylesheet is told, because the
+        check asks <methodname>hasNIC</methodname> as well
+        (<xref linkend="dev-engine-check"/>). Where it says yes and
         <methodname>setNIC</methodname> does nothing, the stylesheet has
-        a characteristic that is accepted and has no effect. An example
+        a characteristic that is accepted and has no effect, and nobody is
+        told. An example
         with the characteristic in it, as
         <literal>generate-attributes</literal> is for
         <literal>attributes:</literal>, shows the one and the

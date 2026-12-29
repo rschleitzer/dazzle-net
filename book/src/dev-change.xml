@@ -291,8 +291,10 @@ python3 book/tools/build.py</programlisting>
                 <xref linkend="dev-layout"/></entry>
             </row>
             <row>
-              <entry>an option, a message, an exit status</entry>
+              <entry>an option, a message, a warning, an exit
+                status</entry>
               <entry><xref linkend="command"/>,
+                <xref linkend="library"/>,
                 <xref linkend="dev-engine"/></entry>
             </row>
             <row>
@@ -362,7 +364,9 @@ python3 book/tools/build.py</programlisting>
         cannot be made so: then the subject of its commit says what is
         set otherwise, and the same goes for a method of
         <classname>DssslProcessor</classname> that disappears, or throws
-        where it did not.</para>
+        where it did not. If the documents it moves were right before, the change is not made for everybody: it stands behind the
+        switch <literal>%corrected-layout%</literal>, which a stylesheet
+        sets (<xref linkend="dev-layout-switch"/>).</para>
       <para>The number follows the log: something new has a new second
         number, a fault that is mended a new third one. A mended fault
         moves lines as well, so a third number is no promise that every
