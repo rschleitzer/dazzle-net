@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!DOCTYPE memo [
+<!ELEMENT memo    (subject, p+)>
+<!ATTLIST memo    date CDATA #REQUIRED>
+<!ELEMENT subject (#PCDATA)>
+<!ELEMENT p       (#PCDATA | b)*>
+<!ELEMENT b       (#PCDATA)>
+]>
+<memo date="2026-03-01">
+<subject>Fish &amp; chips</subject>
+<p>Friday is fish day.
+Come <b>early</b>.</p>
+</memo>

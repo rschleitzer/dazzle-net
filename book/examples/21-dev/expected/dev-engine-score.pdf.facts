@@ -1,0 +1,9 @@
+pages 1
+font Arial
+font Arial,Bold
+page 1: 595.3 x 841.9
+  text 72.0-111.5 y 81.9 Arial 10: "The ebb,"
+  text 114.3-168.2 y 81.9 Arial,Bold 10: "slack water"
+  text 171.0-212.1 y 81.9 Arial 10: "and flood"
+  line 92.0 82.9 - 212.1 82.9 width 0.732
+  text 214.9-261.6 y 81.9 Arial 10: "of the tide."

@@ -1,0 +1,9 @@
+[exit 0]
+paragraph: ab
+paragraph-break: ab
+display-group, box, scroll: abc
+line-field, leader, score, link: abcd
+simple-page-sequence: footer header footer header footer header footer header content 
+table: one two
+external-graphic, rule, character: 
+fraction: a

@@ -1,0 +1,25 @@
+pages 5
+font Arial
+page labels from page 1: i, beginning at 1
+page labels from page 2: 1, beginning at 2
+page 1: 300.0 x 200.0
+  text 72.0-111.4 y 81.9 Arial 10: "A Report"
+  text 148.9-151.1 y 167.9 Arial 10: "i"
+page 2: 300.0 x 200.0
+  text 72.0-109.8 y 81.9 Arial 10: "TIDES 3"
+  text 72.0-137.0 y 93.9 Arial 10: "HARBOURS 4"
+  text 72.0-110.3 y 105.9 Arial 10: "SHIPS 5"
+  text 147.2-152.8 y 167.9 Arial 10: "2"
+page 3: 300.0 x 200.0
+  text 72.0-96.4 y 81.9 Arial 10: "Tides"
+  text 72.0-227.6 y 93.9 Arial 10: "The sea rises and falls twice a day."
+  text 72.0-157.0 y 105.9 Arial 10: "The moon draws it."
+  text 147.2-152.8 y 167.9 Arial 10: "3"
+page 4: 300.0 x 200.0
+  text 72.0-113.1 y 81.9 Arial 10: "Harbours"
+  text 72.0-199.8 y 93.9 Arial 10: "A harbour is deep or it is dry."
+  text 147.2-152.8 y 167.9 Arial 10: "4"
+page 5: 300.0 x 200.0
+  text 72.0-97.0 y 81.9 Arial 10: "Ships"
+  text 72.0-178.1 y 93.9 Arial 10: "A ship waits for the tide."
+  text 147.2-152.8 y 167.9 Arial 10: "5"

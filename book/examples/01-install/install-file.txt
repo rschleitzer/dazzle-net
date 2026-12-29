@@ -1,0 +1,6 @@
+#:package Dazzle.Pdf@0.14.0
+#:property PublishAot=false
+using Dazzle.Pdf;
+
+DssslProcessor.GeneratePdf("install-letter.xml", "install-letter.dsl", "install-file.pdf");
+Console.WriteLine($"install-file.pdf: {new FileInfo("install-file.pdf").Length > 0}");

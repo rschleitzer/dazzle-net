@@ -1,0 +1,237 @@
+<chapter xml:id="install-fonts">
+  <title>Schriften</title>
+  <para>Ein Stylesheet nennt eine Schrift mit dem Namen ihrer Familie
+    (<xref linkend="text-fonts"/>), und ein PDF enthält die Schriften, in
+    denen es gesetzt ist. Um eine Seite zu setzen, braucht es also
+    Schriftdateien, und der Rechner oder das Programm muss sie haben. Wie
+    sie gefunden werden, ist von System zu System verschieden, und
+    <emphasis>eine Familie, die nicht gefunden wird, wird ohne Meldung
+    ersetzt</emphasis>: Weder das Werkzeug noch die Bibliothek sagt, dass ein
+    Text in einer anderen Schrift gesetzt wurde als in der verlangten. Die
+    Backends für Text brauchen keine Schriften.</para>
+
+  <section xml:id="install-fonts-see">
+    <title>Feststellen, welche Schriften verwendet wurden</title>
+    <para><indexterm><primary>Schrift</primary><secondary>feststellen, welche verwendet wurde</secondary></indexterm><indexterm><primary><command>pdffonts</command></primary></indexterm>Das PDF gibt Auskunft. Ein PDF-Reader zeigt die Schriften bei den
+      Eigenschaften des Dokuments; auf einer Kommandozeile listet
+      <command>pdffonts</command> aus dem Paket poppler sie auf. Sehen Sie
+      einmal für jedes Stylesheet und jeden Rechner nach, auf dem es laufen
+      soll.</para>
+  </section>
+
+  <section xml:id="install-fonts-mac">
+    <title>macOS</title>
+    <para><indexterm><primary>Schrift</primary><secondary>unter macOS</secondary></indexterm><indexterm><primary>Schriftdatei</primary></indexterm><indexterm><primary>macOS</primary></indexterm>Die Bibliothek sucht eine Datei. Deren Name besteht aus der Familie,
+      gefolgt von <literal> Bold</literal>, <literal> Italic</literal> oder
+      <literal> Bold Italic</literal> für den Schnitt, und dann
+      <literal>.ttf</literal>: Georgia in Fett ist
+      <filename role="made">Georgia Bold.ttf</filename>. Der Name in der
+      Schrift selbst spielt keine Rolle. Die Bibliothek sieht in vier
+      Verzeichnissen nach, nicht in denen darunter, und nimmt die erste
+      Datei, die sie findet:</para>
+    <orderedlist>
+      <listitem>
+        <para><filename role="made">/System/Library/Fonts/Supplemental/</filename></para>
+      </listitem>
+      <listitem>
+        <para><filename role="made">/System/Library/Fonts/</filename></para>
+      </listitem>
+      <listitem>
+        <para><filename role="made">/Library/Fonts/</filename></para>
+      </listitem>
+      <listitem>
+        <para><filename role="made">Library/Fonts/</filename> im
+          Benutzerverzeichnis</para>
+      </listitem>
+    </orderedlist>
+    <para><indexterm><primary>Alias einer Schriftfamilie</primary></indexterm>Vier Familien werden unter einem anderen Namen gesucht, gleich ob
+      sie groß- oder kleingeschrieben sind: Helvetica ist Arial, Courier ist
+      Courier New, Times und Times Roman sind Times New Roman.</para>
+    <para><indexterm><primary>fett</primary></indexterm><indexterm><primary>kursiv</primary></indexterm>Fehlt die Datei des Schnitts, wird die Datei der Familie allein
+      genommen und der Schnitt daraus erzeugt: fett, indem auch die Umrisse
+      der Buchstaben gezeichnet werden, kursiv, indem die Buchstaben schräg
+      gestellt werden. Fehlt auch diese Datei, wird der Text in Arial
+      gesetzt, im verlangten Schnitt.</para>
+    <para><indexterm><primary>Schriftsammlung</primary></indexterm><indexterm><primary>OpenType-Schrift</primary></indexterm>Nur <literal>.ttf</literal> zählt. Eine Schriftsammlung mit der
+      Endung <literal>.ttc</literal> und eine Schrift mit der Endung
+      <literal>.otf</literal> werden nicht gefunden: Familien, die macOS nur
+      in Schriftsammlungen hat, etwa Menlo und Palatino, sind nicht da. Acht
+      Zeilen, jede in der Schrift gesetzt, die sie nennt, einige mit
+      <literal>bold</literal> oder <literal>italic</literal>:</para>
+    <programlisting language="xml">@@flines 01-install/install-fonts.xml 8 15@@</programlisting>
+    <para>Was in der Datei steht, jeder Text mit der Schrift, in der er
+      gesetzt ist:</para>
+    <screen>@@lines 01-install/install-fonts.pdf.facts 9 16@@</screen>
+    <para>Für Impact gibt es keine fette Datei; der fette Schnitt wird erzeugt
+      (<computeroutput>stroked</computeroutput>, mit gezeichneten Umrissen).
+      Menlo und die Familie, die niemand hat, werden zu Arial.</para>
+  </section>
+
+  <section xml:id="install-fonts-own">
+    <title>Eigene Schriftdateien für das Werkzeug</title>
+    <para><indexterm><primary>Schrift</primary><secondary>eigene</secondary></indexterm><indexterm><primary>Werkzeug</primary><secondary>eigene Schriften</secondary></indexterm>Das Werkzeug hat keine Option für Schriften, und kein Programm kann
+      ihm einen Font-Resolver geben. Unter macOS gibt es zwei Wege. Beim
+      ersten legen Sie die Dateien unter den gesuchten Namen in
+      <filename role="made">Library/Fonts</filename> des
+      Benutzerverzeichnisses. Die Dateien vieler Schriften heißen von Haus
+      aus anders, etwa <filename role="made">HouseSerif-Bold.ttf</filename>; eine
+      Kopie oder ein Link mit dem richtigen Namen genügt:</para>
+    <programlisting language="sh">ln -s "$PWD/HouseSerif-Regular.ttf" ~/"Library/Fonts/House Serif.ttf"
+ln -s "$PWD/HouseSerif-Bold.ttf" ~/"Library/Fonts/House Serif Bold.ttf"</programlisting>
+    <para>Im Stylesheet steht dann
+      <literal>font-family-name: "House Serif"</literal>. Eine Familie, die
+      das System hat, lässt sich so nicht ersetzen, weil die Verzeichnisse
+      des Systems zuerst kommen.</para>
+    <para><indexterm><primary><literal>font-family-name</literal></primary></indexterm>Der zweite Weg ist ein Familienname, der ein Pfad ist: der
+      vollständige Pfad der Datei ohne <literal>.ttf</literal>, wie in
+      <literal>font-family-name: "/srv/fonts/HouseSans-Regular"</literal>.
+      Fett ist dann
+      <filename role="made">HouseSans-Regular Bold.ttf</filename> daneben
+      oder wird aus der einen Datei erzeugt. Ein so geschriebenes Stylesheet
+      ist an seinen Rechner gebunden, außerdem an macOS und Linux.</para>
+  </section>
+
+  <section xml:id="install-fonts-windows">
+    <title>Windows</title>
+    <para><indexterm><primary>Schrift</primary><secondary>unter Windows</secondary></indexterm><indexterm><primary>Windows</primary></indexterm>Unter Windows sucht PDFsharp. Es kennt sechs Familien, deren Dateien
+      es aus <filename role="made">C:\Windows\Fonts</filename> nimmt:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Arial, Times New Roman, Courier New und Verdana in je vier
+          Schnitten; zu Arial gehört Arial Black mit nur einem Schnitt: Wird
+          diese fett oder kursiv verlangt, tritt Arial an ihre Stelle;</para>
+      </listitem>
+      <listitem>
+        <para>Lucida Console und Symbol, deren fette und kursive Schnitte aus
+          der einen Datei erzeugt werden.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Keine andere Schrift des Rechners wird gefunden, ob installiert
+      oder nicht: Calibri, Georgia und Segoe UI werden in Arial gesetzt. Der
+      Anfang eines Namens genügt, also steht Times für Times New Roman und
+      Courier für Courier New. Helvetica ist nicht bekannt und wird nach der
+      Liste des nächsten Abschnitts zu Arial; auch Times Roman wird zu
+      Arial, während es unter macOS Times New Roman ist. Für jede andere
+      Schrift muss Ihr Programm einen Font-Resolver mitbringen.</para>
+  </section>
+
+  <section xml:id="install-fonts-fallback">
+    <title>Die Familien, die versucht werden, wenn eine fehlt</title>
+    <para><indexterm significance="preferred"><primary>Schrift</primary><secondary>nicht vorhandene</secondary></indexterm><indexterm><primary>Ersatzschrift</primary></indexterm>Liefert die Suche für eine Familie nichts, fragt die Bibliothek nach
+      anderen, in dieser Reihenfolge, und nimmt die erste, die da ist: Arial,
+      Helvetica, Liberation Sans, DejaVu Sans, Noto Sans, Times New Roman.
+      Die Art der Schrift beachtet die Liste nicht: Eine fehlende
+      Schreibmaschinenschrift wird zu Arial wie jede andere. Unter macOS
+      kommt die Liste nie zum Zug, weil dort schon die Suche mit Arial
+      antwortet. Ist keine der sechs da, scheitert der Lauf mit einer
+      Ausnahme. Dieses Programm hat einen Font-Resolver, der keine Schrift
+      kennt und aufschreibt, wonach er gefragt wird:</para>
+    <programlisting language="csharp">@@file 01-install/install-fonts-none.cs@@</programlisting>
+    <screen>@@wexp 01-install/install-fonts-none.out@@</screen>
+  </section>
+
+  <section xml:id="install-fonts-resolver">
+    <title>Ein Font-Resolver in Ihrem Programm</title>
+    <para><indexterm significance="preferred"><primary>Font-Resolver</primary></indexterm><indexterm><primary>PDFsharp</primary></indexterm>Ein Programm, das die Bibliothek verwendet, kann selbst sagen, wo
+      seine Schriften liegen. PDFsharp hat dafür eine Stelle,
+      <code>GlobalFontSettings.FontResolver</code>, und ein dort
+      eingetragener Font-Resolver ersetzt alles, was die Abschnitte oben über
+      das Finden von Schriften sagen: die Verzeichnisse, die Aliasse und am
+      Ende Arial. Auf diesem Weg entstehen auf jedem System dieselben
+      Seiten, mit Schriften, die neben dem Programm bereitgestellt werden.
+      Ein Font-Resolver hat zwei Methoden.
+      <methodname>ResolveTypeface</methodname> wird nach einer Familie und
+      einem Schnitt gefragt und antwortet mit einem selbst gewählten Namen
+      für die Schrift oder mit <literal>null</literal>, wenn der
+      Font-Resolver keine hat;
+      <methodname>GetFont</methodname> bekommt danach diesen Namen und
+      liefert die Bytes der Datei.</para>
+    <programlisting language="csharp">@@file 01-install/install-fonts-resolver.cs@@</programlisting>
+    <para>Die Dateien sind hier Schriften von macOS, damit das Beispiel läuft;
+      bei einem wirklichen Programm lägen sie in einem Verzeichnis daneben,
+      <code>Path.Combine(AppContext.BaseDirectory, "fonts")</code>. Das
+      Dokument verlangt House Serif aufrecht, fett und kursiv und außerdem
+      Garamond. Das Programm gibt aus:</para>
+    <screen>@@exp 01-install/install-fonts-resolver.out@@</screen>
+    <para>und im PDF steht:</para>
+    <screen>@@lines 01-install/install-fonts-resolver.pdf.facts 6 9@@</screen>
+    <para>Eine kursive Datei gibt es nicht; die beiden Wahrheitswerte im
+      zweiten <code>FontResolverInfo</code> bewirken, dass die aufrechte
+      Schrift schräg gestellt wird. Garamond fehlt; die Bibliothek ging ihre
+      Liste bis Liberation Sans durch, das der Font-Resolver hat, wenn auch
+      mit einer anderen Datei hinter dem Namen. Von einer fehlenden Schrift
+      erfahren Sie nur durch eine Zeile, die der Font-Resolver wie hier
+      ausgibt, wenn er mit <literal>null</literal> antwortet.</para>
+    <para>Zu beachten ist:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Antworten Sie auf eine unbekannte Familie mit
+          <literal>null</literal>, und nennen Sie nur dann eine Schrift, wenn
+          sich ihre Datei lesen lässt. Ein Name ohne Bytes dahinter ist für
+          diese Familie ein Fehler.</para>
+      </listitem>
+      <listitem>
+        <para>Halten Sie eine Schrift für Helvetica oder für eine der sechs
+          Familien der Liste bereit. Helvetica ist die Familie jedes Texts,
+          für den das Stylesheet keine nennt.</para>
+      </listitem>
+      <listitem>
+        <para>Tragen Sie den Font-Resolver vor dem ersten PDF ein. Danach
+          lehnt PDFsharp ihn ab, mit der Ausnahme
+          <computeroutput>You must not change font resolver after is was
+          once used.</computeroutput> (Der Font-Resolver darf nicht mehr
+          geändert werden, nachdem er einmal verwendet wurde.) Er gilt für
+          den ganzen Prozess und für alles andere darin, was PDFsharp
+          verwendet; ein Font-Resolver, den das Programm aus anderen Gründen
+          eingetragen hat, wird auch hier verwendet.</para>
+      </listitem>
+      <listitem>
+        <para><code>GlobalFontSettings.FallbackFontResolver</code> allein
+          genügt außerhalb von Windows nicht: Ist
+          <code>GlobalFontSettings.FontResolver</code> leer, trägt die
+          Bibliothek dort ihren eigenen Font-Resolver ein.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>OpenType-Schrift</primary></indexterm>Die Bytes dürfen auch die einer OpenType-Schrift mit
+          PostScript-Umrissen sein (<literal>.otf</literal>), die die
+          Bibliothek bei ihrer eigenen Suche nicht berücksichtigt.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="install-fonts-linux">
+    <title>Linux und Container</title>
+    <para><indexterm><primary>Schrift</primary><secondary>unter Linux</secondary></indexterm><indexterm><primary>Container</primary></indexterm><indexterm><primary>Linux</primary></indexterm>Unter Linux sucht die Bibliothek wie unter macOS, in denselben vier
+      Verzeichnissen, die ein Linux-System nicht hat. Was unter
+      <filename role="made">/usr/share/fonts</filename> installiert ist,
+      findet sie nicht. Ohne weiteres Zutun bricht der Lauf beim
+      ersten Text eines PDF mit einer Ausnahme ab, <computeroutput>No font
+      for the family "Helvetica"</computeroutput> (keine Schrift für die
+      Familie „Helvetica“) oder mit dem Namen der Familie, die der Text
+      sonst verlangt.</para>
+    <para><emphasis>Ein Programm</emphasis> trägt einen Font-Resolver ein,
+      wie im vorigen Abschnitt, mit Dateien, die es mitbringt, oder mit denen
+      des Systems.</para>
+    <para><emphasis>Das Werkzeug</emphasis> bekommt das Verzeichnis, in dem
+      es sucht. Jeder Text ohne eigene Familie ist Arial, also braucht es
+      mindestens eine Datei <filename role="made">Arial.ttf</filename>; die
+      Liberation-Schriften haben die Breiten von Arial, Times New Roman und
+      Courier New. Auf einem System, auf dem sie in
+      <filename role="made">/usr/share/fonts/truetype/liberation</filename>
+      liegen, als root:</para>
+    <programlisting language="sh">mkdir -p /Library/Fonts
+cd /usr/share/fonts/truetype/liberation
+for pair in "Sans:Arial" "Serif:Times New Roman" "Mono:Courier New"; do
+  from=Liberation${pair%%:*}; to=/Library/Fonts/${pair#*:}
+  ln -s "$PWD/$from-Regular.ttf" "$to.ttf"
+  ln -s "$PWD/$from-Bold.ttf" "$to Bold.ttf"
+  ln -s "$PWD/$from-Italic.ttf" "$to Italic.ttf"
+  ln -s "$PWD/$from-BoldItalic.ttf" "$to Bold Italic.ttf"
+done</programlisting>
+    <para>Ohne root tut es auch <filename role="made">Library/Fonts</filename>
+      im Benutzerverzeichnis. Die Namen werden genau so gesucht, wie sie
+      geschrieben sind, einschließlich der Großbuchstaben: Ein Stylesheet,
+      in dem <literal>"courier new"</literal> steht, bekommt unter macOS
+      Courier New und hier Arial.</para>
+  </section>
+</chapter>

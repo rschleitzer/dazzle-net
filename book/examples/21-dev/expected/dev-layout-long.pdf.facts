@@ -1,0 +1,5 @@
+pages 1
+font Arial
+page 1: 200.0 x 100.0
+  text 20.0-36.7 y 29.9 Arial 10: "one"
+  text 20.0-55.6 y 41.9 Arial 10: "the next"

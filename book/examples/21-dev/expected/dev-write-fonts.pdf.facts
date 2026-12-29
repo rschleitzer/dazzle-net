@@ -1,0 +1,10 @@
+pages 1
+font Arial
+font Arial,Bold
+font Impact
+page 1: 300.0 x 200.0
+  text 20.0-40.0 y 29.9 Arial 10: "Arial"
+  text 20.0-61.1 y 41.9 Arial 10: "Helvetica"
+  text 20.0-115.5 y 53.9 Arial,Bold 10: "Nowhere Sans, bold"
+  text 20.0-115.3 y 65.9 Impact slanted stroked 10: "Impact, bold and italic"
+  text 20.0-116.7 y 77.9 Arial 10: "light and slanted back"

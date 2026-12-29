@@ -1,0 +1,7 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-80.9 y 29.9 Arial 10: "as it is|"
+  text 50.0-96.9 y 41.9 Arial 10: "a s i t i s |"
+  text 50.0-74.8 y 53.9 Arial 10: "as it is"
+  text 74.3-76.9 y 53.9 Arial 10: "|"

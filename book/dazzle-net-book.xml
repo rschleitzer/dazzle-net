@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE set PUBLIC "-//dazy//DTD DocBook V5.2.1-Based Variant dazy V1.0//EN"
+  "docbook/dazy.dtd" [
+  <!ENTITY install-what SYSTEM "chapters/install-what.xml">
+  <!ENTITY install-tool SYSTEM "chapters/install-tool.xml">
+  <!ENTITY install-project SYSTEM "chapters/install-project.xml">
+  <!ENTITY install-fonts SYSTEM "chapters/install-fonts.xml">
+
+  <!ENTITY first SYSTEM "chapters/first.xml">
+  <!ENTITY command SYSTEM "chapters/command.xml">
+  <!ENTITY generate SYSTEM "chapters/generate.xml">
+  <!ENTITY pages SYSTEM "chapters/pages.xml">
+  <!ENTITY text SYSTEM "chapters/text.xml">
+  <!ENTITY tables SYSTEM "chapters/tables.xml">
+  <!ENTITY docbook SYSTEM "chapters/docbook.xml">
+  <!ENTITY library SYSTEM "chapters/library.xml">
+  <!ENTITY ref-classes SYSTEM "chapters/ref-classes.xml">
+  <!ENTITY ref-characteristics SYSTEM "chapters/ref-characteristics.xml">
+  <!ENTITY ref-extensions SYSTEM "chapters/ref-extensions.xml">
+  <!ENTITY not-here SYSTEM "chapters/not-here.xml">
+
+  <!ENTITY dev-overview SYSTEM "chapters/dev-overview.xml">
+  <!ENTITY dev-engine SYSTEM "chapters/dev-engine.xml">
+  <!ENTITY dev-transform SYSTEM "chapters/dev-transform.xml">
+  <!ENTITY dev-layout SYSTEM "chapters/dev-layout.xml">
+  <!ENTITY dev-write SYSTEM "chapters/dev-write.xml">
+  <!ENTITY dev-packages SYSTEM "chapters/dev-packages.xml">
+  <!ENTITY dev-change SYSTEM "chapters/dev-change.xml">
+  <!ENTITY dev-books SYSTEM "chapters/dev-books.xml">
+]>
+<set xmlns="http://docbook.org/ns/docbook" version="5.2" xml:lang="en" xml:id="dazzle-net">
+  <info>
+    <title>The dazzle-net Book</title>
+    <subtitle>Running DSSSL stylesheets on .NET</subtitle>
+    <releaseinfo>For Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 and Dazzle 0.1.1</releaseinfo>
+    <abstract>
+      <para>dazzle-net runs DSSSL stylesheets on .NET: it reads an SGML
+        or XML document and a stylesheet and writes files of text or a
+        PDF, from the command line with the command
+        <command>dazzle</command> and from a C# program with a library.
+        These are its three books. <citetitle>Installation</citetitle>
+        gets the command onto a machine and the library into a project.
+        The <citetitle>User's Guide</citetitle> goes from the first
+        stylesheet to pages with tables, columns and links, and lists
+        every flow object class and every characteristic. The
+        <citetitle>Developer's Guide</citetitle> says how the program is
+        made and what must hold when it is changed.</para>
+      <para>The three are one DocBook document, a set of books. Every
+        command, stylesheet and program they show was run, and what it
+        printed and the PDF it wrote are compared again with each
+        change.</para>
+    </abstract>
+  </info>
+
+  <book xml:id="book-install">
+    <info>
+      <title>Installation</title>
+      <subtitle>Getting the command and the library</subtitle>
+      <releaseinfo>For Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 and Dazzle 0.1.1</releaseinfo>
+      <abstract>
+        <para>What there is and what it needs: the command
+          <command>dazzle</command> as a tool of .NET and built from the
+          sources, the library in a project of your own, which versions
+          go together, and the fonts a PDF is set in on each
+          system.</para>
+        <para>This is the first of the three books of
+          <citetitle>The dazzle-net Book</citetitle>. Using the command
+          and the library is the subject of the
+          <citetitle>User's Guide</citetitle>; how they are made is in
+          the <citetitle>Developer's Guide</citetitle>.</para>
+      </abstract>
+    </info>
+
+    &install-what;
+    &install-tool;
+    &install-project;
+    &install-fonts;
+
+    <index xml:id="index-install"/>
+  </book>
+
+  <book xml:id="book-user">
+    <info>
+      <title>User's Guide</title>
+      <subtitle>Text and pages from documents and stylesheets</subtitle>
+      <releaseinfo>For Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 and Dazzle 0.1.1</releaseinfo>
+      <abstract>
+        <para>The manual of dazzle-net: the first stylesheet, the
+          command and its options, files of text written from a
+          document, pages, paragraphs, tables, documents in DocBook, and
+          the library called from C#. The appendices list every flow
+          object class, every characteristic and every extension with
+          what is done with it, and at the end what is not here.</para>
+        <para>This is the second of the three books of
+          <citetitle>The dazzle-net Book</citetitle>. Getting the
+          command and the library is the subject of
+          <citetitle>Installation</citetitle>; how they are made is in
+          the <citetitle>Developer's Guide</citetitle>.</para>
+      </abstract>
+    </info>
+
+    &first;
+    &command;
+    &generate;
+    &pages;
+    &text;
+    &tables;
+    &docbook;
+    &library;
+    &ref-classes;
+    &ref-characteristics;
+    &ref-extensions;
+    &not-here;
+
+    <index xml:id="index"/>
+  </book>
+
+  <book xml:id="book-developer">
+    <info>
+      <title>Developer's Guide</title>
+      <subtitle>How the program is made, for whoever changes it</subtitle>
+      <releaseinfo>For Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 and Dazzle 0.1.1</releaseinfo>
+      <abstract>
+        <para>How dazzle-net is built: its projects and the engine under
+          them, how flow objects become files of text, how pages are
+          laid out and written to a PDF, the packages, a change and what
+          it owes, and these books. Each chapter says what its piece is
+          for, how its parts work together, and what must hold in
+          it.</para>
+        <para>This is the third of the three books of
+          <citetitle>The dazzle-net Book</citetitle>. Getting the
+          command and the library is the subject of
+          <citetitle>Installation</citetitle>; using them is in the
+          <citetitle>User's Guide</citetitle>.</para>
+      </abstract>
+    </info>
+
+    &dev-overview;
+    &dev-engine;
+    &dev-transform;
+    &dev-layout;
+    &dev-write;
+    &dev-packages;
+    &dev-change;
+    &dev-books;
+
+    <index xml:id="index-developer"/>
+  </book>
+</set>

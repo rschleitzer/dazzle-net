@@ -1,0 +1,6 @@
+XML document parsing failed:
+library-letter.sgml:7:5:E: element 'para' not allowed here
+library-letter.sgml:7:37:W: end tag for 'para' omitted, but OMITTAG NO
+library-letter.sgml:7:37:W: end tag for 'para' omitted, but OMITTAG NO
+library-letter.sgml:7:37:W: end tag for 'letter' omitted, but OMITTAG NO
+library-sgml.pdf

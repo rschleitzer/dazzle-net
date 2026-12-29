@@ -1,0 +1,484 @@
+<chapter xml:id="dev-change">
+  <title>How a Change Is Made</title>
+  <para>dazzle-net has no test suite. What stands in for one are the
+    examples of these books, a copy of the sources, and the eye on a
+    page. This chapter says who is reached by a change, which way it
+    takes from the first line to the commit, and goes that way once with
+    a small change.</para>
+
+  <section xml:id="dev-change-users">
+    <title>Who Leans on What</title>
+    <para><indexterm><primary>users of the packages</primary></indexterm>Three kinds of users rely on the packages, each on something
+      else:</para>
+    <variablelist>
+      <varlistentry>
+        <term>programs that call Dazzle.Pdf</term>
+        <listitem>
+          <para>rely on the methods of
+            <classname>DssslProcessor</classname> and what they throw, on
+            <classname>PdfResult</classname> and
+            <classname>PdfElementLocation</classname>, and on the places
+            in it: a program that puts a stamp on a page puts it where
+            the location says. Nearly everything else in the assembly is
+            public too, the builder, the nodes and the renderer; a
+            program may use them, and a change there may break
+            it.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>stylesheets</term>
+        <listitem>
+          <para>rely on the page. A width that comes out a tenth of a
+            point larger moves a word to the next line somewhere, and
+            with it every page behind it. They also rely on what is
+            passed over: a characteristic that had no effect stands in
+            stylesheets nobody has looked at since, and gets one on the
+            day the backend learns it.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>generators that use the tool</term>
+        <listitem>
+          <para>rely on the bytes of the text files, line ends included,
+            on the names of the options and on the exit status. Their
+            output is compiled or compared, and a blank line more is a
+            change in hundreds of files.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>None of this forbids a change. It says which changes others
+      see, and those are made on purpose and said.</para>
+  </section>
+
+  <section xml:id="dev-change-way">
+    <title>The Way of a Change</title>
+    <orderedlist>
+      <listitem>
+        <para>Read the section <quote>What Must Hold</quote> of the
+          chapter the change belongs to
+          (<xref linkend="dev-overview-where"/> says which).</para>
+      </listitem>
+      <listitem>
+        <para>Write a small stylesheet that shows what is wrong or
+          missing, with a document of a few lines, and set it with the
+          program as it is. Keep the PDF.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>examples of the books</primary></indexterm><indexterm><primary>test</primary></indexterm>Run <filename>book/examples/run.sh</filename> before
+          anything is changed. It builds the sources in a scratch
+          directory and has to end with no failure; else what fails later
+          says nothing about the change.</para>
+      </listitem>
+      <listitem>
+        <para>Make the change, build, and set the small stylesheet again.
+          Look at the page, not only at what a script says of it. Then
+          compare the facts of the two PDFs:</para>
+        <programlisting language="sh">python3 book/tools/pdfcheck.py before.pdf > before.txt
+python3 book/tools/pdfcheck.py after.pdf > after.txt
+diff before.txt after.txt</programlisting>
+      </listitem>
+      <listitem>
+        <para>Run <filename>book/examples/run.sh</filename> again. For
+          each failure decide: did the change mean this? If not, the
+          change is wrong.</para>
+      </listitem>
+      <listitem>
+        <para>If all that differs is meant, record it, and read what was
+          recorded (<xref linkend="dev-change-record"/>):</para>
+        <programlisting language="sh">book/examples/run.sh --record
+git diff book/examples
+python3 book/tools/build.py</programlisting>
+        <para>The last line puts what was recorded into the chapters that
+          show it, in both languages.</para>
+      </listitem>
+      <listitem>
+        <para>Make the small stylesheet an example of the chapter that
+          says the new thing, so that it is run from now on
+          (<xref linkend="dev-books"/>). Record it as well, and read what
+          it gave: <command>git diff</command> does not show a new
+          file.</para>
+      </listitem>
+      <listitem>
+        <para>Say it where users read
+          (<xref linkend="dev-change-said"/>), in the same
+          commit, and run the checks of the books
+          (<xref linkend="dev-books-checks"/>).</para>
+      </listitem>
+      <listitem>
+        <para>Raise the version if the change is to be published
+          (<xref linkend="dev-packages-new-version"/>), and commit
+          (<xref linkend="dev-change-commit"/>).</para>
+      </listitem>
+    </orderedlist>
+  </section>
+
+  <section xml:id="dev-change-worked">
+    <title>A Change Worked Through</title>
+    <para><indexterm><primary><literal>last-line-quadding</literal></primary></indexterm>DSSSL has a characteristic
+      <literal>last-line-quadding</literal>, for the alignment of the
+      last line of a paragraph alone. The engine knows it; the PDF
+      backend passes it over. This is what it takes to make it read. The
+      change is not in the sources: it is an example, made and built in a
+      copy each time the examples run.</para>
+    <para><emphasis>The stylesheet that shows it.</emphasis> One
+      paragraph as it is, one with its last line at the end, and one in
+      the header row of a table, because of
+      <xref linkend="dev-engine-proxy"/>:</para>
+    <programlisting language="dsssl">(define text "The tide comes in twice a day and goes out twice a day.")
+
+(root (make simple-page-sequence
+        page-width: 220pt
+        page-height: 300pt
+        left-margin: 20pt
+        right-margin: 20pt
+        quadding: 'justify
+        (make paragraph
+          (literal text))
+        (make paragraph
+          last-line-quadding: 'end
+          (literal text))
+        (make table
+          (make table-part
+            content-map: '((head header))
+            (make table-row
+              label: 'head
+              (make table-cell
+                (make paragraph
+                  last-line-quadding: 'center
+                  (literal text))))))))</programlisting>
+    <para><emphasis>What it gives before the change.</emphasis> All last
+      lines begin at the left:</para>
+    <screen>pages 1
+font Arial
+page 1: 220.0 x 300.0
+  text 20.0-200.0 y 81.9 Arial 10: "The tide comes in twice a day and goes"
+  text 20.0-89.5 y 93.9 Arial 10: "out twice a day."
+  text 20.0-200.0 y 105.9 Arial 10: "The tide comes in twice a day and goes"
+  text 20.0-89.5 y 117.9 Arial 10: "out twice a day."
+  text 20.0-200.0 y 129.9 Arial 10: "The tide comes in twice a day and goes"
+  text 20.0-89.5 y 141.9 Arial 10: "out twice a day."</screen>
+    <para><emphasis>The change.</emphasis> A characteristic has four
+      places. The change is one line in each, with a comment at the
+      first:</para>
+    <screen>--- a/src/pdf/PdfCharacteristics.cs
++++ b/src/pdf/PdfCharacteristics.cs
+@@ -43,2 +43,4 @@
+     public Symbol Quadding { get; set; } = Symbol.symbolStart;
++    // last-line-quadding: that of a paragraph's last line ('relative: as quadding)
++    public Symbol LastLineQuadding { get; set; } = Symbol.symbolRelative;
+     public Symbol DisplayAlignment { get; set; } = Symbol.symbolStart;
+--- a/src/pdf/PdfFOTBuilder.cs
++++ b/src/pdf/PdfFOTBuilder.cs
+@@ -713,2 +713,3 @@
+         public override void setQuadding(Symbol q) =&gt; parent_.setQuadding(q);
++        public override void setLastLineQuadding(Symbol q) =&gt; parent_.setLastLineQuadding(q);
+         public override void setDisplayAlignment(Symbol a) =&gt; parent_.setDisplayAlignment(a);
+@@ -1123,2 +1124,3 @@
+     public override void setQuadding(Symbol quadding) =&gt; current_.Quadding = quadding;
++    public override void setLastLineQuadding(Symbol quadding) =&gt; current_.LastLineQuadding = quadding;
+     public override void setDisplayAlignment(Symbol alignment) =&gt; current_.DisplayAlignment = alignment;
+--- a/src/pdf/PdfLayout.cs
++++ b/src/pdf/PdfLayout.cs
+@@ -965,3 +965,3 @@
+         double x = area_.X + indent, extra = 0, fill = 0;
+-        var quadding = p.Quadding;
++        var quadding = last &amp;&amp; p.LastLineQuadding != Symbol.symbolRelative ? p.LastLineQuadding : p.Quadding;
+         if (area_.Align.HasValue &amp;&amp; quadding == Symbol.symbolStart)</screen>
+    <orderedlist>
+      <listitem>
+        <para>the property, with the initial value of the standard,
+          <literal>'relative</literal>, under which nothing changes for a
+          stylesheet that does not name it
+          (<xref linkend="dev-engine-initial"/>);</para>
+      </listitem>
+      <listitem>
+        <para>the <literal>set</literal> method in the builder;</para>
+      </listitem>
+      <listitem>
+        <para>the same in the proxy for header and footer rows;</para>
+      </listitem>
+      <listitem>
+        <para>the use. <methodname>SetLine</methodname> is told whether
+          the line is the last of its paragraph, because a justified
+          paragraph needs to know. The rest of the method goes by the
+          local variable, so nothing else is touched.</para>
+      </listitem>
+    </orderedlist>
+    <para><emphasis>Build and compare.</emphasis> The script copies the
+      sources, applies the change, builds, sets the page with both
+      programs and compares the facts:</para>
+    <programlisting language="sh">mkdir dev-change-tree
+(cd "$DAZZLE_NET_ROOT" &amp;&amp; tar -c -f - --exclude bin --exclude obj src README.md) |
+  tar -x -f - -C dev-change-tree
+patch -s -p1 -d dev-change-tree &lt; dev-change-last-line.diff
+dotnet build dev-change-tree/src/cli -c Release -o dev-change-tool &gt; dev-change-build.log
+
+facts() { python3 -I "$DAZZLE_NET_ROOT/book/tools/pdfcheck.py" "$1"; }
+dazzle -t pdf -o dev-change-before.pdf -d dev-change-last-line.dsl \
+  "$DAZZLE_SGML/xml.dcl" dev-engine.xml
+dotnet dev-change-tool/dazzle.dll -t pdf -o dev-change-after.pdf -d dev-change-last-line.dsl \
+  "$DAZZLE_SGML/xml.dcl" dev-engine.xml
+facts dev-change-before.pdf &gt; dev-change-before.txt
+facts dev-change-after.pdf &gt; dev-change-after.txt
+diff dev-change-before.txt dev-change-after.txt || true</programlisting>
+    <screen>7c7
+&lt;   text 20.0-89.5 y 117.9 Arial 10: "out twice a day."
+---
+&gt;   text 130.5-200.0 y 117.9 Arial 10: "out twice a day."
+9c9
+&lt;   text 20.0-89.5 y 141.9 Arial 10: "out twice a day."
+---
+&gt;   text 75.3-144.7 y 141.9 Arial 10: "out twice a day."</screen>
+    <para>Two lines moved, those that were meant to: one ends at the
+      right edge, 200, one stands in the middle. The first paragraph and
+      every justified line stayed where they were. Without the line in
+      the proxy the second difference would be missing.</para>
+    <para><emphasis>What is left to do.</emphasis> The change is honest
+      only when it is said what it does not do: with
+      <literal>'justify</literal> the last line is still not widened,
+      since that is asked for in another place of the method, and in a
+      paragraph whose lines are kept as they are, every line that ends
+      with a line end counts as a last one. Then
+      <xref linkend="ref-characteristics"/> would move the characteristic
+      from those passed over to those that are read, the example would go
+      to the chapter about text, the <filename>README.md</filename> would
+      have a line, and the version of Dazzle.Pdf its next number. On the
+      day this is done in the sources, the diff no longer applies and the
+      example fails: another small change takes its place here.</para>
+  </section>
+
+  <section xml:id="dev-change-must">
+    <title>What Must Hold</title>
+
+    <section xml:id="dev-change-examples">
+      <title>The Examples Are Run Before and After, and Are Not a Proof</title>
+      <para><filename>book/examples/run.sh</filename> runs the commands
+        and programs in the directories of the examples and holds what they print and
+        what is in the PDFs: the text with its places, fonts, lines,
+        rectangles, images, links. That is a good net for what the books
+        describe. Its holes are known:</para>
+      <itemizedlist>
+        <listitem>
+          <para>It holds what is shown somewhere. Two characteristics
+            that work alone are seldom together in an example, and long
+            documents are few.</para>
+        </listitem>
+        <listitem>
+          <para>Places are rounded to a tenth of a point. What moves by
+            less is not seen, though it adds up over a long line.</para>
+        </listitem>
+        <listitem>
+          <para>The facts are those of the fonts of macOS. Elsewhere the
+            script compares what is printed and leaves the facts
+            out. No example is held with the fonts of
+            Windows.</para>
+        </listitem>
+        <listitem>
+          <para>It says that something differs, not that it was right
+            before.</para>
+        </listitem>
+      </itemizedlist>
+      <para>So for a change in <classname>PdfLayout</classname> a longer
+        document of one's own is set with both programs as well, and its
+        facts compared.</para>
+    </section>
+
+    <section xml:id="dev-change-record">
+      <title>A Recorded Difference Has Been Read</title>
+      <para><indexterm significance="preferred"><primary>facts of a PDF</primary></indexterm><option>--record</option> writes down whatever the program
+        gives now, right or wrong. Afterwards every example passes. The
+        only moment at which a mistake can still be seen is the diff of
+        <filename>book/examples/</filename>, and every line of it is read
+        and has its reason in the change. A line without one is a fault
+        that was about to be written into the books. For the same reason
+        a change that is meant to move nothing, a method taken apart or a
+        name made better, is committed by itself, with an empty
+        diff.</para>
+    </section>
+
+    <section xml:id="dev-change-copy">
+      <title>What Is Built Is a Copy</title>
+      <para>The scripts of the books copy the sources before they build
+        them, and trying something out goes the same way: a copy beside
+        the tree, the tool built from it into a directory of its own, and
+        that program called by its path. The installed
+        <command>dazzle</command> is then still the old one to compare
+        with, and the tree has nothing in it but sources. The command for
+        the build is in <xref linkend="dev-packages-projects"/>. The build
+        directories are kept out of commits by
+        <filename>.gitignore</filename>; what is not kept out is a page
+        or a stylesheet left lying at the root.</para>
+    </section>
+
+    <section xml:id="dev-change-four">
+      <title>A Characteristic Has Four Places, and Is Read in One</title>
+      <para>Property, method, proxy, use: a characteristic without the
+        first three does not arrive, without the last it has no effect,
+        and the compiler misses none of them. An extension characteristic
+        has an entry in
+        <methodname>PdfFOTBuilder.GetExtensions</methodname> in place of
+        the two methods. One that is not inherited has no
+        <literal>set</literal> method and needs no property: the builder
+        takes it from the object that comes with the
+        <literal>start</literal> call into the node, or in
+        <methodname>Display</methodname> into the
+        <classname>PdfDisplay</classname>
+        (<xref linkend="dev-engine-kinds"/>), and the proxy hands that
+        object on whole. A characteristic is read in one place, or, where two need it,
+        through one method for both, as
+        <methodname>TextLineHeight</methodname> does for the height of a
+        text: else the line is as high as one part of the layout thinks
+        and set where the other does. The worked change above holds the
+        four; for the others there is an example where
+        <xref linkend="ref-characteristics"/> names one.</para>
+    </section>
+
+    <section xml:id="dev-change-chapters">
+      <title>A Change Owes Its Chapter</title>
+      <para>What the books say is true of the sources beside them, so the
+        same commit changes both:</para>
+      <informaltable>
+        <tgroup cols="2">
+          <thead>
+            <row>
+              <entry>changed</entry>
+              <entry>chapters to look at</entry>
+            </row>
+          </thead>
+          <tbody>
+            <row>
+              <entry>a flow object class, a characteristic, an
+                extension</entry>
+              <entry><xref linkend="ref-classes"/>,
+                <xref linkend="ref-characteristics"/>,
+                <xref linkend="ref-extensions"/>,
+                <xref linkend="not-here"/>, and the one that tells it:
+                <xref linkend="pages"/>, <xref linkend="text"/>,
+                <xref linkend="tables"/></entry>
+            </row>
+            <row>
+              <entry>where something is set on the page</entry>
+              <entry><xref linkend="pages"/>, <xref linkend="text"/>,
+                <xref linkend="tables"/>,
+                <xref linkend="dev-layout"/></entry>
+            </row>
+            <row>
+              <entry>an option, a message, an exit status</entry>
+              <entry><xref linkend="command"/>,
+                <xref linkend="dev-engine"/></entry>
+            </row>
+            <row>
+              <entry>the API</entry>
+              <entry><xref linkend="library"/>,
+                <xref linkend="dev-engine"/></entry>
+            </row>
+            <row>
+              <entry>text output</entry>
+              <entry><xref linkend="generate"/>,
+                <xref linkend="ref-extensions"/>,
+                <xref linkend="dev-transform"/></entry>
+            </row>
+            <row>
+              <entry>fonts</entry>
+              <entry><xref linkend="install-fonts"/>,
+                <xref linkend="dev-write"/></entry>
+            </row>
+            <row>
+              <entry>a project file, the workflow</entry>
+              <entry><xref linkend="install-what"/>,
+                <xref linkend="install-tool"/>,
+                <xref linkend="install-project"/>,
+                <xref linkend="dev-packages"/></entry>
+            </row>
+            <row>
+              <entry>a rule of this book</entry>
+              <entry>the section that says it; a new rule is a new
+                section under <quote>What Must Hold</quote>, with an
+                ID</entry>
+            </row>
+          </tbody>
+        </tgroup>
+      </informaltable>
+      <para><filename>book/tools/names.py</filename> finds a name in these
+        books that the sources no longer have, and
+        <filename>book/examples/run.sh</filename> an output that is no
+        longer so. A sentence that has become wrong is found by nobody
+        but a reader. The books describe many limits of the program as
+        they are, so a fault that is mended has a sentence somewhere that
+        is wrong from then on. A search for the name of the example that
+        now gives something else, in <filename>book/src/</filename> and
+        <filename>book/chapters/</filename>, leads to the places that show
+        it. What is changed in English is changed in German
+        (<xref linkend="dev-books"/>).</para>
+    </section>
+
+    <section xml:id="dev-change-said">
+      <title>The README, docs/dazzle.xml and the Books Say the Same</title>
+      <para><indexterm><primary><filename>README.md</filename></primary></indexterm><indexterm><primary><filename>docs/dazzle.xml</filename></primary></indexterm>Three texts describe the packages: the
+        <filename>README.md</filename> in short, for the page on
+        nuget.org; <filename>docs/dazzle.xml</filename>, how the standard
+        is read; and these books. Something new that a stylesheet can ask
+        for is in all three, in the same words for the same thing. Where
+        they disagree, the sources decide, and the text that is wrong is
+        mended with the change that found it. Nothing holds the first two
+        against the sources.</para>
+    </section>
+
+    <section xml:id="dev-change-compatible">
+      <title>What Changes Pages Is Said and Counted</title>
+      <para><indexterm><primary>version</primary><secondary>what its number says</secondary></indexterm>A new characteristic is made so that a stylesheet without it
+        gives the page it gave before; its initial value is the one that
+        changes nothing. That is why an extension can be added without
+        asking anybody. A change that moves lines in documents that exist
+        cannot be made so: then the subject of its commit says what is
+        set otherwise, and the same goes for a method of
+        <classname>DssslProcessor</classname> that disappears, or throws
+        where it did not.</para>
+      <para>The number follows the log: something new has a new second
+        number, a fault that is mended a new third one. A mended fault
+        moves lines as well, so a third number is no promise that every
+        page stays as it was; the subject of the commit is what tells a
+        user whether to look.</para>
+    </section>
+
+    <section xml:id="dev-change-commit">
+      <title>A Commit Is One Line That Says What Is True Now</title>
+      <para><indexterm><primary>subject of a commit</primary></indexterm>A commit has a subject and no body. The subject names the
+        package with its new version, a colon, and says what it does from
+        now on, in the words of the <filename>README.md</filename>:
+        <quote>Dazzle.Pdf 0.7.1: a space past the edge hangs</quote>. It
+        may be long. The log is the only list of changes there is, and is
+        read by somebody who looks for the version since which a page is
+        set in another way.</para>
+    </section>
+
+    <section xml:id="dev-change-not">
+      <title>What Is Not Done</title>
+      <itemizedlist>
+        <listitem>
+          <para>A document, a font or a picture that belongs to somebody
+            does not come into the repository, not even to show a fault.
+            The fault is shown with a few lines made for it.</para>
+        </listitem>
+        <listitem>
+          <para>What the engine does wrong is not mended by a detour in a
+            backend that only one stylesheet needs. It is mended in
+            openjade-net, and the new version is named here
+            (<xref linkend="dev-packages-openjade-first"/>).</para>
+        </listitem>
+        <listitem>
+          <para>Where the standard says how something is set, the habit
+            of a word processor does not take its place. An extension
+            characteristic asks for it, as
+            <literal>justify-squeeze</literal> does, and without the
+            characteristic the standard holds.</para>
+        </listitem>
+        <listitem>
+          <para>No version number is raised in passing: the push that
+            carries it publishes
+            (<xref linkend="dev-packages-workflow"/>).</para>
+        </listitem>
+      </itemizedlist>
+    </section>
+  </section>
+</chapter>

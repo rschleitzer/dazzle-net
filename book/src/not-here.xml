@@ -1,0 +1,351 @@
+<appendix xml:id="not-here">
+  <title>What Is Not Here</title>
+  <para><indexterm><primary>limits of dazzle-net</primary></indexterm>This appendix lists what a reader who knows DSSSL, or another
+    formatter, may look for and does not find. The last section compares
+    dazzle-net with dazzle, the port to Scaly.</para>
+
+  <section xml:id="not-here-language">
+    <title>The Language</title>
+    <para><indexterm><primary>procedure</primary><secondary>of the standard, missing</secondary></indexterm><indexterm><primary>procedure</primary><secondary>that is not defined</secondary></indexterm>These procedures of the standard are not in the engine:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Numbers: <literal>max</literal>, <literal>min</literal>,
+          <literal>quotient</literal>, <literal>remainder</literal>,
+          <literal>modulo</literal>, <literal>expt</literal>,
+          <literal>exp</literal>, <literal>log</literal>,
+          <literal>truncate</literal>, the functions of
+          angles.</para>
+      </listitem>
+      <listitem>
+        <para>Lists, vectors, symbols: <literal>assoc</literal>
+          (<literal>assq</literal> is there),
+          <literal>list-tail</literal>,
+          <literal>make-vector</literal>,
+          <literal>vector-ref</literal>,
+          <literal>vector-set!</literal>,
+          <literal>string-&gt;symbol</literal>.</para>
+      </listitem>
+      <listitem>
+        <para>The document: <literal>process-matching-children</literal>,
+          <literal>process-first-descendant</literal>,
+          <literal>process-element-with-id</literal>,
+          <literal>match-element?</literal>,
+          <literal>element-number-list</literal>,
+          <literal>hierarchical-number</literal>,
+          <literal>first-child-gi</literal>,
+          <literal>named-node</literal>, everything about entities and
+          notations (<literal>entity-system-id</literal> and its kin),
+          and <literal>sgml-parse</literal>: a run reads one
+          document.</para>
+      </listitem>
+      <listitem>
+        <para>The rest: <literal>error</literal>,
+          <literal>time</literal>,
+          <literal>sosofo-label</literal>,
+          <literal>sosofo-discard-labeled</literal>, languages and what
+          depends on them, glyph identifiers and tables for their
+          substitution.</para>
+      </listitem>
+    </itemizedlist>
+    <para>A name without a definition is not reported. It stands for a
+      procedure that gives back its first argument, so a missing
+      <literal>max</literal> does not stop anything and gives a wrong
+      number:</para>
+    <programlisting language="dsssl">@@flines 10-reference/not-here-procedures.dsl 11 17@@</programlisting>
+    <screen>@@exp 10-reference/not-here-procedures.out@@</screen>
+    <para>Those for whole numbers and lists are a few lines each in
+      DSSSL;
+      <xref linkend="docbook-dazy-recipe"/> has some ready to copy.</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary><literal>preced</literal></primary></indexterm><literal>preced</literal> gives all siblings of a node, not
+          those before it.</para>
+      </listitem>
+      <listitem>
+        <para>A stylesheet cannot put a procedure of its own in the place
+          of one of the engine's: the definition is taken without a
+          message and not used. Give it another name.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>indent</primary><secondary>computed from the inherited one</secondary></indexterm>An indent or another length that was written as a bare length,
+          <literal>start-indent: 5pt</literal>, or that nobody has set,
+          cannot be computed with further in:
+          <literal>(+ (inherited-start-indent) 14pt)</literal> has no
+          effect then. Written as an expression,
+          <literal>start-indent: (* 1 5pt)</literal>, it can. For the
+          initial value,
+          <literal>(declare-initial-value start-indent (* 1 0pt))</literal>
+          helps.</para>
+      </listitem>
+      <listitem>
+        <para><literal>(with-mode #f ...)</literal>, back to the initial
+          mode, is not read, and the whole form it stands in is
+          lost.</para>
+      </listitem>
+      <listitem>
+        <para>No value from the command line, only a switch with
+          <option>-i</option>
+          (<xref linkend="command-values"/>).</para>
+      </listitem>
+      <listitem>
+        <para>The transformation language of the standard is not
+          there.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="not-here-pages">
+    <title>Pages</title>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>footnote</primary></indexterm>No footnotes at the foot of a page, no floats, no notes in the
+          margin. The text of a flow object class for them is set where
+          it stands (<xref linkend="ref-classes-content"/>).</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>hyphenation</primary></indexterm>No hyphenation by patterns or by a dictionary. A word is parted
+          only where the text has a soft hyphen
+          (<xref linkend="text-hyphenation"/>).</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>keep</primary></indexterm>No <literal>keep:</literal>, no
+          <literal>keep-with-previous?:</literal>, no count of widows and
+          orphans; what there is, is in
+          <xref linkend="pages-breaks-keep"/>.</para>
+      </listitem>
+      <listitem>
+        <para>Pages are counted through the whole document. No page
+          sequence begins again at 1
+          (<xref linkend="pages-numbers"/>).</para>
+      </listitem>
+      <listitem>
+        <para>Of the page model, one region a page and one level of
+          columns (<xref linkend="pages-models"/>).</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>formula</primary></indexterm>No formulas. A fraction with its numerator and denominator stops the run
+          (<xref linkend="ref-classes-stops"/>).</para>
+      </listitem>
+      <listitem>
+        <para>No frame around a <literal>box</literal>, no vertical
+          rules (<xref linkend="ref-classes"/>).</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>graphic</primary><secondary>format</secondary></indexterm>No GIF, TIFF or SVG. A picture that cannot be read, or is
+          missing, is left out without a message
+          (<xref linkend="tables-graphics-formats"/>).</para>
+      </listitem>
+      <listitem>
+        <para>No language or writing direction: no text from right to
+          left, none set vertically, no shaping by
+          <literal>language:</literal>.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="not-here-pdf">
+    <title>The PDF File</title>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>link</primary></indexterm><indexterm><primary>outline</primary></indexterm><indexterm><primary>bookmark</primary><see>outline</see></indexterm>No links to places in the same document, only to addresses
+          outside (<xref linkend="text-link"/>), and no outline.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>tagged PDF</primary></indexterm><indexterm><primary>PDF/A</primary></indexterm><indexterm><primary>metadata of a PDF</primary></indexterm>No tags for the structure, so no PDF/UA; no PDF/A. No title,
+          author or subject in the properties of the file.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>encryption</primary></indexterm>No encryption and no signature by a stylesheet or an
+          argument. A program can open the finished bytes with PDFsharp
+          and add what PDFsharp can do
+          (<xref linkend="library-locations"/>).</para>
+      </listitem>
+      <listitem>
+        <para>Not the same bytes twice: the file has its date in
+          it.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="not-here-output">
+    <title>Other Output, Other Tools</title>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>RTF</primary></indexterm><indexterm><primary>HTML</primary></indexterm>No RTF, TeX, MIF, HTML or flow object tree, the other outputs of
+          OpenJade (<xref linkend="command-type"/>).</para>
+      </listitem>
+      <listitem>
+        <para>No attributes from <literal>attributes:</literal>; tags are
+          written with <literal>formatting-instruction</literal>
+          (<xref linkend="generate-attributes"/>). What stands outside a
+          file loses its end (<xref linkend="command-output"/>).</para>
+      </listitem>
+      <listitem>
+        <para>No interface for text in the library
+          (<xref linkend="library-text"/>).</para>
+      </listitem>
+      <listitem>
+        <para>No program that only checks a document or a stylesheet, no
+          support in an editor.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="not-here-dazzle">
+    <title>Compared With dazzle, the Port to Scaly</title>
+    <para><indexterm><primary>dazzle, the port to Scaly</primary><secondary>compared</secondary></indexterm><link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://github.com/rschleitzer/dazzle">dazzle</link>
+      is the same engine in another language, with a PDF backend of its
+      own. Stylesheets go from one to the other as far as the table
+      allows. The column on the right is its version 0.2.0.</para>
+    <informaltable>
+      <tgroup cols="3">
+        <colspec colwidth="3*"/><colspec colwidth="4*"/><colspec colwidth="4*"/>
+        <thead>
+          <row><entry></entry><entry>dazzle-net</entry><entry>dazzle, the port to Scaly</entry></row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>What it is</entry>
+            <entry>a .NET tool, and libraries for .NET programs</entry>
+            <entry>a program; also as WebAssembly for a web page</entry>
+          </row>
+          <row>
+            <entry>What it needs</entry>
+            <entry>.NET 10</entry>
+            <entry>nothing; on Linux glibc 2.34 or newer</entry>
+          </row>
+          <row>
+            <entry>Systems</entry>
+            <entry>wherever .NET 10 runs; for PDF on Linux the fonts have to
+              be provided (<xref linkend="install-fonts-linux"/>)</entry>
+            <entry>built for macOS, Linux and Windows, each for two
+              processors</entry>
+          </row>
+          <row>
+            <entry>From a program</entry>
+            <entry><classname>DssslProcessor</classname>: files in, bytes
+              out, errors as exceptions</entry>
+            <entry>by starting the command, or as WebAssembly</entry>
+          </row>
+          <row>
+            <entry>Output types</entry>
+            <entry><literal>sgml</literal>, <literal>xml</literal>,
+              <literal>pdf</literal></entry>
+            <entry>these and <literal>rtf</literal>,
+              <literal>tex</literal>, <literal>mif</literal>,
+              <literal>html</literal>, <literal>fot</literal>,
+              <literal>canvas</literal></entry>
+          </row>
+          <row>
+            <entry>Attributes of elements written</entry>
+            <entry>no</entry>
+            <entry>yes; <literal>-t sgml-html</literal> for pages of
+              HTML</entry>
+          </row>
+          <row>
+            <entry>Extension flow object classes of its own</entry>
+            <entry><literal>directory</literal></entry>
+            <entry><literal>directory</literal>,
+              <literal>file-copy</literal></entry>
+          </row>
+          <row>
+            <entry>Extension characteristics
+              (<xref linkend="ref-extensions"/>)</entry>
+            <entry>nineteen</entry>
+            <entry>the same nineteen, and others for footnotes, for
+              breaking long names and for page numbers</entry>
+          </row>
+          <row>
+            <entry>Procedures of the standard</entry>
+            <entry>with the gaps above</entry>
+            <entry>those named above are there, the ones for vectors with
+              the option <option>-2</option></entry>
+          </row>
+          <row>
+            <entry>An undefined name</entry>
+            <entry>no message</entry>
+            <entry>an error with its place, status 1</entry>
+          </row>
+          <row>
+            <entry>A value with <option>-V</option></entry>
+            <entry>no effect; <option>-i</option> as a switch</entry>
+            <entry>defines the name</entry>
+          </row>
+          <row>
+            <entry>Fonts</entry>
+            <entry>embedded, only the characters used; on macOS and Linux
+              found by the name of the file, on Windows six families; or
+              what a resolver in your program gives</entry>
+            <entry>embedded, only the characters used; found by the
+              family name in the file; standard fonts where there is
+              none</entry>
+          </row>
+          <row>
+            <entry>Hyphenation</entry>
+            <entry>at soft hyphens</entry>
+            <entry>also by patterns the user provides</entry>
+          </row>
+          <row>
+            <entry>Page breaks</entry>
+            <entry><literal>keep-with-next?:</literal></entry>
+            <entry>also <literal>keep:</literal>,
+              <literal>keep-with-previous?:</literal>, widows and
+              orphans, rows set in parts</entry>
+          </row>
+          <row>
+            <entry>Footnotes</entry>
+            <entry>no</entry>
+            <entry>at the foot of the page</entry>
+          </row>
+          <row>
+            <entry>Formulas</entry>
+            <entry>no</entry>
+            <entry>yes</entry>
+          </row>
+          <row>
+            <entry>Pictures</entry>
+            <entry>PNG, JPEG, BMP, the first page of a PDF</entry>
+            <entry>PNG, JPEG, SVG, the first page of a PDF that is a
+              drawing</entry>
+          </row>
+          <row>
+            <entry>Links and outline</entry>
+            <entry>links to addresses outside</entry>
+            <entry>also links within the document, named places, an
+              outline</entry>
+          </row>
+          <row>
+            <entry>Tagged PDF</entry>
+            <entry>no</entry>
+            <entry>no</entry>
+          </row>
+          <row>
+            <entry>Places of elements</entry>
+            <entry><methodname>GeneratePdfWithLocations</methodname></entry>
+            <entry><option>--locations</option>, into a file</entry>
+          </row>
+          <row>
+            <entry>Language server</entry>
+            <entry>no</entry>
+            <entry>yes, with an extension for Visual Studio Code</entry>
+          </row>
+          <row>
+            <entry>Licence</entry>
+            <entry>MIT; the engine that of OpenJade and OpenSP</entry>
+            <entry>that of OpenJade</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>speed</primary></indexterm>On speed, figures of one machine that will differ on
+      another: the same document of fifteen pages with the same
+      stylesheet, Walsh's for DocBook, took dazzle-net two to four
+      seconds and the port to Scaly a fifth to half of a second. Part of
+      the difference is the start of .NET, which a program that uses
+      the library pays once.</para>
+    <para>In short: dazzle-net belongs in a .NET program that makes
+      letters, reports and forms with a stylesheet written for them, and
+      in a .NET build that generates text files. For books, for HTML,
+      and wherever no .NET is at hand, take the port to Scaly.</para>
+  </section>
+</appendix>

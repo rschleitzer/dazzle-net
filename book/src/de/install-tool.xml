@@ -1,0 +1,245 @@
+<chapter xml:id="install-tool">
+  <title>Das Werkzeug</title>
+  <para>Das Paket Dazzle.Cli ist ein .NET-Werkzeug: Das SDK holt es, legt es
+    ab und macht einen Befehl daraus. Die Befehle des ersten Abschnitts
+    installieren die veröffentlichte Version, die bei PDF hinter dem Stand
+    dieser Bücher zurück ist (<xref linkend="install-what-published"/>); wie
+    die aktuelle gebaut und installiert wird, steht in
+    <xref linkend="install-tool-source"/>.</para>
+
+  <section xml:id="install-tool-ways">
+    <title>Drei Orte für das Werkzeug</title>
+    <variablelist>
+      <varlistentry>
+        <term>Für den Benutzer</term>
+        <listitem>
+          <para><indexterm><primary>Werkzeug</primary><secondary>Installieren</secondary></indexterm><indexterm><primary><command>dotnet tool</command></primary></indexterm>Der übliche Weg:</para>
+          <programlisting language="sh">dotnet tool install -g Dazzle.Cli</programlisting>
+          <para><indexterm><primary><envar role="system">PATH</envar></primary></indexterm>Der Befehl liegt in
+            <filename role="made">~/.dotnet/tools</filename>, unter Windows
+            in
+            <filename role="made">%USERPROFILE%\.dotnet\tools</filename>.
+            Findet eine Shell ihn nicht, fehlt dieses Verzeichnis in ihrem
+            <envar role="system">PATH</envar>: Fügen Sie es hinzu, oder
+            öffnen Sie eine neue Shell, falls das SDK gerade erst
+            installiert wurde.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>In einem Verzeichnis Ihrer Wahl</term>
+        <listitem>
+          <para>für einen Build-Server oder für zwei Versionen
+            nebeneinander:</para>
+          <programlisting language="sh">dotnet tool install Dazzle.Cli --tool-path tools
+tools/dazzle -t pdf -d letter.dsl letter.sgml</programlisting>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Für ein Projekt</term>
+        <listitem>
+          <para><indexterm><primary>Werkzeugmanifest</primary></indexterm>Ein Manifest im Verzeichnis des Projekts sagt, welche Werkzeuge
+            in welchen Versionen dazugehören, und wird mit den Quellen des
+            Projekts aufbewahrt:</para>
+          <programlisting language="sh">dotnet new tool-manifest
+dotnet tool install Dazzle.Cli
+dotnet dazzle -t pdf -d letter.dsl letter.sgml</programlisting>
+          <para>Das Manifest ist
+            <filename role="made">.config/dotnet-tools.json</filename>. Wer
+            das Projekt auscheckt, führt einmal
+            <command>dotnet tool restore</command> aus. Der Befehl heißt
+            <command>dotnet dazzle</command> und gilt im Verzeichnis des
+            Projekts und in allen darunter.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+  </section>
+
+  <section xml:id="install-tool-runtime">
+    <title>Wenn es nicht startet</title>
+    <para><indexterm><primary>Laufzeitumgebung</primary></indexterm>Das veröffentlichte Werkzeug 0.2.0 verlangt die Laufzeitumgebung
+      10.0.13. Auf einem Rechner mit einer älteren 10.0 lässt es sich
+      installieren; beim Start aber meldet es <computeroutput>You must
+      install or update .NET to run this application</computeroutput> (für
+      diese Anwendung muss .NET installiert oder aktualisiert werden), dazu
+      die gesuchte Version und die gefundenen.</para>
+    <para><command>dotnet --list-runtimes</command> zeigt, was der Rechner
+      hat. Aktualisieren Sie .NET 10, oder bauen Sie das Werkzeug aus den
+      Quellen (<xref linkend="install-tool-source"/>): Wird es wie dort
+      gezeigt gebaut, startet es mit jeder Laufzeitumgebung 10.</para>
+  </section>
+
+  <section xml:id="install-tool-sgml">
+    <title>Das Verzeichnis sgml und xml.dcl</title>
+    <para><indexterm><primary>Verzeichnis <filename role="made">sgml</filename></primary><secondary>des Werkzeugs</secondary></indexterm><indexterm><primary><filename role="made">xml.dcl</filename></primary></indexterm><indexterm><primary>Katalog</primary></indexterm>Neben dem Programm liegt ein Verzeichnis
+      <filename role="made">sgml</filename> mit sechs Dateien. Fünf davon
+      findet das Programm von selbst: den
+      <filename role="made">catalog</filename> und was er nennt, also die
+      Dokumenttypen, mit denen ein Stylesheet gelesen wird, und
+      <filename role="made">builtins.dsl</filename>, die in DSSSL
+      geschriebenen Prozeduren. Die sechste geben Sie selbst an:
+      <filename role="made">xml.dcl</filename>, die SGML-Deklaration, die
+      auf der Kommandozeile vor einem XML-Dokument steht
+      (<xref linkend="command-xml"/>). Für ein Werkzeug der Version
+      <replaceable>v</replaceable> ist es dieses Verzeichnis:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead>
+          <row>
+            <entry>Installiert</entry>
+            <entry>Das Verzeichnis</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>mit <option>-g</option></entry>
+            <entry><filename role="made">~/.dotnet/tools/.store/dazzle.cli/<replaceable>v</replaceable>/dazzle.cli/<replaceable>v</replaceable>/tools/net10.0/any/sgml</filename></entry>
+          </row>
+          <row>
+            <entry>mit <option>--tool-path</option>
+              <replaceable>Verzeichnis</replaceable></entry>
+            <entry><filename role="made"><replaceable>Verzeichnis</replaceable>/.store/dazzle.cli/<replaceable>v</replaceable>/dazzle.cli/<replaceable>v</replaceable>/tools/net10.0/any/sgml</filename></entry>
+          </row>
+          <row>
+            <entry>über ein Manifest</entry>
+            <entry><filename role="made">~/.nuget/packages/dazzle.cli/<replaceable>v</replaceable>/tools/net10.0/any/sgml</filename></entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary><envar>DAZZLE_SGML</envar></primary></indexterm>Diese Pfade sind lang und ändern sich mit der Version. Am
+      einfachsten kopieren Sie <filename role="made">xml.dcl</filename>
+      einmal dorthin, wo die Dokumente liegen, oder Sie merken sich das
+      Verzeichnis in einer Variablen. Die Bücher tun Letzteres und nennen
+      die Variable <envar>DAZZLE_SGML</envar>; das Programm selbst beachtet
+      sie nicht. Für ein mit <option>-g</option> installiertes
+      Werkzeug:</para>
+    <programlisting language="sh">export DAZZLE_SGML=$(dirname "$(find ~/.dotnet/tools/.store/dazzle.cli -name xml.dcl | head -1)")</programlisting>
+  </section>
+
+  <section xml:id="install-tool-check">
+    <title>Eine erste Prüfung</title>
+    <para><indexterm><primary>Prüfung der Installation</primary></indexterm>Ein kleines Dokument, <filename role="made">install-letter.xml</filename>:</para>
+    <programlisting language="xml">@@file 01-install/install-letter.xml@@</programlisting>
+    <para>und ein Stylesheet dafür,
+      <filename role="made">install-letter.dsl</filename>:</para>
+    <programlisting language="dsssl">@@file 01-install/install-letter.dsl@@</programlisting>
+    <para>Diese Zeilen setzen das Dokument mit dem Stylesheet:</para>
+    <programlisting language="sh">@@file 01-install/install-check.cmd@@</programlisting>
+    <screen>@@exp 01-install/install-check.out@@</screen>
+    <para><indexterm><primary>Beendigungsstatus</primary></indexterm>Das Programm schweigt, wenn alles in Ordnung ist. Was in der Datei
+      und im Stylesheet steht, erklärt <xref linkend="first"/>. Prüfen
+      Sie nicht nur den Status, sondern auch, ob die Datei da ist: Der
+      Status ist auch bei vielen Fehlern in einem Stylesheet 0
+      (<xref linkend="command-status"/>).</para>
+    <para><indexterm><primary>Standardeingabe</primary></indexterm>Ohne Argumente gestartet, sagt das Programm nicht, wie es
+      aufgerufen wird: Es liest ein Dokument von der Standardeingabe und
+      wartet.</para>
+  </section>
+
+  <section xml:id="install-tool-source">
+    <title>Aus den Quellen bauen</title>
+    <para><indexterm significance="preferred"><primary>Bauen des Werkzeugs</primary></indexterm><indexterm><primary>Version</primary><secondary>eigene für ein selbst gebautes Werkzeug</secondary></indexterm>Das aktuelle Werkzeug wird aus einem Checkout gepackt und aus dem
+      Verzeichnis installiert, in das das Paket geschrieben wurde:</para>
+    <programlisting language="sh">git clone https://github.com/rschleitzer/dazzle-net
+cd dazzle-net
+dotnet pack src/cli/Dazzle.Cli.csproj -c Release -p:Version=0.2.1-local -p:PublishAot=false -o nupkg
+dotnet tool install -g Dazzle.Cli --version 0.2.1-local --add-source nupkg</programlisting>
+    <para>Ist das veröffentlichte Werkzeug schon installiert, ersetzt die
+      letzte Zeile es. Mit <option>--tool-path tools</option> anstelle von
+      <option>-g</option> und danach einer Auflistung, einem Lauf und dem
+      Entfernen ergibt das:</para>
+    <screen>@@exp 01-install/install-pack.out@@</screen>
+    <para><indexterm><primary>NuGet-Cache</primary></indexterm>Auf die eigene Versionsnummer kommt es an. In der Projektdatei steht
+      0.2.0, die Nummer des veröffentlichten Pakets, und bei zwei Paketen
+      mit gleichem Namen und gleicher Nummer haben Sie nicht in der Hand,
+      welches installiert wird. <option>--add-source</option> nimmt eine
+      Quelle zu nuget.org hinzu und ersetzt es nicht. Außerdem wird ein
+      Werkzeug aus einem Manifest dem Paket-Cache des Benutzers entnommen,
+      <filename role="made">~/.nuget/packages</filename>, bevor irgendeine
+      Quelle gefragt wird: War das veröffentlichte 0.2.0 jemals dort,
+      bekommen Sie dieses, und die Meldung ist dieselbe. Eine Nummer, die es
+      auf nuget.org nicht gibt, kann nur von Ihnen stammen. Weil sie eine
+      Vorabversion bezeichnet – sie enthält einen Bindestrich –, muss sie
+      mit <option>--version</option> genannt werden; sonst wird das
+      veröffentlichte 0.2.0 installiert. Packen Sie nach einer Änderung an
+      den Quellen mit einer anderen Nummer: Eine Version, die installiert
+      ist, wird nicht noch einmal installiert.</para>
+    <para>Um das Werkzeug ohne Installation zu verwenden, veröffentlichen Sie
+      es in ein Verzeichnis und starten es dort:</para>
+    <programlisting language="sh">dotnet publish src/cli/Dazzle.Cli.csproj -c Release -p:PublishAot=false -o ~/dazzle
+~/dazzle/dazzle -t pdf -d letter.dsl ~/dazzle/sgml/xml.dcl letter.xml</programlisting>
+    <para>Das Verzeichnis lässt sich als Ganzes verschieben. Mit
+      <option>-r</option> und einem Laufzeitbezeichner wie
+      <literal>linux-x64</literal> sowie <option>--self-contained</option>
+      enthält es auch die Laufzeitumgebung und läuft, wo .NET nicht
+      installiert ist; es hat dann rund 80 Megabyte statt vier.</para>
+  </section>
+
+  <section xml:id="install-tool-aot">
+    <title>Nicht als eine einzige native Datei</title>
+    <para><indexterm><primary>native Kompilierung</primary></indexterm><indexterm><primary><literal>PublishAot</literal></primary></indexterm>Die Projektdatei schaltet <literal>PublishAot</literal> ein, die
+      Kompilierung zu nativem Code. Ein einfaches
+      <command>dotnet publish</command> des Werkzeugs gelingt damit und
+      schreibt ein Programm von acht Megabyte mit dem Verzeichnis
+      <filename role="made">sgml</filename> daneben – und dieses Programm
+      bricht sofort nach dem Start ab, gleich mit welchen Argumenten:</para>
+    <screen>@@lines 01-install/install-aot.out 3 3@@</screen>
+    <para><indexterm><primary><literal>PublishSingleFile</literal></primary></indexterm>Es sucht seinen Katalog neben der eigenen Assembly, und in einem
+      Programm aus einer einzigen Datei hat keine Assembly einen eigenen
+      Ort. Das besagt die Warnung IL3000 des Builds. Dasselbe geschieht mit
+      <literal>PublishSingleFile</literal>. Deshalb steht in den Befehlen
+      oben <option>-p:PublishAot=false</option>. Ein mit
+      <command>dotnet pack</command> erzeugtes Paket ist nicht nativ, ob
+      <literal>PublishAot</literal> ein- oder ausgeschaltet ist, und
+      läuft.</para>
+  </section>
+
+  <section xml:id="install-tool-warnings">
+    <title>Was der Build meldet</title>
+    <variablelist>
+      <varlistentry>
+        <term>NU1903, zu
+          <literal>Microsoft.DotNet.ILCompiler</literal></term>
+        <listitem>
+          <para><indexterm><primary>Warnung des Builds</primary></indexterm><indexterm><primary>NU1903 (Warnung)</primary></indexterm>Der Compiler für nativen Code hat in der Version, die das SDK
+            10.0.101 verlangt, eine bekannte Sicherheitslücke. Er ist ein
+            Werkzeug des Builds und kein Teil dessen, was gebaut wird. Mit
+            <option>-p:PublishAot=false</option> wird er nicht geholt, und
+            die Warnung entfällt; ein neueres SDK verlangt einen
+            neueren.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>IL3000, zu
+          <code>Assembly.Location</code></term>
+        <listitem>
+          <para><indexterm><primary>IL3000 (Warnung)</primary></indexterm>meldet jeder Build des Werkzeugs, bei dem
+            <literal>PublishAot</literal> eingeschaltet ist, und jedes
+            Veröffentlichen als einzelne Datei. Ernst zu nehmen ist die
+            Warnung beim nativen Programm und bei der einzelnen Datei, die
+            beide nicht laufen (<xref linkend="install-tool-aot"/>); für ein
+            Paket bedeutet sie nichts.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Bei der Installation sagt die Zeile <computeroutput>Skipping NuGet
+      package signature verification</computeroutput> (die Signatur des
+      NuGet-Pakets wird nicht geprüft) etwas über das Vorgehen des SDK,
+      nicht über dieses Paket.</para>
+  </section>
+
+  <section xml:id="install-tool-update">
+    <title>Aktualisieren und entfernen</title>
+    <para><indexterm><primary>Werkzeug</primary><secondary>Aktualisieren und Entfernen</secondary></indexterm><indexterm><primary>Aktualisieren</primary></indexterm><indexterm><primary>Entfernen</primary></indexterm>Mit <option>-g</option>, mit <option>--tool-path</option> und dem
+      Verzeichnis oder, beim Manifest, mit keinem von beiden:</para>
+    <programlisting language="sh">dotnet tool list -g
+dotnet tool update -g Dazzle.Cli
+dotnet tool uninstall -g Dazzle.Cli</programlisting>
+    <para>Eine Aktualisierung auf eine niedrigere Version wird abgelehnt. Um
+      von Ihrem eigenen 0.2.1-local zum veröffentlichten 0.2.0
+      zurückzukehren, brauchen Sie <option>--allow-downgrade</option>
+      zusammen mit <option>--version 0.2.0</option>. Außerhalb seines
+      Verzeichnisses legt das Programm nichts ab: keine Einstellungen,
+      keinen Cache.</para>
+  </section>
+</chapter>

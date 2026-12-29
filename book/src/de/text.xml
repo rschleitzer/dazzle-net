@@ -1,0 +1,687 @@
+<chapter xml:id="text">
+  <title>Absätze und was in einer Zeile steht</title>
+  <para>Dieses Kapitel beschreibt, wie das PDF-Backend Text setzt: wie eine
+    Zeile aussieht, wo sie steht, wo sie endet und was sonst noch in ihr
+    stehen kann. Wo ein Absatz auf der Seite steht, welcher Abstand ihn
+    umgibt und was ihn mit dem nächsten zusammenhält, steht in
+    <xref linkend="pages"/>. Welche Merkmale überhaupt gelesen werden, ist
+    in <xref linkend="ref-characteristics"/> aufgelistet.</para>
+  <para><indexterm><primary>Kenndaten eines PDF</primary></indexterm>Die
+    Beispiele liegen in <filename>book/examples/06-text/</filename>. Was
+    das Kapitel von einem PDF zeigt, liest ein kleines Skript aus der Datei:
+    bei einem Text die Positionen, an denen er beginnt und endet, das
+    <literal>y</literal> seiner Grundlinie, seine Schrift und seine Größe;
+    bei einer gezeichneten Linie ihre beiden Enden und ihre Stärke; bei
+    einem gefüllten Rechteck seine linke obere Ecke und seine Größe. Alle
+    Positionen sind in Punkt von der linken oberen Ecke der Seite aus
+    angegeben. Die meisten Beispiele haben eine Seite, die 300 Punkt breit
+    ist, mit Rändern von 50 Punkt links und rechts und von 20 Punkt oben;
+    eine Zeile hat also 200 Punkt Platz, von 50 bis 250:</para>
+  <programlisting language="dsssl">@@flines 06-text/text-quadding.dsl 5 9@@</programlisting>
+
+  <section xml:id="text-fonts">
+    <title>Schriften</title>
+    <para><indexterm significance="preferred"><primary>Schrift</primary></indexterm><indexterm><primary><literal>font-family-name</literal></primary></indexterm><indexterm><primary><literal>font-size</literal></primary></indexterm>Vier
+      Merkmale bestimmen die Schrift eines Texts:
+      <literal>font-family-name</literal>, <literal>font-size</literal>,
+      <literal>font-weight</literal> und
+      <literal>font-posture</literal>. Ohne sie setzt das Backend
+      Helvetica in 10 Punkt, normal und aufrecht.</para>
+    <para><indexterm><primary><literal>font-weight</literal></primary></indexterm><indexterm><primary>fett</primary></indexterm>Eine
+      Familie hat hier zwei Schriftstärken. <literal>'semi-bold</literal>,
+      <literal>'bold</literal>, <literal>'extra-bold</literal> und
+      <literal>'ultra-bold</literal> ergeben den fetten Schnitt, alle
+      anderen Stärken von <literal>'ultra-light</literal> bis
+      <literal>'medium</literal> den normalen.</para>
+    <para><indexterm><primary><literal>font-posture</literal></primary></indexterm><indexterm><primary>kursiv</primary></indexterm><literal>'italic</literal>
+      und <literal>'oblique</literal> ergeben beide den kursiven Schnitt. Die
+      beiden nach links geneigten Schriftlagen,
+      <literal>'back-slanted-oblique</literal> und
+      <literal>'back-slanted-italic</literal>, werden aufrecht
+      gesetzt.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-fonts.dsl 5 20@@</programlisting>
+    <para>Die sechs Wörter des ersten Absatzes haben die Schriftstärken
+      mager, normal, halbfett, fett, extrafett und ultrafett. Unter macOS
+      ergibt das:</para>
+    <screen>@@lines 06-text/text-fonts.pdf.facts 7 12@@</screen>
+    <para><indexterm><primary>Schrift</primary><secondary>nicht vorhandene</secondary></indexterm>Wird
+      eine Familie nicht gefunden, ist das kein Fehler, und es gibt keine
+      Meldung: Der Text wird in der ersten Familie gesetzt, die sich von
+      Arial, Helvetica, Liberation Sans, DejaVu Sans, Noto Sans und Times
+      New Roman finden lässt, wie die letzte Zeile zeigt. Erst wenn auch von
+      diesen keine vorhanden ist, scheitert der Lauf. Woher die Schriften
+      kommen, steht in <xref linkend="install-fonts"/>.</para>
+    <para><indexterm><primary>Unterschneidung</primary></indexterm><indexterm><primary>Ligatur</primary></indexterm><indexterm><primary>fehlendes Zeichen</primary></indexterm>Text
+      wird Zeichen für Zeichen mit den Breiten der Schrift gesetzt:
+      Unterschneidung und Ligaturen gibt es nicht.
+      <literal>kern?</literal>, <literal>ligature?</literal>,
+      <literal>font-proportionate-width</literal>,
+      <literal>font-structure</literal> und <literal>font-name</literal>
+      werden übergangen. Fehlt der Schrift ein Zeichen, wird es nicht in
+      einer anderen Schrift gesucht.</para>
+  </section>
+
+  <section xml:id="text-color">
+    <title>Farbe und Hintergrund</title>
+    <para><indexterm><primary>Farbe</primary></indexterm><indexterm><primary><literal>color</literal></primary></indexterm><literal>color</literal>
+      ist die Farbe eines Texts; ohne Angabe ist er schwarz. In welchem
+      Farbraum das Stylesheet die Farbe auch nennt, sie kommt beim Backend
+      als Rot, Grün und Blau in je 256 Stufen an.</para>
+    <para><indexterm><primary><literal>background-color</literal></primary></indexterm><indexterm significance="preferred"><primary>Hintergrund</primary></indexterm><literal>background-color</literal>
+      wird am Absatz gelesen: Hinter jeder seiner Zeilen wird ein Rechteck
+      gefüllt, so hoch wie die Zeile und so breit wie der Platz zwischen dem
+      Einzug am Anfang und dem Einzug am Ende, gleichgültig, welchen Einzug
+      die erste Zeile selbst hat. Eine Hintergrundfarbe an einer
+      <literal>sequence</literal> in einem Absatz bewirkt nichts.
+      <literal>#f</literal>, der Anfangswert, bedeutet: kein Hintergrund. Für
+      den Hintergrund einer Tabellenzelle gilt anderes:
+      <xref linkend="tables-backgrounds"/>.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-color.dsl 5 8@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-color.dsl 15 27@@</programlisting>
+    <screen>@@lines 06-text/text-color.pdf.facts 4 8@@</screen>
+  </section>
+
+  <section xml:id="text-indents">
+    <title>Einzüge und Ausrichtung</title>
+    <para><indexterm significance="preferred"><primary>Einzug</primary></indexterm><indexterm><primary><literal>start-indent</literal></primary></indexterm><indexterm><primary><literal>end-indent</literal></primary></indexterm><indexterm><primary><literal>first-line-start-indent</literal></primary></indexterm><indexterm><primary>Absatz</primary></indexterm>Die
+      Zeilen eines Absatzes stehen zwischen <literal>start-indent</literal>
+      und <literal>end-indent</literal>. Beide werden von den Kanten der
+      Fläche aus gemessen, in der der Absatz steht: des Satzspiegels, einer
+      Spalte oder des Inhalts einer Tabellenzelle. Sie werden vererbt; soll
+      eine Liste weiter eingezogen sein als der Text um sie herum, addiert
+      das Stylesheet etwas zu <literal>(inherited-start-indent)</literal>.
+      Diese Summe wirkt nur bei einem Einzug, der selbst als Ausdruck
+      geschrieben ist. Gilt außen <literal>start-indent: 5pt</literal> oder
+      ist nirgends ein Einzug angegeben, so geht
+      <literal>(+ (inherited-start-indent) 14pt)</literal> ohne Meldung
+      verloren, und der geerbte Einzug bleibt. Schreiben Sie darum
+      <literal>start-indent: (* 1 5pt)</literal>, und stellen Sie
+      <literal>(declare-initial-value start-indent (* 1 0pt))</literal> an
+      den Anfang des Stylesheets; für <literal>end-indent</literal> gilt
+      dasselbe.
+      <literal>first-line-start-indent</literal> wird in der ersten Zeile
+      zum Einzug am Anfang addiert; ein Wert unter 0 lässt diese Zeile
+      heraushängen.</para>
+    <para><indexterm><primary><literal>quadding</literal></primary></indexterm><indexterm significance="preferred"><primary>Blocksatz</primary></indexterm><indexterm><primary>Ausrichtung</primary></indexterm>Wo
+      die Zeile zwischen den Einzügen steht, bestimmt
+      <literal>quadding</literal>:</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>'start</literal></term>
+        <listitem><para>am Anfang; das ist der Anfangswert;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'end</literal></term>
+        <listitem><para>am Ende;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'center</literal></term>
+        <listitem><para>in der Mitte;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'justify</literal></term>
+        <listitem><para>vom Anfang bis zum Ende: Die Wortzwischenräume der
+          Zeile werden verbreitert, alle um denselben Betrag. Am Anfang stehen
+          die letzte Zeile des Absatzes, eine Zeile, die an einem
+          Datensatzende oder einem <literal>paragraph-break</literal>
+          endet, und eine Zeile ohne Leerzeichen.</para></listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Jedes andere Symbol, das die Engine kennt, etwa
+      <literal>'page-inside</literal>, stellt die Zeile an den
+      Anfang.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-quadding.dsl 11 20@@</programlisting>
+    <screen>@@lines 06-text/text-quadding.pdf.facts 4 13@@</screen>
+    <para><indexterm><primary><literal>last-line-quadding</literal></primary></indexterm><literal>last-line-quadding</literal>
+      und <literal>last-line-end-indent</literal> werden übergangen: Die
+      letzte Zeile eines Absatzes im Blocksatz steht immer am Anfang, die
+      jedes anderen Absatzes so wie die Zeilen davor.</para>
+    <para><indexterm><primary><literal>display-size</literal></primary></indexterm><indexterm><primary>Länge</primary><secondary>berechnete</secondary></indexterm>Eine
+      Länge, die ein Anteil von <literal>(display-size)</literal> ist,
+      funktioniert hier nicht: Mit <literal>(* 0.5 (display-size))</literal>
+      geht das Merkmal ohne Meldung verloren, und für das Flow-Objekt gilt
+      der Wert, den es erbt. <literal>(display-size)</literal> allein wird
+      als ungültiger Wert gemeldet. Geben Sie einen solchen Einzug als feste
+      Länge an.</para>
+  </section>
+
+  <section xml:id="text-spacing">
+    <title>Die Höhe einer Zeile</title>
+    <para><indexterm><primary>Zeilenabstand</primary></indexterm><indexterm><primary><literal>line-spacing</literal></primary></indexterm><indexterm><primary>Platzierungslinie</primary></indexterm>Ein
+      Absatz ist ein Stapel von Zeilen, zwischen denen nichts liegt. Jede
+      Zeile hat eine Höhe, und ihr Text steht auf einer Grundlinie, die in
+      der Norm die Platzierungslinie der Zeile heißt. Die Merkmale dieses
+      Abschnitts sind die des Absatzes, nicht die des Texts darin. Text ohne
+      einen Absatz wird trotzdem in Zeilen gesetzt, und zwar mit den
+      Merkmalen seines ersten Texts.</para>
+    <para><indexterm><primary><literal>min-leading</literal></primary></indexterm>Die
+      Höhe ist <literal>line-spacing</literal>, ohne Angabe 12 Punkt. Mit
+      <literal>min-leading: #f</literal>, dem Anfangswert, gilt genau diese
+      Höhe, was auch in der Zeile steht: Buchstaben, die mehr brauchen,
+      ragen in die Zeile darüber. Ist <literal>min-leading</literal> eine
+      Länge, so ist die genannte Höhe nur der Mindestwert; die Zeile ist
+      außerdem mindestens so hoch, wie es ihr größter Text nach seiner
+      Schrift braucht, zuzüglich dieser Länge.
+      Für einen Absatz mit wechselnden Größen empfiehlt sich
+      <literal>min-leading: 0pt</literal>. Eine Grafik in der Zeile macht
+      ihre Zeile in beiden Fällen höher (<xref linkend="tables-graphics-inline"/>).</para>
+    <para><indexterm><primary><literal>min-post-line-spacing</literal></primary></indexterm><indexterm><primary><literal>min-pre-line-spacing</literal></primary></indexterm><indexterm><primary>Unterlänge</primary></indexterm>Unter
+      der Grundlinie liegt so viel, wie der Text der Zeile braucht, nämlich
+      die größte Unterlänge seiner Schriften; der ganze Rest der Höhe liegt
+      darüber. Zwei Merkmale ändern das.
+      <literal>min-post-line-spacing</literal> ist der Mindestwert für den
+      Raum unter der Grundlinie. <literal>min-pre-line-spacing</literal>
+      bestimmt, wenn <literal>min-post-line-spacing</literal> den Wert
+      <literal>#f</literal> hat, den Raum über der Grundlinie; der Rest liegt
+      darunter, aber nie weniger als die Unterlänge. Sind beide Werte Längen,
+      zählt allein <literal>min-post-line-spacing</literal>.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-spacing.dsl 11 25@@</programlisting>
+    <screen>@@lines 06-text/text-spacing.pdf.facts 4 19@@</screen>
+    <para>Im ersten Absatz ist jede Zeile 14 Punkt hoch. Die Unterlänge des
+      Worts in 20 Punkt beträgt 4,2 Punkt, die des Texts in 10 Punkt 2,1
+      Punkt; deshalb liegen die Grundlinien nicht ganz 14 Punkt auseinander:
+      31,9; 43,8; 59,9. Im zweiten ist die Zeile mit dem großen Wort 23 Punkt
+      hoch, so viel, wie Arial in 20 Punkt braucht. Im dritten liegen unter
+      jeder Grundlinie 6 Punkt, im vierten über jeder 9 Punkt; weil das für
+      die Unterlänge beider Größen reicht, liegen die Grundlinien 14 Punkt
+      auseinander.</para>
+
+    <section xml:id="text-spacing-end">
+      <title>Die letzte Zeile einer Seite</title>
+      <para><indexterm><primary>Seite</primary><secondary>letzte Zeile</secondary></indexterm>Am
+        Ende einer Seite, einer Spalte oder einer beliebigen anderen Fläche
+        braucht eine Zeile nur den Platz bis zur Unterlänge ihres Texts. Was
+        <literal>min-post-line-spacing</literal> darüber hinaus verlangt,
+        darf über das Ende hinausragen, wie es auch Textverarbeitungen halten.
+        Ohne dieses Merkmal muss eine Zeile mit ihrer ganzen Höhe
+        hineinpassen.</para>
+      <programlisting language="dsssl">@@flines 06-text/text-end.dsl 5 15@@</programlisting>
+      <para>Der Satzspiegel dieser Seiten ist 50 Punkt hoch, und drei Zeilen
+        von 18 Punkt sind 54 Punkt hoch. Mit 8 Punkt unter der Grundlinie
+        passt die dritte Zeile noch hinein, ohne sie kommt sie auf die
+        nächste Seite:</para>
+      <screen>@@lines 06-text/text-end.pdf.facts 3 11@@</screen>
+      <para><indexterm><primary><literal>widow-count</literal></primary></indexterm><indexterm><primary><literal>orphan-count</literal></primary></indexterm>Ein
+        Absatz kann an jeder seiner Zeilen zwischen zwei Seiten geteilt
+        werden: <literal>widow-count</literal> und
+        <literal>orphan-count</literal> werden übergangen.</para>
+    </section>
+
+    <section xml:id="text-spacing-font">
+      <title>Andere Höhen als die der Schrift</title>
+      <para><indexterm><primary><literal>text-line-height</literal></primary></indexterm><indexterm><primary><literal>text-descent</literal></primary></indexterm><indexterm><primary><literal>line-height-factor</literal></primary></indexterm>Drei
+        Erweiterungsmerkmale sind für Seiten gedacht, die so aussehen müssen
+        wie aus einer Textverarbeitung. Sie müssen deklariert sein, bevor sie
+        verwendet werden, wie unten gezeigt; alle stehen in
+        <xref linkend="ref-extensions-characteristics"/>.</para>
+      <itemizedlist>
+        <listitem>
+          <para><literal>text-line-height</literal> und
+            <literal>text-descent</literal> gehören zum Text: Sie sagen,
+            welche Höhe er braucht und wie viel davon unter der Grundlinie
+            liegt, und treten an die Stelle dessen, was seine Schrift
+            angibt. 0pt bedeutet: der Wert der Schrift.</para>
+        </listitem>
+        <listitem>
+          <para><literal>line-height-factor</literal> gehört zum Absatz und
+            ist eine ganze Zahl von Tausendsteln. Ist sie nicht 0, so ergibt
+            sich die Höhe jeder Zeile aus der Höhe, die ihr eigener Text
+            braucht, multipliziert mit diesem Faktor. Was über den Bedarf des
+            Texts hinausgeht, liegt unter der Grundlinie und darf über das
+            Ende der Seite hinausragen.
+            <literal>line-spacing</literal>,
+            <literal>min-leading</literal>,
+            <literal>min-pre-line-spacing</literal> und
+            <literal>min-post-line-spacing</literal> zählen dann
+            nicht.</para>
+        </listitem>
+      </itemizedlist>
+      <programlisting language="dsssl">@@flines 06-text/text-heights.dsl 5 10@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-heights.dsl 18 26@@</programlisting>
+      <screen>@@lines 06-text/text-heights.pdf.facts 4 9@@</screen>
+      <para>Die Zeilen liegen im ersten Absatz 12 Punkt auseinander, im
+        zweiten 20 Punkt und im dritten 17,2 Punkt, das Anderthalbfache der
+        11,5 Punkt, die Arial in 10 Punkt braucht. Weil die Höhe, die ein Text
+        braucht, nur zählt, wenn der Zeilenabstand kein exakter Wert ist,
+        steht im zweiten Absatz
+        <literal>min-leading: 0pt</literal>.</para>
+    </section>
+  </section>
+
+  <section xml:id="text-white">
+    <title>Leerraum und Text, der seine Zeilen behält</title>
+    <para><indexterm><primary>Leerraum</primary></indexterm><indexterm><primary><literal>input-whitespace-treatment</literal></primary></indexterm>Eine
+      Folge von Leerzeichen, Tabulatoren und Zeilenenden im Text gilt als ein
+      einziges Leerzeichen, und keine Zeile beginnt mit einem Leerzeichen.
+      Steht vor dem Anfang eines Elements ein Leerzeichen und dahinter ein
+      weiteres, so werden beide gesetzt. Ein Leerzeichen
+      ganz am Ende eines Absatzes bleibt stehen und zählt als Teil seiner
+      Zeile: Text, der mit <literal>'end</literal> gesetzt ist, hört um so
+      viel vor der Kante auf. Das bewirkt
+      <literal>input-whitespace-treatment: 'collapse</literal>. Damit
+      beginnt das Backend, die Norm dagegen mit
+      <literal>'preserve</literal>. <literal>'ignore</literal> bewirkt
+      dasselbe wie <literal>'collapse</literal>.</para>
+    <important>
+      <para><indexterm><primary>Zeilenende</primary><secondary>in einem SGML-Dokument</secondary></indexterm><indexterm><primary>SGML</primary><secondary>Zeilenende in</secondary></indexterm>Das
+        gilt für ein XML-Dokument. In einem SGML-Dokument fällt ein
+        Zeilenende innerhalb des Texts eines Absatzes weg, statt als
+        Leerzeichen zu gelten, und das letzte Wort einer Zeile und das erste
+        der nächsten werden als ein Wort gesetzt. Ein Leerzeichen vor dem
+        Zeilenende oder am Anfang der nächsten Zeile hält die beiden Wörter
+        auseinander; dasselbe leistet ein XML-Dokument (wie eines gelesen wird, steht in <xref linkend="command-xml"/>).</para>
+    </important>
+    <para>Dieselbe Regel, <literal>(element p (make paragraph
+      (process-children)))</literal>, setzt aus einem SGML-Dokument</para>
+    <programlisting language="sgml">@@file 06-text/text-line-end.sgml@@</programlisting>
+    <para>das hinter dem zweiten <quote>one</quote> ein Leerzeichen hat,
+      dies:</para>
+    <screen>@@lines 06-text/text-line-end-sgml.pdf.facts 4 5@@</screen>
+    <para>und aus dem ersten Absatz in einem XML-Dokument</para>
+    <screen>@@lines 06-text/text-line-end-xml.pdf.facts 4 4@@</screen>
+    <para><indexterm><primary>Text, der seine Zeilen behält</primary></indexterm><indexterm><primary><literal>lines</literal></primary></indexterm><indexterm><primary>Listing</primary></indexterm>Text
+      behält seine Zeilen mit <literal>'preserve</literal>. Hat
+      <literal>lines</literal> den Wert <literal>'asis</literal>,
+      <literal>'asis-wrap</literal> oder <literal>'asis-truncate</literal>,
+      behält er sie, wie auch immer der Leerraum behandelt wird. In beiden
+      Fällen beendet ein Zeilenende im Text die Zeile, jedes Leerzeichen wird
+      gesetzt, auch am Anfang einer Zeile, und ein Tabulator geht bis zum
+      nächsten Vielfachen von 36 Punkt weiter, gemessen von der
+      Kante der Fläche und nicht vom Einzug aus.
+      <literal>expand-tabs?</literal> wird übergangen. Ein
+      Zeilenende ganz am Ende des Texts erzeugt keine leere Zeile
+      dahinter.</para>
+    <para><literal>lines</literal> bestimmt auch, ob eine zu lange Zeile
+      umbrochen wird:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row><entry><literal>lines</literal></entry><entry>Zeilenenden des Texts</entry><entry>eine zu lange Zeile</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><literal>'wrap</literal> (Anfangswert)</entry><entry>ein Leerzeichen; mit <literal>'preserve</literal> bleiben sie erhalten</entry><entry>wird umbrochen</entry></row>
+          <row><entry><literal>'asis-wrap</literal></entry><entry>bleiben erhalten</entry><entry>wird umbrochen</entry></row>
+          <row><entry><literal>'asis</literal></entry><entry>bleiben erhalten</entry><entry>ragt über das Ende des verfügbaren Platzes hinaus</entry></row>
+          <row><entry><literal>'asis-truncate</literal></entry><entry>bleiben erhalten</entry><entry>ragt ebenfalls hinaus: Abgeschnitten wird nichts</entry></row>
+          <row><entry><literal>'none</literal></entry><entry>ein Leerzeichen; mit <literal>'preserve</literal> bleiben sie erhalten</entry><entry>ragt hinaus</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Ob Zeilen umbrochen werden, entscheidet der Absatz; wie der
+      Leerraum behandelt wird, entscheidet jeder Text darin für sich.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-white.dsl 11 25@@</programlisting>
+    <para>Zwischen <quote>three</quote> und <quote>four</quote> steht ein
+      Tabulator.</para>
+    <screen>@@lines 06-text/text-white.pdf.facts 4 14@@</screen>
+    <para>Wird eine Zeile eines solchen Texts umbrochen, bleiben die
+      Leerzeichen, an denen sie endet, dort stehen; die nächste Zeile wird
+      durch sie nicht eingerückt. <literal>asis-wrap-indent</literal>,
+      <literal>numbered-lines?</literal> und was dazugehört werden
+      übergangen.</para>
+    <para><indexterm><primary>Zeilenende</primary><secondary>in einer Zeichenkette eines Stylesheets</secondary></indexterm>In
+      einer Zeichenkette des Stylesheets schreibt man ein Zeilenende als
+      Zeilenende, wie im Beispiel, oder als <literal>\U-000D;</literal> oder
+      <literal>\U-000A;</literal>. Die Entität
+      <literal>&amp;#RE;</literal> hinterlässt in einer Zeichenkette nichts.
+      Das gilt für Text, der seine Zeilen behält: In anderem Text ist
+      <literal>\U-000A;</literal> ein Leerzeichen, und die beiden anderen
+      fallen weg wie die Zeilenenden eines SGML-Dokuments.</para>
+  </section>
+
+  <section xml:id="text-breaks">
+    <title>Wo eine Zeile endet</title>
+    <para><indexterm><primary>Zeilenumbruch</primary></indexterm>Die
+      Zeilen eines Absatzes werden eine nach der anderen gefüllt: Eine Zeile
+      nimmt auf, was hineinpasst, und die nächste beginnt mit dem Rest. Keine
+      Zeile wird einer späteren zuliebe lockerer gesetzt. Eine Zeile darf
+      enden</para>
+    <itemizedlist>
+      <listitem><para>an einem Leerzeichen;</para></listitem>
+      <listitem>
+        <para><indexterm><primary>Bindestrich</primary></indexterm>hinter
+          einem Bindestrich zwischen zwei Buchstaben, auch wenn die Buchstaben
+          in verschiedenen Elementen stehen, aber nicht, wenn der Bindestrich
+          ein Element für sich ist;</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Leerzeichen ohne Breite</primary></indexterm>an
+          einem Leerzeichen ohne Breite, U+200B, von dem nichts zu sehen
+          ist;</para>
+      </listitem>
+      <listitem>
+        <para>an einem weichen Trennzeichen, U+00AD
+          (<xref linkend="text-hyphenation"/>).</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>geschütztes Leerzeichen</primary></indexterm>Eine
+      Zeile endet nicht an einem geschützten Leerzeichen, nicht hinter einem
+      Bindestrich neben einer Ziffer, nicht an einem Schrägstrich und nicht
+      zwischen den Zeichen eines Schriftsystems, das ohne Leerzeichen
+      geschrieben wird.</para>
+    <para><indexterm><primary>langes Wort</primary></indexterm>Ein
+      Wort, das breiter ist als die Zeile, steht in einer eigenen Zeile und
+      ragt ohne Meldung über ihr Ende hinaus; dasselbe gilt für Wörter, die
+      von geschützten Leerzeichen zusammengehalten werden und zusammen zu
+      breit sind. Nur wenn ein Teil eines solchen Worts in einem eigenen
+      Element steht, wird das Wort umbrochen: Die Zeile endet dann zwischen den
+      beiden Teilen, ohne Trennstrich.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-break.dsl 11 29@@</programlisting>
+    <screen>@@lines 06-text/text-break.pdf.facts 4 17@@</screen>
+    <para>Die letzten beiden Absätze haben 80 Punkt Platz, bis 130, und das
+      lange Wort endet bei 143,3.</para>
+    <para><indexterm><primary><literal>inhibit-line-breaks?</literal></primary></indexterm><literal>inhibit-line-breaks?</literal>,
+      <literal>break-before-priority</literal> und
+      <literal>break-after-priority</literal> werden übergangen. Was in einer
+      Zeile bleiben muss, wird mit geschützten Leerzeichen geschrieben oder
+      steht in einem Absatz mit <literal>lines: 'none</literal>.</para>
+  </section>
+
+  <section xml:id="text-paragraph-break">
+    <title>Ein Absatzwechsel</title>
+    <para><indexterm><primary><literal>paragraph-break</literal></primary></indexterm>Ein
+      <literal>paragraph-break</literal> in einem Absatz beendet die Zeile
+      und fährt so fort, als begänne ein neuer Absatz: Die Zeile davor wird
+      nicht auf Blocksatz gebracht, und die Zeile dahinter hat den Einzug
+      einer ersten Zeile. Zwischen den beiden liegt kein Abstand, und Merkmale
+      abgesetzter Flow-Objekte, die am <literal>paragraph-break</literal>
+      selbst stehen, etwa <literal>space-before</literal>, werden
+      übergangen.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-paragraph-break.dsl 11 19@@</programlisting>
+    <screen>@@lines 06-text/text-paragraph-break.pdf.facts 4 7@@</screen>
+  </section>
+
+  <section xml:id="text-hyphenation">
+    <title>Silbentrennung</title>
+    <para><indexterm significance="preferred"><primary>Silbentrennung</primary></indexterm><indexterm><primary>weiches Trennzeichen</primary></indexterm><indexterm><primary><literal>hyphenate?</literal></primary></indexterm>Das
+      Backend weiß in keiner Sprache, wo ein Wort getrennt werden darf:
+      <literal>hyphenate?</literal>, <literal>language</literal> und
+      <literal>country</literal> werden übergangen, ebenso
+      <literal>hyphenation-method</literal>,
+      <literal>hyphenation-keep</literal>,
+      <literal>hyphenation-remain-char-count</literal> und
+      <literal>hyphenation-push-char-count</literal>. Das Backend trennt
+      ein Wort nur an einem weichen Trennzeichen, U+00AD, das im Dokument
+      steht oder vom Stylesheet eingefügt wurde. Innerhalb einer
+      Zeile ist von einem weichen Trennzeichen nichts zu sehen; endet
+      die Zeile dort, wird ein Trennstrich gesetzt. Eine Zeile endet an dem letzten weichen
+      Trennzeichen, das zusammen mit seinem Trennstrich noch
+      hineinpasst.</para>
+    <para><indexterm><primary><literal>hyphenation-ladder-count</literal></primary></indexterm><indexterm><primary><literal>hyphenation-zone</literal></primary></indexterm><indexterm><primary><literal>hyphenation-stretch</literal></primary></indexterm>Einige
+      Merkmale des Absatzes schränken das ein. Das erste stammt aus der Norm,
+      die anderen sind Erweiterungen und müssen deklariert werden
+      (<xref linkend="ref-extensions-hyphenation"/>):</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>hyphenation-ladder-count</literal></term>
+        <listitem><para>Höchstens so viele Zeilen hintereinander enden an
+          einem weichen Trennzeichen. <literal>#f</literal>, der
+          Anfangswert, bedeutet: beliebig viele.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>hyphenation-zone</literal></term>
+        <listitem><para>Ein Wort wird nur getrennt, wenn in der Zeile mehr
+          Platz als diese Länge für das Wort übrig ist, gerechnet von der
+          Stelle an, an der es beginnen würde. Bei 0pt gilt diese Grenze
+          nicht. Mit <literal>hyphenation-zone-space?: #t</literal> wird der
+          Platz vom Ende des vorigen Worts an gemessen, also samt dem
+          Wortzwischenraum; mit <literal>hyphenation-zone-indent?: #t</literal>
+          wird der Einzug am Anfang der Zeile hinzugerechnet.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>hyphenation-stretch</literal></term>
+        <listitem><para>In einem Absatz im Blocksatz gilt dies anstelle der
+          Trennzone: Ein Wort wird nur getrennt, wenn die Zeile ohne das Wort
+          jeden Wortzwischenraum um mehr als so viele Tausendstel der Breite
+          eines Leerzeichens dehnen müsste. Bei 0 gilt diese Grenze
+          nicht.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>hyphenation-next-char?</literal></term>
+        <listitem><para>Mit <literal>#t</literal> endet die Zeile nur dann
+          an einem weichen Trennzeichen, wenn das Zeichen dahinter an der
+          Stelle des Trennstrichs Platz hätte.</para></listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Für ein Wort, mit dem die Zeile beginnt, gelten die Trennzone und
+      die Grenze der Dehnung nicht.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-hyphen.dsl 5 10@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-hyphen.dsl 18 34@@</programlisting>
+    <para>Der Platz beträgt 138 Punkt, bis 188:</para>
+    <screen>@@exp 06-text/text-hyphen.pdf.facts@@</screen>
+    <para>Im zweiten Absatz folgt auf eine Zeile, die mit einem Trennstrich
+      endet, eine ohne. Im dritten sind die 42 Punkt hinter dem ersten Wort
+      weniger als die Trennzone von 50 Punkt, und kein Wort wird getrennt. Im
+      vierten hätte die zweite Zeile zwar Platz für
+      <quote>incomprehensi-</quote> gehabt, aber nicht für das
+      <quote>b</quote> an der Stelle des Trennstrichs. Die letzten beiden
+      unterscheiden sich in einer einzigen Zahl: Ohne das getrennte Wort wird
+      jeder Wortzwischenraum um etwa 9 Punkt gedehnt, um mehr als das
+      Dreifache und weniger als das Vierfache seiner eigenen Breite.</para>
+  </section>
+
+  <section xml:id="text-squeeze">
+    <title>Zeilen im Blocksatz, die verdichtet werden</title>
+    <para><indexterm><primary><literal>justify-squeeze</literal></primary></indexterm><indexterm><primary>Blocksatz</primary></indexterm>Eine
+      Zeile im Blocksatz endet vor dem ersten Wort, das nicht mehr
+      hineinpasst, und ihre Wortzwischenräume werden verbreitert.
+      Textverarbeitungen verengen die Wortzwischenräume auch, um noch ein
+      Wort in die Zeile zu bekommen. Das leisten drei Erweiterungsmerkmale,
+      jedes eine ganze Zahl von Tausendsteln mit dem Anfangswert 0. Ist
+      <literal>justify-squeeze</literal> 0, wird keine Zeile verdichtet; ist
+      eines der beiden anderen 0, gilt seine Grenze nicht. Sie zählen nur in
+      einem Absatz mit <literal>quadding: 'justify</literal>.</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>justify-squeeze</literal></term>
+        <listitem><para>Wie viel von seiner Breite jeder Wortzwischenraum
+          der Zeile abgeben darf.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>justify-squeeze-word</literal></term>
+        <listitem><para>Zusätzlich darf die Zeile insgesamt höchstens um
+          diesen Anteil des Worts verdichtet werden, das nicht
+          hineinpasst, gemessen zusammen mit dem Wortzwischenraum
+          davor.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>justify-squeeze-hyphen</literal></term>
+        <listitem><para>Dieselbe Grenze an einem weichen Trennzeichen: nicht
+          mehr als dieser Anteil der Silbe vor dem Trennstrich. Für die erste
+          Silbe eines Worts gilt sie nicht.</para></listitem>
+      </varlistentry>
+    </variablelist>
+    <programlisting language="dsssl">@@flines 06-text/text-squeeze.dsl 5 8@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-squeeze.dsl 16 24@@</programlisting>
+    <para>Der ersten Zeile fehlen 0,9 Punkt für das Wort
+      <quote>dog</quote>:</para>
+    <screen>@@lines 06-text/text-squeeze.pdf.facts 4 9@@</screen>
+    <para>Ein Viertel der Breite ihrer acht Wortzwischenräume sind
+      5,6 Punkt, genug für den zweiten Absatz; die zwei Hundertstel des
+      Worts im dritten reichen nicht.</para>
+    <para><literal>justify-glyph-space-max-add</literal>,
+      <literal>justify-glyph-space-max-remove</literal>,
+      <literal>inline-space-space</literal> und
+      <literal>last-line-justify-limit</literal> aus der Norm werden
+      übergangen.</para>
+  </section>
+
+  <section xml:id="text-letters">
+    <title>Abstand zwischen den Buchstaben</title>
+    <para><indexterm><primary><literal>letter-spacing</literal></primary></indexterm>Das
+      Erweiterungsmerkmal <literal>letter-spacing</literal> fügt hinter jedem
+      Zeichen eines Texts eine Länge ein, auch hinter einem Leerzeichen und
+      hinter dem letzten Zeichen; ein Wert unter 0 macht den Text schmaler.
+      <literal>escapement-space-before</literal> und
+      <literal>escapement-space-after</literal> aus der Norm werden
+      übergangen.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-letters.dsl 5 6@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-letters.dsl 14 23@@</programlisting>
+    <screen>@@lines 06-text/text-letters.pdf.facts 4 7@@</screen>
+    <para>Acht Zeichen machen den zweiten Text 16 Punkt länger und den
+      dritten 4 Punkt kürzer; am senkrechten Strich ist es zu sehen. In der
+      Datei hat jedes Zeichen seine eigene Position. Ein Programm, das Text
+      aus einem PDF herausholt, kann deshalb zwischen weit auseinander
+      stehenden Buchstaben Leerzeichen sehen, wie es hier dem Skript
+      geschieht.</para>
+  </section>
+
+  <section xml:id="text-shift">
+    <title>Hochgestellter und tiefgestellter Text</title>
+    <para><indexterm><primary><literal>position-point-shift</literal></primary></indexterm><indexterm><primary>Hochstellung</primary></indexterm><indexterm><primary>Tiefstellung</primary></indexterm><literal>position-point-shift</literal>
+      stellt einen Text gegenüber der Grundlinie hoch und mit einer Länge
+      unter 0 tief. Kleiner macht es den Text nicht; das ist Sache des
+      Stylesheets.
+      Die Flow-Objekt-Klassen <literal>superscript</literal> und
+      <literal>subscript</literal> stellen nichts hoch oder tief.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-shift.dsl 11 19@@</programlisting>
+    <screen>@@lines 06-text/text-shift.pdf.facts 4 12@@</screen>
+    <para>Was tiefgestellt ist, zählt als Unterlänge: In der dritten Zeile
+      steht die Grundlinie höher, bei 51,5 statt bei 53,9, damit die
+      <quote>2</quote> nicht aus der Zeile herausragt. Was hochgestellt ist,
+      macht seine Zeile nicht höher, auch nicht mit einem
+      <literal>min-leading</literal>.</para>
+  </section>
+
+  <section xml:id="text-field">
+    <title>Zeilenfelder</title>
+    <para><indexterm><primary><literal>line-field</literal></primary></indexterm><indexterm><primary>Zeilenfeld</primary></indexterm>Ein
+      <literal>line-field</literal> ist ein Stück einer Zeile, das mindestens
+      <literal>field-width</literal> breit ist; der Text dahinter geht an
+      seinem Ende weiter. Wo der Inhalt darin steht, bestimmt
+      <literal>field-align</literal>: <literal>'start</literal>, der
+      Anfangswert, <literal>'center</literal> oder
+      <literal>'end</literal>. Ist der Inhalt breiter, wird auch das Feld
+      breiter. Üblich sind Zeilenfelder für die Zeichen und Nummern einer
+      Liste, mit einer ersten Zeile, die um die Breite des Feldes
+      heraushängt.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-field.dsl 11 20@@</programlisting>
+    <screen>@@lines 06-text/text-field.pdf.facts 4 10@@</screen>
+    <para>Ein Feld ohne <literal>field-width</literal> ist so breit wie sein
+      Inhalt. Eine Zeile darf innerhalb eines Feldes enden.</para>
+  </section>
+
+  <section xml:id="text-leader">
+    <title>Füllzeichen</title>
+    <para><indexterm><primary><literal>leader</literal></primary></indexterm><indexterm><primary>Füllzeichen</primary></indexterm><indexterm><primary>Inhaltsverzeichnis</primary></indexterm>Ein
+      <literal>leader</literal> nimmt den Platz ein, der in seiner Zeile
+      übrig ist, und füllt ihn mit einem Muster: So entstehen die Einträge
+      eines Inhaltsverzeichnisses. Mehrere dieser Flow-Objekte in einer Zeile
+      teilen sich den Platz zu gleichen Teilen. Eine Zeile mit Füllzeichen
+      ist immer voll; deshalb zählt ihr <literal>quadding</literal>
+      nicht.</para>
+    <para>Das Muster ist der erste Text, der unmittelbar in diesem
+      Flow-Objekt steht. Es wird so oft wiederholt, wie es hineinpasst,
+      bündig mit dem Ende des Platzes; ein weiterer Text hinter dem ersten
+      wird übergangen. Steht im Inhalt unmittelbar kein Text, weil er
+      leer ist oder aus einer <literal>sequence</literal> besteht, wird der
+      Platz mit Punkten gefüllt.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-leader.dsl 11 25@@</programlisting>
+    <screen>@@lines 06-text/text-leader.pdf.facts 4 11@@</screen>
+    <para><literal>(make leader)</literal> ganz ohne Inhalt ist etwas anderes
+      als ein leerer Inhalt: <literal>make</literal> verarbeitet dann die
+      Kinder des aktuellen Elements, hier den Text des Dokuments. Schreiben
+      Sie für die Punkte <literal>(empty-sosofo)</literal>. In der vierten
+      Zeile ist das Muster ein Leerzeichen; die Füllzeichen schieben dort nur
+      die Buchstaben auseinander.</para>
+    <para>Das nicht geerbte Merkmal <literal>length</literal> dieses
+      Flow-Objekts und die Merkmale
+      <literal>min-leader-repeat</literal>,
+      <literal>truncate-leader?</literal> und
+      <literal>align-leader?</literal> werden übergangen.</para>
+  </section>
+
+  <section xml:id="text-score">
+    <title>Linien am Text: unterstrichen und durchgestrichen</title>
+    <para><indexterm><primary><literal>score</literal></primary></indexterm><indexterm><primary>Unterstreichung</primary></indexterm><indexterm><primary>Durchstreichung</primary></indexterm>Ein
+      <literal>score</literal> zeichnet eine Linie entlang seines Texts. Wo,
+      sagt sein <literal>type</literal>:</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>'after</literal></term>
+        <listitem><para>unter dem Text, dort, wo nach Angabe der Schrift ihre
+          Unterstreichung liegt;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'through</literal></term>
+        <listitem><para>durch den Text, ebenfalls nach Angabe der
+          Schrift;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'before</literal></term>
+        <listitem><para>über seinen Großbuchstaben;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>eine Länge</term>
+        <listitem><para>so weit unter der Grundlinie, mit einer Länge unter 0
+          darüber;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>ein Zeichen</term>
+        <listitem><para>wie <literal>'after</literal>: Der Text wird
+          unterstrichen; aus dem Zeichen wird keine Linie
+          gebildet.</para></listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Ohne <literal>type</literal> wird nichts gezeichnet.</para>
+    <para><indexterm><primary><literal>score-spaces?</literal></primary></indexterm><indexterm><primary><literal>line-dash</literal></primary></indexterm><indexterm><primary>gestrichelte Linie</primary></indexterm>Die
+      Linie hat die Farbe des Texts und die Stärke, die die Schrift für ihre
+      Unterstreichung angibt; <literal>line-thickness</literal> zählt hier
+      nicht. <literal>line-dash</literal> dagegen zählt: eine Liste von
+      Längen, deren erste die Stelle im Strichmuster ist, an der die Linie
+      beginnt; die weiteren sind abwechselnd Striche und Lücken.
+      <literal>(list 0pt)</literal>, der Anfangswert, ergibt eine
+      durchgezogene Linie. Mit <literal>score-spaces?: #f</literal> bleiben
+      die Leerzeichen ausgespart; ohne diese Angabe zieht das Backend die
+      Linie auch an den Leerzeichen zwischen den Wörtern entlang, nicht aber
+      an einem Leerzeichen am Ende des Texts.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-score.dsl 11 30@@</programlisting>
+    <screen>@@lines 06-text/text-score.pdf.facts 4 28@@</screen>
+    <para>Steht ein Zeilenfeld in einem Text, an dem eine Linie gezeichnet
+      wird, läuft die Linie über die ganze Breite des Feldes, wenn es leer
+      ist oder sein Inhalt an seinem Ende steht. Hört der Inhalt vor dem Ende
+      des Feldes auf, endet die Linie mit dem Inhalt, wie die letzten beiden
+      Zeilen zeigen. Ein leeres Feld in einem solchen Text ergibt eine
+      Linie, auf die man schreiben kann; der Absatz muss aber noch anderen
+      Text enthalten, denn ein Absatz aus nichts als leeren Feldern erzeugt
+      gar keine Zeile.</para>
+    <para>Die Linie wird in jeder Zeile der Seite gezeichnet, in der ihr Text
+      steht. Liegt eine Linie am Text innerhalb einer anderen, wird nur die
+      innere gezeichnet, und zwar dort, wo ihr Text steht. Füllzeichen,
+      Tabulatoren und Grafiken in einem solchen Text bekommen keine
+      Linie.</para>
+  </section>
+
+  <section xml:id="text-link">
+    <title>Links</title>
+    <para><indexterm significance="preferred"><primary>Link</primary></indexterm><indexterm><primary><literal>sgml-document-address</literal></primary></indexterm>Ein
+      <literal>link</literal>, dessen <literal>destination</literal>
+      <literal>(sgml-document-address "address" "")</literal> ist, öffnet bei
+      einem Klick diese Adresse, so wie sie dasteht. Die zweite Zeichenkette
+      wird übergangen. Im PDF hat jede Zeile der Seite, in der der Link steht,
+      eine eigene Link-Annotation, so breit wie sein Text in dieser Zeile und
+      so hoch wie die Zeile.</para>
+    <para><indexterm><primary>Querverweis</primary></indexterm><indexterm><primary><literal>idref-address</literal></primary></indexterm><indexterm><primary><literal>current-node-address</literal></primary></indexterm>Ein Link auf
+      irgendetwas anderes ist kein Link: Mit <literal>#f</literal> oder mit
+      der Adresse eines Knotens des Dokuments, wie
+      <literal>current-node-address</literal>,
+      <literal>idref-address</literal> und
+      <literal>node-list-address</literal> sie liefern, wird sein Inhalt wie
+      in einer <literal>sequence</literal> gesetzt, und es gibt keine
+      Meldung. Ein Verweis innerhalb des Dokuments kann die Seite nennen:
+      <xref linkend="pages-numbers-node"/>.</para>
+    <para>Ein Link zeichnet nichts. Dass er blau oder unterstrichen ist,
+      bewirkt erst das Stylesheet:</para>
+    <programlisting language="dsssl">@@flines 06-text/text-link.dsl 13 28@@</programlisting>
+    <screen>@@lines 06-text/text-link.pdf.facts 4 13@@</screen>
+  </section>
+
+  <section xml:id="text-graphics">
+    <title>Eine Grafik in einer Zeile</title>
+    <para><indexterm><primary>Grafik</primary><secondary>in einer Zeile</secondary></indexterm>Eine
+      <literal>external-graphic</literal>, die nicht abgesetzt ist, steht in
+      der Zeile wie ein Wort. Ihre Größe, ihre Wirkung auf die Höhe der Zeile
+      und wie man sie tiefstellt, beschreibt
+      <xref linkend="tables-graphics"/>, zusammen mit allem anderen über
+      Grafiken.</para>
+  </section>
+</chapter>

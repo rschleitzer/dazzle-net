@@ -1,0 +1,440 @@
+<chapter xml:id="dev-write">
+  <title>How the PDF Is Written</title>
+  <para><indexterm significance="preferred"><primary><classname>PdfRenderer</classname></primary></indexterm><indexterm><primary>PDFsharp</primary></indexterm>The layout ends with pages full of operations. Three small files
+    make a PDF of them: <filename>src/pdf/PdfRenderer.cs</filename> turns
+    every operation into a call of PDFsharp,
+    <filename>src/pdf/PdfFontCache.cs</filename> keeps the fonts and
+    measures with them, for the layout too, and
+    <filename>src/pdf/MacFontResolver.cs</filename> finds font files.
+    The structure of the file, the subsets of the fonts and the
+    compression are PDFsharp's affair, and this chapter says where the
+    one ends and the other begins.</para>
+
+  <section xml:id="dev-write-render">
+    <title>One Call from End to End</title>
+    <para><indexterm><primary><methodname>PdfRenderer.Render</methodname></primary></indexterm><methodname>PdfRenderer.Render</methodname> takes the page
+      sequences and a stream. In this order it</para>
+    <orderedlist>
+      <listitem>
+        <para>sees to it that PDFsharp has somewhere to take fonts
+          from;</para>
+      </listitem>
+      <listitem>
+        <para>makes one <classname>PdfFontCache</classname> and one table
+          of image sizes, which every run of the layout is given;</para>
+      </listitem>
+      <listitem>
+        <para>runs the layout for the first time, tries heights for the
+          balanced column sets, and runs it for the last time
+          (<xref linkend="dev-layout-passes"/>);</para>
+      </listitem>
+      <listitem>
+        <para>takes <property>Locations</property> from the last
+          run;</para>
+      </listitem>
+      <listitem>
+        <para>calls <methodname>Write</methodname> with the pages of the
+          last run.</para>
+      </listitem>
+    </orderedlist>
+    <para><methodname>Write</methodname> makes a document, adds a page of
+      the right size for each, draws its operations in the order of the
+      list, adds the page labels and saves. What is later in the list
+      covers what is earlier; there is no other order.</para>
+  </section>
+
+  <section xml:id="dev-write-operations">
+    <title>From Operations to Calls</title>
+    <para><indexterm><primary>drawing operation</primary></indexterm>PDFsharp's drawing surface counts in points from the upper left
+      corner with y downwards, as the layout does, so coordinates are
+      handed on as they are.</para>
+    <variablelist>
+      <varlistentry>
+        <term><constant>Text</constant></term>
+        <listitem>
+          <para><indexterm><primary>letter spacing</primary></indexterm><indexterm><primary>white space</primary></indexterm><code>DrawString</code>, left on the baseline, a call for
+            each word. PDFsharp has no letter spacing: with
+            <property>Spacing</property> every character is drawn by
+            itself, and the next stands its width and the spacing further
+            on. Spaces between words are not drawn, and the file does not
+            hold them; a program that takes the text out finds them by the
+            gaps. Only the spaces in the pattern of a leader and no-break
+            spaces, which are part of a word, are drawn with
+            it.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Line</constant></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary>dash</primary></indexterm><code>DrawLine</code> with a pen that
+            <methodname>Pen</methodname> makes. A line without thickness
+            is left out: in PDF it would be the thinnest line the device
+            can draw, not none.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Rect</constant></term>
+        <listitem>
+          <para><code>DrawRectangle</code>, filled, with no line around
+            it.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Image</constant></term>
+        <listitem>
+          <para><code>DrawImage</code> at the size the layout found. A
+            file is opened for this once a document, however often it is
+            drawn, and is in the PDF once.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Link</constant></term>
+        <listitem>
+          <para><indexterm><primary>link</primary><secondary>as an annotation</secondary></indexterm>an annotation on the page with the address and a border
+            of no width. Annotations are not drawn on the surface but
+            belong to the page of the PDF, whose y goes up: here, and only
+            here, the place is turned over.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Mark</constant></term>
+        <listitem>
+          <para>nothing. The places of elements go to the caller, not into
+            the file: there are no named destinations and no
+            outline.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+  </section>
+
+  <section xml:id="dev-write-fonts">
+    <title>Fonts</title>
+    <para><indexterm><primary><classname>PdfFontCache</classname></primary></indexterm><indexterm><primary>font</primary></indexterm><methodname>PdfFontCache.Font</methodname> gives the font for
+      a set of characteristics, and one object for each family, size,
+      weight and posture. Of the nine weights only four are bold,
+      <property>IsBold</property> in
+      <filename>src/pdf/PdfCharacteristics.cs</filename>, and
+      <property>IsItalic</property> knows two postures; every other value
+      is regular or upright. All fonts are asked for with PDFsharp's
+      Unicode encoding, so the file holds glyph numbers of two bytes, a
+      table from them back to characters, and the glyphs that are used,
+      embedded.</para>
+    <para>If PDFsharp has no such family, it throws, and six others are
+      tried in their order, <property>Fallbacks</property>. If none is
+      there, the first exception becomes a
+      <classname>DssslProcessingException</classname> with the name of the
+      family. Which family the file has in the end nobody says
+      (<xref linkend="install-fonts-fallback"/>). A character the font
+      does not have is not looked for in another one: it is drawn as the
+      sign the font has for that, with the width of it.</para>
+
+    <section xml:id="dev-write-resolver">
+      <title>Where the Files Come from</title>
+      <para><indexterm significance="preferred"><primary>font resolver</primary></indexterm><indexterm><primary><classname>MacFontResolver</classname></primary></indexterm><methodname>EnsureFontResolver</methodname> acts once a process.
+        If the program has set a font resolver of its own in PDFsharp, it
+        does nothing. On Windows it tells PDFsharp to use the installed
+        fonts. On every other system it sets
+        <classname>MacFontResolver</classname>, whatever that system
+        is.</para>
+      <para>That resolver knows four directories of macOS and looks in
+        them for a file <literal>.ttf</literal> named after the family
+        with <literal>Bold</literal>, <literal>Italic</literal> or both
+        behind it. If there is none, it takes the file named after the
+        family alone and lets PDFsharp embolden and slant it. If there is
+        none either, it takes Arial. Since it always has an answer, the
+        list of <classname>PdfFontCache</classname> is never tried on a
+        Mac:</para>
+      <programlisting language="dsssl">(define (line family weight posture text)
+  (make paragraph
+    font-family-name: family font-weight: weight font-posture: posture
+    (literal text)))
+
+(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    left-margin: 20pt right-margin: 20pt top-margin: 20pt bottom-margin: 20pt
+    (line "Arial" 'medium 'upright "Arial")
+    (line "Helvetica" 'medium 'upright "Helvetica")
+    (line "Nowhere Sans" 'bold 'upright "Nowhere Sans, bold")
+    (line "Impact" 'bold 'italic "Impact, bold and italic")
+    (line "Arial" 'light 'back-slanted-oblique "light and slanted back")))</programlisting>
+      <screen>font Arial
+font Arial,Bold
+font Impact
+page 1: 300.0 x 200.0
+  text 20.0-40.0 y 29.9 Arial 10: "Arial"
+  text 20.0-61.1 y 41.9 Arial 10: "Helvetica"
+  text 20.0-115.5 y 53.9 Arial,Bold 10: "Nowhere Sans, bold"
+  text 20.0-115.3 y 65.9 Impact slanted stroked 10: "Impact, bold and italic"
+  text 20.0-116.7 y 77.9 Arial 10: "light and slanted back"</screen>
+      <para>Helvetica is Arial by the table
+        <property>Aliases</property>. Impact has one file, so it is
+        <quote>stroked</quote>, bold by a line around its letters, and
+        <quote>slanted</quote>. What this means for a user, and how a
+        program brings its own fonts, is said in
+        <xref linkend="install-fonts"/>.</para>
+    </section>
+
+    <section xml:id="dev-write-measures">
+      <title>Measuring</title>
+      <para><indexterm significance="preferred"><primary>width of a text</primary></indexterm><indexterm><primary>line spacing</primary><secondary>of a font</secondary></indexterm><methodname>Width</methodname> asks PDFsharp once for every
+        text in every font and keeps the answer; there is no kerning in
+        it, and none when the text is drawn. The height of a line and the
+        descent are the line spacing and the cell descent of the font's
+        family, scaled to the size: <methodname>LineHeight</methodname>
+        and <methodname>Descent</methodname>.
+        <methodname>Ascent</methodname> is there and used by nobody, since
+        what is above a baseline is what the height leaves.</para>
+      <para><indexterm><primary>score</primary></indexterm><methodname>ScoreMetrics</methodname> gives the lines of a
+        score their places from the font's own numbers: the underline and
+        its thickness, the line through a text, and for a line above it
+        the height of a capital and twice the thickness. A font that
+        leaves one of them at zero gets a share of its size
+        instead.</para>
+    </section>
+  </section>
+
+  <section xml:id="dev-write-images">
+    <title>Images</title>
+    <para><indexterm><primary>image</primary></indexterm><indexterm><primary>external graphic</primary></indexterm>The layout needs the size of an image, the writing needs the
+      image. The size is asked through a function that
+      <methodname>Render</methodname> hands to every layout: it opens the
+      file, notes its width and height in points, which follow from its
+      pixels and its resolution, and closes it. Each path is asked once.
+      The answer may be <literal>null</literal>: the file is not there, or
+      PDFsharp cannot read it. Then <methodname>GraphicSize</methodname>
+      gives none, and the graphic takes no place and is not in the file.
+      No message says so.</para>
+    <programlisting language="dsssl">(define (image file)
+  (make external-graphic display?: #t entity-system-id: file max-width: 60pt))
+
+(root
+  (make simple-page-sequence font-family-name: "Arial"
+    page-width: 200pt page-height: 200pt
+    left-margin: 20pt right-margin: 20pt top-margin: 20pt bottom-margin: 20pt
+    (make external-graphic display?: #t entity-system-id: "dev-write-image.png")
+    (image "dev-write-image.png")
+    (image "dev-write-broken.png")
+    (image "dev-write-nowhere.png")
+    (image "dev-write-fonts.pdf")
+    (make paragraph (literal "below"))))</programlisting>
+    <screen>page 1: 200.0 x 200.0
+  image 20.0 20.0 9.6 x 4.8 (40 x 20 pixels)
+  image 20.0 24.8 60.0 x 30.0 (40 x 20 pixels)
+  text 24.0-28.0 y 60.8 Arial 2: "Arial"
+  text 24.0-32.2 y 63.2 Arial 2: "Helvetica"
+  text 24.0-43.1 y 65.6 Arial,Bold 2: "Nowhere Sans, bold"
+  text 24.0-43.1 y 68.0 Impact slanted stroked 2: "Impact, bold and italic"
+  text 24.0-43.3 y 70.4 Arial 2: "light and slanted back"
+  text 20.0-46.1 y 104.7 Arial 10: "below"</screen>
+    <para>The broken file and the missing one leave no gap. The last file
+      is a PDF: PDFsharp takes its first page as an image, with its text
+      as text. A path that is not absolute is taken from the current
+      directory of the program, not from the place of the stylesheet or
+      the document (<methodname>ResolveImagePath</methodname>).</para>
+  </section>
+
+  <section xml:id="dev-write-labels">
+    <title>Page Labels</title>
+    <para><indexterm><primary>page label</primary></indexterm>If any page has a number format other than
+      <literal>"1"</literal>, <methodname>PageLabels</methodname> tells
+      the viewer how the pages are called: at the first page and wherever
+      the format changes, an entry with the style and the number to go on
+      from. That number is the number of the page in the whole document,
+      because it is what the headers and footers show. PDFsharp has no
+      call for this, so the entries are put together from its arrays and
+      dictionaries and hung into the catalog of the file.</para>
+  </section>
+
+  <section xml:id="dev-write-locations">
+    <title>The Places of Elements</title>
+    <para><indexterm><primary>location of an element</primary></indexterm><indexterm><primary><classname>PdfElementLocation</classname></primary></indexterm>A <classname>PdfElementLocation</classname>, defined in
+      <filename>src/pdf/PdfDocument.cs</filename>, is a page from 1 and a
+      point from the upper left corner of the page.
+      <property>PdfRenderer.Locations</property> has one for every element
+      that left a mark, under the name the builder made for it.
+      <methodname>PdfFOTBuilder.Render</methodname> keeps those of the
+      elements with an ID and names them by it, and that is what
+      <methodname>GeneratePdfWithLocations</methodname> returns. The point
+      is that of the last run, so it is where the element is in the
+      file.</para>
+  </section>
+
+  <section xml:id="dev-write-file">
+    <title>What Is PDFsharp's in the File</title>
+    <para><indexterm><primary>same bytes</primary></indexterm><indexterm><primary>metadata of the PDF</primary></indexterm>The file is a PDF 1.7. Besides what was drawn it holds
+      information this program neither gives nor can turn off by a
+      stylesheet: the date, PDFsharp's name as creator and producer, the
+      same once more as XML metadata with empty fields for title and
+      author, and an identifier. There is no title, no language, no
+      structure for a screen reader.</para>
+    <para>The same document gives the same pages in every run, but not the
+      same bytes. <filename>book/examples/21-dev/dev-write-twice.cs</filename>
+      writes one twice and takes out what differs, one thing after the
+      other:</para>
+    <screen>as long: True, the same: False
+without the date: not the same
+without the number of the file: not the same
+without the prefix of a font: not the same
+without the numbers in the metadata: the same</screen>
+    <para>The prefix is the six letters before the name of an embedded
+      font, drawn at random each time. With the four taken out the two
+      files are equal byte for byte: the content of the pages, the order
+      of the objects and the subsets of the fonts do not vary. On another
+      machine they may, because its font files may be other ones. So
+      nothing here can be tested by comparing bytes; the examples compare
+      what <filename>book/tools/pdfcheck.py</filename> reads out of the
+      file (<xref linkend="dev-books-examples"/>).</para>
+  </section>
+
+  <section xml:id="dev-write-state">
+    <title>What Is Kept between Two Documents</title>
+    <para><indexterm><primary>static state</primary></indexterm><indexterm><primary>threads</primary></indexterm>Fonts, widths and sizes of images are kept for one call of
+      <methodname>Render</methodname> and thrown away with it. A long run
+      of a server therefore keeps nothing of the documents it has written.
+      Two things are kept for the whole process: PDFsharp's
+      own global font settings with the font data it has read, and
+      <property>resolverChecked_</property>, which says that
+      <methodname>EnsureFontResolver</methodname> has run.</para>
+    <para>Several threads can write documents at the same time; 64
+      conversions, eight at once, repeated many times, all gave whole
+      files. One gap can be seen in the code:
+      <property>resolverChecked_</property> is set before the resolver is.
+      A second thread that comes in between finds the matter settled and
+      asks PDFsharp for a font with no resolver there. A program that
+      starts with many threads at once sets a resolver itself, or writes
+      one document first.</para>
+  </section>
+
+  <section xml:id="dev-write-must">
+    <title>What Must Hold</title>
+    <para>As in <xref linkend="dev-layout-must"/>, the examples named are
+      those that gave something else when the rule was broken; where there
+      is none, that is said.</para>
+
+    <section xml:id="dev-write-as-measured">
+      <title>A Text Is Drawn as Wide as It Was Measured</title>
+      <para><indexterm><primary>width of a text</primary></indexterm>The layout decides where the next word stands, and nothing
+        corrects it afterwards. So whatever makes a text wider or narrower
+        is in two places: in the width of the atom, in
+        <methodname>TextAtoms</methodname>, and in the drawing, in
+        <methodname>Write</methodname>. Letter spacing is the example:
+        measured once for every character, the last one too, and added
+        behind every character drawn. If either is missing, words run into
+        one another or stand apart:
+        <filename>book/examples/06-text/text-letters.cmd</filename>.
+        Kerning or ligatures, if they are ever wanted, are the same
+        case.</para>
+    </section>
+
+    <section xml:id="dev-write-resolver-first">
+      <title>The Resolver of the Program Comes First</title>
+      <para><indexterm><primary>font resolver</primary></indexterm>PDFsharp has one resolver for the whole process, and it
+        belongs to the program that uses the library.
+        <methodname>EnsureFontResolver</methodname> only fills it where it
+        is empty, and looks before the first font is made. A library that
+        replaced it would take the fonts away from everything else the
+        program does with PDFsharp, and on Linux, where
+        <classname>MacFontResolver</classname> finds nothing, would leave
+        it without any. Held by
+        <filename>book/examples/01-install/install-fonts-resolver.cs</filename>.</para>
+    </section>
+
+    <section xml:id="dev-write-simulated">
+      <title>A File That Stands In Says What It Lacks</title>
+      <para>When <classname>MacFontResolver</classname> takes the plain
+        file of a family for its bold or italic face, it hands both wishes
+        on with it, and PDFsharp draws the difference. Without them the
+        bold text of such a family looks like the rest, and no error
+        points to it. Held by
+        <filename>book/examples/21-dev/dev-write-fonts.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-write-dashes">
+      <title>A Dash Pattern Has an Even Length and Counts in Pen Widths</title>
+      <para><indexterm><primary>dash</primary></indexterm>The layout says dashes in points. PDFsharp wants them as
+        multiples of the width of the pen, so <methodname>Pen</methodname>
+        divides, and the offset too. A pattern of one or three lengths
+        repeats with dashes and gaps changing places; PDFsharp would add a
+        gap of its own, so the pattern is written twice. A pattern of
+        nothing but zeros is taken as a solid line. Held by
+        <filename>book/examples/21-dev/dev-write-links.cmd</filename>,
+        whose first rule has the pattern 6 and is written as 6 6:</para>
+      <screen>  text 20.0-52.2 y 29.9 Arial 10: "onetwo"
+  line 20.0 33.0 - 120.0 33.0 width 2 dash 6 6
+  line 20.0 41.0 - 120.0 41.0 width 2 dash 6 2 from 3
+  link 20.0 20.0 16.7 x 12.0 opens https://example.org/
+  link 36.7 20.0 15.6 x 12.0 opens https://example.org/</screen>
+    </section>
+
+    <section xml:id="dev-write-link-object">
+      <title>A Link Is Known by Its Object, Not by Its Address</title>
+      <para><indexterm><primary>link</primary><secondary>two side by side</secondary></indexterm>The builder makes one <classname>PdfLink</classname> for
+        each link flow object, and <methodname>SetAtoms</methodname>
+        compares the objects. Two links side by side to one address, two
+        references to one chapter for instance, are two rectangles, as in
+        the output above. Compared by address they would be one. Copying a
+        <classname>PdfCharacteristics</classname> keeps the reference, and
+        has to: a copied link would end at every change of the font.
+        Held by
+        <filename>book/examples/21-dev/dev-write-links.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-write-turned-once">
+      <title>Only Annotations Turn y Over</title>
+      <para>Everything that goes through the drawing surface keeps the y of
+        the layout. What is put into the page of the PDF past the surface
+        counts from the lower edge, and gives the lower corner of its
+        rectangle: the height of the page less y less the height. A form
+        field or a destination would be a case like the link. Held by
+        <filename>book/examples/06-text/text-link.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-write-label-number">
+      <title>A Label Goes On from the Number That Is Printed</title>
+      <para>The number in an entry of the page labels is
+        <property>Number</property> of the page, not 1. Otherwise the
+        viewer calls a page 1 whose footer says 2. Held by
+        <filename>book/examples/05-pages/pages-numbers.cmd</filename>. If
+        page numbers are ever to begin anew in a sequence, both change
+        together.</para>
+    </section>
+
+    <section xml:id="dev-write-stream">
+      <title>The Stream Belongs to the Caller</title>
+      <para><indexterm><primary>stream</primary></indexterm>The stream is written and left open;
+        <methodname>GeneratePdfBytes</methodname> itself reads it
+        afterwards. It has to be one that can tell its position and go
+        back, because PDFsharp asks for it. A stream that only goes
+        forward, a compressed one or the answer of a web server, is a
+        <code>NotSupportedException</code>: a program with such a stream takes the bytes
+        and copies them. Held by
+        <filename>book/examples/21-dev/dev-write-streams.cs</filename>,
+        which tries the one and then the other:</para>
+      <screen>not supported
+written, and still open: True</screen>
+    </section>
+
+    <section xml:id="dev-write-no-page">
+      <title>A Document without a Page Is an Error, and Not Ours</title>
+      <para><indexterm><primary>empty document</primary></indexterm>A page sequence that shows nothing makes no page, and PDFsharp
+        refuses to save a document without one. Neither
+        <methodname>Render</methodname> nor its callers look for that. The
+        exception is PDFsharp's, not a
+        <classname>DssslProcessingException</classname>; the tool ends
+        with a stack trace and leaves the empty file it had
+        created:</para>
+      <programlisting language="sh">{ dazzle -t pdf -o dev-write-empty.pdf -d dev-write-empty.dsl \
+  "$DAZZLE_SGML/xml.dcl" dev-layout.xml 2&gt; dev-write-empty.log; } 2&gt; /dev/null
+echo "[exit $?]"
+head -1 dev-write-empty.log
+wc -c &lt; dev-write-empty.pdf | tr -d ' '</programlisting>
+      <screen>[exit 134]
+Unhandled exception. System.InvalidOperationException: Cannot save a PDF document with no pages.
+0</screen>
+      <para>A document with no page sequence at all is another case:
+        <methodname>PdfFOTBuilder.Finish</methodname> returns before
+        anything is written.</para>
+    </section>
+  </section>
+</chapter>

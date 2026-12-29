@@ -1,0 +1,12 @@
+pages 1
+font Times New Roman
+font Times New Roman,Bold
+font Times New Roman,Italic
+page 1: 419.5 x 297.6
+  text 56.7-165.3 y 73.1 Times New Roman,Bold 16.5: "Opening Hours"
+  text 56.7-164.2 y 94.3 Times New Roman 11: "The library is open from"
+  text 167.0-180.4 y 94.3 Times New Roman,Italic 11: "ten"
+  text 183.2-210.0 y 94.3 Times New Roman 11: "to six."
+  text 56.7-162.7 y 114.3 Times New Roman 11: "On Sundays it is closed."
+  text 325.9-362.8 y 33.0 Times New Roman 11: "1 March"
+  text 207.0-212.5 y 273.9 Times New Roman 11: "1"

@@ -1,0 +1,14 @@
+   > Dazzle               0.1.1       0.1.1
+   > OpenJade              1.3.6
+   > OpenSP                1.5.4
+== with Dazzle.Pdf
+   > Dazzle               0.1.1       0.1.1
+   > Dazzle.Pdf           0.14.0      0.14.0
+   > Microsoft.Extensions.DependencyInjection.Abstractions      8.0.2
+   > Microsoft.Extensions.Logging.Abstractions                  8.0.3
+   > OpenJade                                                   1.6.1
+   > OpenSP                                                     1.5.5
+   > PDFsharp                                                   6.2.4
+   > System.Security.Cryptography.Pkcs                          8.0.2
+both-out/OpenJade.dll
+both-out/OpenSP.dll

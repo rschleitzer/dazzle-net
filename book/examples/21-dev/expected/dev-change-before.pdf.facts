@@ -1,0 +1,9 @@
+pages 1
+font Arial
+page 1: 220.0 x 300.0
+  text 20.0-200.0 y 81.9 Arial 10: "The tide comes in twice a day and goes"
+  text 20.0-89.5 y 93.9 Arial 10: "out twice a day."
+  text 20.0-200.0 y 105.9 Arial 10: "The tide comes in twice a day and goes"
+  text 20.0-89.5 y 117.9 Arial 10: "out twice a day."
+  text 20.0-200.0 y 129.9 Arial 10: "The tide comes in twice a day and goes"
+  text 20.0-89.5 y 141.9 Arial 10: "out twice a day."

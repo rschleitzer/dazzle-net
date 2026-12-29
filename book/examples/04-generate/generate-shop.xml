@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!DOCTYPE model SYSTEM "generate-shop.dtd">
+<model name="Shop">
+  <record name="Customer">
+    <doc>Somebody who has bought
+      something at least once.</doc>
+    <field name="Name"/>
+    <field name="Since" type="date"/>
+    <field name="Orders" type="ref" of="Order" many="yes"/>
+  </record>
+  <record name="Order">
+    <doc>What a customer wants, and how many of it.</doc>
+    <field name="Article" type="ref" of="Article"/>
+    <field name="Quantity" type="number"/>
+  </record>
+  <record name="Article">
+    <field name="Title"/>
+    <field name="Price" type="money"/>
+  </record>
+</model>

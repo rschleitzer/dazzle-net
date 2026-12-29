@@ -1,0 +1,607 @@
+<chapter xml:id="generate">
+  <title>Generating Files</title>
+  <para>The output types <literal>sgml</literal> and
+    <literal>xml</literal> write text: markup, program code,
+    configuration, whatever a stylesheet puts together from a document.
+    With them a stylesheet is a code generator. A model is written once
+    as a document, and the stylesheet writes from it as many files as
+    are wanted, in as many directories.</para>
+  <para>The first part of this chapter says what the two types write,
+    class by class, and where line ends, escapes and paths behave in a
+    way of their own. The second part, from
+    <xref linkend="generate-shop"/> on, builds a small generator that
+    writes a C# project and compiles it. A reader in a hurry can begin
+    there and come back.</para>
+
+  <section xml:id="generate-types">
+    <title>Two Types and Eight Classes</title>
+    <para><indexterm><primary>output type</primary></indexterm><indexterm significance="preferred"><primary>text output</primary></indexterm>The output type is chosen with <option>-t</option>;
+      <literal>sgml</literal> is what is taken without it. The two
+      differ in three places:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row>
+            <entry></entry>
+            <entry><option>-t sgml</option></entry>
+            <entry><option>-t xml</option></entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>an empty element</entry>
+            <entry><literal>&lt;br&gt;</literal></entry>
+            <entry><literal>&lt;br/&gt;</literal></entry>
+          </row>
+          <row>
+            <entry>a processing instruction</entry>
+            <entry><literal>&lt;?render draft&gt;</literal></entry>
+            <entry><literal>&lt;?render draft?&gt;</literal></entry>
+          </row>
+          <row>
+            <entry>the beginning of the standard output</entry>
+            <entry>nothing</entry>
+            <entry><literal>&lt;?xml version="1.0"?&gt;</literal></entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>XML declaration</primary></indexterm>The XML declaration goes to the standard output only. A file
+      that a stylesheet writes begins with what the stylesheet puts
+      first; if it is to have a declaration, a
+      <literal>processing-instruction</literal> whose data is
+      <literal>xml version="1.0"</literal> makes one with
+      <option>-t xml</option>. With <option>-t sgml</option> its
+      <literal>?</literal> at the end is missing.</para>
+    <para>A name with a hyphen behind the type, such as
+      <option>-t xml-raw</option>, is accepted, and what follows the
+      hyphen changes nothing.</para>
+    <para><indexterm><primary>flow object class</primary><secondary>extension</secondary></indexterm>The standard has no flow objects for markup or for files. The
+      eight classes that write them are extensions, and an extension has to
+      be declared with its public identifier. A
+      stylesheet declares those it needs:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-classes.dsl 5 20@@</programlisting>
+    <para><indexterm><primary>public identifier</primary><secondary>of an extension</secondary></indexterm>Seven come from Jade and carry the name of its author, the
+      eighth, <literal>directory</literal>, is dazzle-net's own. The
+      name behind <literal>declare-flow-object-class</literal> is the
+      stylesheet's choice; the public identifier has to be exactly the
+      one above. <xref linkend="ref-extensions"/> has them all in one
+      table.</para>
+  </section>
+
+  <section xml:id="generate-classes">
+    <title>What Each Class Writes</title>
+    <variablelist>
+      <varlistentry>
+        <term><literal>entity</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>entity</literal></primary></indexterm>a file. Its content is written to the file
+            <literal>system-id:</literal> and not where the flow object
+            stands.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>directory</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>directory</literal></primary></indexterm>a directory. <literal>path:</literal> is made, with all
+            directories above it that are missing, and the files of the
+            <literal>entity</literal> flow objects in its content are
+            written into it.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>formatting-instruction</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>formatting-instruction</literal></primary></indexterm>the string <literal>data:</literal>, as it is. Nothing
+            in it is escaped. This is the class program code is written
+            with.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>element</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>element</literal></primary></indexterm>a start tag, the content, an end tag.
+            <literal>gi:</literal> is the name. It has no default: an
+            element without it is written
+            <literal>&lt;&gt;...&lt;/&gt;</literal>.
+            <literal>attributes:</literal> is accepted and not written
+            (<xref linkend="generate-attributes"/>).</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>empty-element</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>empty-element</literal></primary></indexterm>one tag, with the same two characteristics. Content
+            that is given to it is dropped.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>document-type</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>document-type</literal></primary></indexterm>a document type declaration from
+            <literal>name:</literal>, <literal>public-id:</literal> and
+            <literal>system-id:</literal>. The identifiers are written
+            if they are given; a missing name is not reported.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>processing-instruction</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>processing-instruction</literal></primary></indexterm>a processing instruction with the string
+            <literal>data:</literal>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>entity-ref</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>entity-ref</literal></primary></indexterm>a reference to the entity <literal>name:</literal>.
+            Nothing declares the entity in the result.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para><indexterm><primary>flow object</primary><secondary>without content</secondary></indexterm>An <literal>entity</literal>, a <literal>directory</literal> and
+      an <literal>element</literal> that are given no content take the
+      children of the current element: <literal>(make element gi:
+      "title")</literal> writes the same as with
+      <literal>(process-children)</literal> in it.</para>
+    <para>The document of the next examples is a memo:</para>
+    <programlisting language="xml">@@file 04-generate/generate-memo.xml@@</programlisting>
+    <para>A stylesheet that uses each of the eight once:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-classes.dsl 22 36@@</programlisting>
+    <programlisting language="sh">@@flines 04-generate/generate-classes.cmd 1 3@@</programlisting>
+    <screen>@@lines 04-generate/generate-classes.out 1 5@@</screen>
+    <para>With <option>-t xml</option> the file is</para>
+    <screen>@@lines 04-generate/generate-classes.out 7 11@@</screen>
+    <para><indexterm><primary>markup in a stylesheet</primary></indexterm>The comment at the end is written by a
+      <literal>formatting-instruction</literal>, and its string is put
+      together from two. A stylesheet is itself an SGML document, and
+      the parser reads it before the expression language does:
+      <literal>&lt;!--</literal> begins a comment there, also inside a
+      string, <literal>&lt;?</literal> a processing instruction,
+      <literal>&lt;</literal> or <literal>&lt;/</literal> before a letter
+      a tag, and <literal>&amp;</literal> before a letter or
+      <literal>#</literal> a reference. A comment and a processing
+      instruction that are closed vanish from the string without a
+      message: <literal>"&lt;?xml version='1.0'?&gt;"</literal> is an
+      empty string. Cut in two behind the
+      <literal>&lt;</literal>, the string holds nothing the parser
+      looks at. <literal>&amp;#60;</literal> and
+      <literal>&amp;#38;</literal> do the same by number. The end of a
+      marked section, <literal>]]&gt;</literal>, which program code may
+      have too, is an error, and is cut before the
+      <literal>&gt;</literal> or written with
+      <literal>&amp;#62;</literal>.</para>
+    <para>The file name <literal>$DAZZLE_SGML/xml.dcl</literal> stands
+      for the SGML declaration for XML that comes with the tool;
+      <xref linkend="command-xml"/> says where it lies and why it is
+      needed.</para>
+  </section>
+
+  <section xml:id="generate-lines">
+    <title>Line Ends</title>
+    <para><indexterm><primary>line end</primary><secondary>in text output</secondary></indexterm>A line end in a string is the character
+      <literal>\U-000D;</literal>, carriage return, and a file gets a
+      line feed for it, on every system. Whether it comes out where it
+      stands depends on the flow object:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-lines.dsl 10 26@@</programlisting>
+    <screen>@@exp 04-generate/generate-lines.out@@</screen>
+    <para><indexterm><primary><literal>literal</literal></primary></indexterm>The first and the third file are right. In the second, one
+      <literal>literal</literal> holds more than one line, and that does
+      not work: a line end in text is held back until the next
+      flow object or piece of text begins or the file ends; the characters behind it in
+      the same piece come first. If a
+      second one comes while the first is still held back, the text gets
+      <literal>&amp;#13;</literal> and both line ends are gone. The
+      rules that follow from it:</para>
+    <itemizedlist>
+      <listitem>
+        <para>A <literal>literal</literal> has one line end at most, and
+          it is the last character.</para>
+      </listitem>
+      <listitem>
+        <para>A <literal>formatting-instruction</literal> writes line
+          ends where they stand, as many as there are.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>line end</primary><secondary>in a string of a stylesheet</secondary></indexterm>The fourth file tries the ways to write a line end in a
+      stylesheet. <literal>\U-000D;</literal>,
+      <literal>&amp;#13;</literal> and a string that simply goes on in
+      the next line of the stylesheet are the same character. The line
+      feed, <literal>\U-000A;</literal>, is dropped from every file, and
+      <literal>&amp;#RE;</literal> leaves nothing in the string at all.
+      <literal>\n</literal> is an error, <literal>unknownCharName:
+      n</literal>.</para>
+    <para><indexterm><primary>line end</primary><secondary>after a tag</secondary></indexterm>The markup classes bring a line end of their own. After an end
+      tag, an empty element and a processing instruction the backend
+      begins a new line as soon as anything follows, and at the end of
+      the file. That is harmless in data and wrong in running text: in
+      the output of the next section the full stop behind
+      <literal>&lt;/em&gt;</literal> stands on a line of its own. Where
+      this matters, the tags are written with
+      <literal>formatting-instruction</literal>.</para>
+  </section>
+
+  <section xml:id="generate-text">
+    <title>Text of the Document</title>
+    <para><indexterm><primary>text output</primary><secondary>text of the document</secondary></indexterm><indexterm><primary><literal>data</literal></primary></indexterm><indexterm><primary><literal>process-children</literal></primary></indexterm>Text reaches a file in two ways: through
+      <literal>process-children</literal>, as it is processed, or as a
+      string with the procedure <literal>data</literal>. This stylesheet
+      writes one file each way:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-text.dsl 12 20@@</programlisting>
+    <para>It is run over the memo as an SGML document, with the same
+      content and SGML's declarations, and over the XML document:</para>
+    <screen>@@exp 04-generate/generate-text.out@@</screen>
+    <para><indexterm><primary>line end</primary><secondary>in an XML document</secondary></indexterm>In SGML each line of the text arrives by itself, and the line
+      ends come out in their places. In XML a stretch of text arrives
+      whole, and its line end is held back to the end of the stretch: it
+      stands behind <literal>Come</literal> and no longer behind
+      <literal>day.</literal> With two line ends in the stretch,
+      <literal>&amp;#13;</literal> appears. So for XML documents whose
+      line ends matter, take the text with <literal>data</literal> and
+      write it with <literal>formatting-instruction</literal>, as the
+      second file does. The string has a carriage return and a line
+      feed for every line end of an XML document, a carriage return
+      alone for one of an SGML document; the file gets one line feed for
+      either.</para>
+    <para><indexterm><primary>text output</primary><secondary>white space</secondary></indexterm>White space in text is written as it is, indentation
+      included. White space between elements is there or not as the
+      document type says: where only elements are allowed, the parser
+      does not pass it on. That is why <literal>Fish &amp;amp;
+      chips</literal> and <literal>Friday</literal> touch above.</para>
+  </section>
+
+  <section xml:id="generate-attributes">
+    <title>Escapes and Attributes</title>
+    <para><indexterm><primary>escaping</primary></indexterm>In text, whether it comes from a <literal>literal</literal> or
+      from the document, <literal>&amp;</literal>,
+      <literal>&lt;</literal> and <literal>&gt;</literal> are written as
+      <literal>&amp;amp;</literal>, <literal>&amp;lt;</literal> and
+      <literal>&amp;gt;</literal>, with both output types. Quotation
+      marks stay. The data of a
+      <literal>formatting-instruction</literal>, of a processing
+      instruction, the names and the identifiers are not
+      escaped.</para>
+    <para>For markup that is right, for program code it is not:
+      <literal>List&lt;Order&gt;</literal> in a
+      <literal>literal</literal> becomes
+      <literal>List&amp;lt;Order&amp;gt;</literal>. Code is written with
+      <literal>formatting-instruction</literal>.</para>
+    <para><indexterm><primary>attribute</primary><secondary>of an element that is written</secondary></indexterm>The characteristic <literal>attributes:</literal> of
+      <literal>element</literal> and <literal>empty-element</literal> is
+      accepted, and nothing is written for it. An element with
+      attributes is written with
+      <literal>formatting-instruction</literal>, by a procedure that
+      puts the tag together and escapes the values:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-attributes.dsl 12 43@@</programlisting>
+    <screen>@@exp 04-generate/generate-attributes.out@@</screen>
+    <para><literal>start-tag</literal> takes the name of the element and
+      then names and values in turn. The end tag brings its line end
+      itself, and only because the procedure says so: running text can
+      have one without.</para>
+  </section>
+
+  <section xml:id="generate-paths">
+    <title>Directories and Paths</title>
+    <para><indexterm><primary>relative path</primary></indexterm><indexterm><primary>file</primary><secondary>written by a stylesheet</secondary></indexterm><indexterm><primary>output directory</primary><see>directory</see></indexterm>A relative <literal>system-id:</literal> counts from the
+      <literal>directory</literal> around it, a relative
+      <literal>path:</literal> likewise from the next
+      <literal>directory</literal> outside, and the outermost from the
+      directory <command>dazzle</command> is started in -- not from that
+      of the document or the stylesheet. An absolute path is taken as it
+      is.</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-paths.dsl 12 28@@</programlisting>
+    <screen>@@exp 04-generate/generate-paths.out@@</screen>
+    <itemizedlist>
+      <listitem>
+        <para>A <literal>path:</literal> may have several steps, and all
+          are made. Slashes do on every system. A directory that is
+          there already is used.</para>
+      </listitem>
+      <listitem>
+        <para>An <literal>entity</literal> makes no directory. The step
+          <literal>missing/</literal> is in no <literal>path:</literal>,
+          so <literal>missing/two.txt</literal> cannot be opened.</para>
+      </listitem>
+      <listitem>
+        <para><literal>..</literal> works as in every path.</para>
+      </listitem>
+      <listitem>
+        <para>An <literal>entity</literal> in an
+          <literal>entity</literal> is a second file. The outer one goes
+          on behind it, and both paths count from the
+          <literal>directory</literal>.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>overwriting a file</primary></indexterm>A file that exists is overwritten without a question,
+          one written earlier in the same run too. Files of an earlier
+          run that are no longer written stay.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>exit status</primary><secondary>of text output</secondary></indexterm>A file that cannot be opened and a directory that cannot be
+      made are reported on the standard error, the rest is written, and
+      the exit status is 0. The content of the file that was not opened
+      is not dropped. It goes where the output went before, which may be
+      another file:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-lost.dsl 10 16@@</programlisting>
+    <screen>@@exp 04-generate/generate-lost.out@@</screen>
+    <para>Here <literal>path:</literal> names a file that exists, so
+      there is no such directory, and the text of
+      <literal>one.txt</literal> ends up in the file around it. (The
+      first message goes on with the reason the system gives, cut off
+      here.)</para>
+  </section>
+
+  <section xml:id="generate-output">
+    <title>The Standard Output</title>
+    <para><indexterm significance="preferred"><primary>standard output</primary></indexterm>What stands in no <literal>entity</literal> goes to the
+      standard output, and its end is lost. The output is written in
+      blocks of 8192 bytes, and the last block, which is not full, is
+      never written. The following stylesheet writes 2000 numbered
+      lines:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-output.dsl 8 16@@</programlisting>
+    <programlisting language="sh">@@file 04-generate/generate-output.cmd@@</programlisting>
+    <screen>@@exp 04-generate/generate-output.out@@</screen>
+    <para>Two blocks have come out, and the file ends inside line 1750.
+      An output shorter than a block prints nothing. The option
+      <option>-o</option> has no effect on text output. A stylesheet
+      therefore writes everything into <literal>entity</literal> flow
+      objects; the files are whole.</para>
+    <para>On macOS and Linux an <literal>entity</literal> can write to
+      the standard output too, by its name in the file system:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-stdout.dsl 8 10@@</programlisting>
+    <programlisting language="sh">@@file 04-generate/generate-stdout.cmd@@</programlisting>
+    <screen>@@exp 04-generate/generate-stdout.out@@</screen>
+    <para>That is for a pipe. Where the standard output is a file, it is
+      emptied when the <literal>entity</literal> opens it.</para>
+    <para><indexterm><primary>line end</primary><secondary>on the standard output</secondary></indexterm>Line ends are another matter there: without an
+      <literal>entity</literal> nothing is translated.
+      <literal>\U-000A;</literal> is a line feed, as the stylesheet of
+      the 2000 lines uses it, and <literal>\U-000D;</literal> a bare
+      carriage return.</para>
+  </section>
+
+  <section xml:id="generate-encoding">
+    <title>The Encoding of the Files</title>
+    <para><indexterm><primary>character encoding</primary><secondary>of files that are written</secondary></indexterm><indexterm><primary>ISO 8859-1</primary></indexterm><indexterm><primary><option>-b</option></primary></indexterm>The files are written in the encoding the document is read in.
+      That is one byte for a character unless the environment variable
+      <envar role="engine">SP_ENCODING</envar> names another (<xref linkend="command-encoding"/>). The option <option>-b</option> names
+      one for the output alone. The document
+      <literal>&lt;p&gt;é–&lt;/p&gt;</literal>, saved as UTF-8 and
+      copied into a file, gives these bytes:</para>
+    <screen>@@exp 04-generate/generate-encoding.out@@</screen>
+    <para><indexterm><primary>UTF-8</primary></indexterm>The first run copies the bytes, so its file is right by
+      accident; the two messages say that the dash was read as three
+      characters, two of which SGML does not allow. The second is how it
+      should be: with <literal>SP_ENCODING=utf-8</literal> the document,
+      the stylesheet and all files are UTF-8, without a byte order
+      mark. In the third the dash is missing. A character the encoding
+      of the output does not have is left out without a message.
+      <option>-b</option> knows <literal>utf-8</literal>, and
+      <literal>xml</literal> for the same; it accepts
+      other names without a word, and names such as
+      <literal>utf-16</literal> give one byte for a character.</para>
+  </section>
+
+  <section xml:id="generate-typeset">
+    <title>Paragraphs and Pages in Text Output</title>
+    <para><indexterm><primary>text output</primary><secondary>paragraph</secondary></indexterm>The flow object classes of the standard are not refused. Their
+      content is written as if they were not there, and their
+      characteristics mean nothing:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-typeset.dsl 8 16@@</programlisting>
+    <screen>@@exp 04-generate/generate-typeset.out@@</screen>
+    <para><indexterm><primary>text output</primary><secondary>header and footer</secondary></indexterm>A header or footer comes out four times, once for each kind of
+      page it can be made for: first or other, front or back. The end of
+      a paragraph is a line feed, which appears on the standard output
+      and is dropped from a file. The class
+      <literal>character</literal> and
+      the page number procedures write nothing. One thing stops the
+      program: a header or a footer in a <literal>table-part</literal>
+      (<xref linkend="ref-classes-text"/>).</para>
+  </section>
+
+  <section xml:id="generate-silent">
+    <title>What Passes Without a Word</title>
+    <para><indexterm><primary>error</primary><secondary>that is not reported</secondary></indexterm>Much of what is wrong in a stylesheet is not reported. A
+      generator is where that hurts most, since nobody reads every file
+      it writes. The mistakes to know:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-silent.dsl 12 23@@</programlisting>
+    <screen>@@exp 04-generate/generate-silent.out@@</screen>
+    <para>A class declared with a public identifier nobody knows, and a
+      class that is not declared at all, like the misspelt
+      <literal>elemnt</literal>, write their content and nothing of
+      their own. An unknown keyword is passed over, so a misspelt
+      characteristic is a missing one.</para>
+    <para><indexterm><primary>file</primary><secondary>that is not written</secondary></indexterm>The <literal>6</literal> has lost what looks like a processing
+      instruction of the stylesheet
+      (<xref linkend="generate-classes"/>). The <literal>7</literal> was
+      to go into a file of its own. An <literal>entity</literal> without
+      <literal>system-id:</literal>, or with <literal>#f</literal> for
+      it, as an attribute gives that is not there, opens no file, and its
+      content goes to the file around it or to the standard output. Only
+      in a <literal>directory</literal> is there a message: the file that
+      could not be opened is then the directory.</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-wrong-name.dsl 8 16@@</programlisting>
+    <screen>@@exp 04-generate/generate-wrong-name.out@@</screen>
+    <para><indexterm><primary>procedure</primary><secondary>that is not defined</secondary></indexterm>There is no procedure <literal>upcase</literal>. A call to a
+      procedure that is not defined is no error: its value is its first
+      argument, or <literal>#f</literal> if it has none. And where the value of a rule is an error, as in the
+      rule for <literal>p</literal>, the element is processed as if it
+      had no rule: the parentheses are missing, and the text
+      appears.</para>
+    <para><indexterm><primary>parenthesis</primary></indexterm><indexterm><primary>file</primary><secondary>that is not written</secondary></indexterm>A closing parenthesis that is missing is not reported either. The
+      rule or definition it is missing in is lost, and so may be the one
+      behind it. If that is the rule with the
+      <literal>entity</literal>, its file is not written, and one of an
+      earlier run stays and looks like a result. One parenthesis too many
+      is harmless.</para>
+    <para><indexterm><primary>exit status</primary><secondary>after an error in the stylesheet</secondary></indexterm>What <emphasis>is</emphasis> reported goes to the standard
+      error, and the exit status is 0 for a mistake in the stylesheet
+      and 1 for one in the document. A build script that is to stop at
+      either looks at both:</para>
+    <programlisting language="sh">@@flines 04-generate/generate-check.cmd 1 7@@</programlisting>
+    <para>Against the silent ones, a compiler or a parser that reads the
+      result is the best help, and a look at the difference to the last
+      result the second best. A script that empties the directory before
+      the run also sees which file was not written.</para>
+  </section>
+
+  <section xml:id="generate-shop">
+    <title>A Generator: the Model</title>
+    <para><indexterm><primary>generator</primary></indexterm><indexterm><primary>model</primary></indexterm>The rest of the chapter builds a generator. From the
+      description of a shop's data it writes a C# project: a class for
+      each kind of record, a table of all records, and the project
+      file.</para>
+    <para>The model is an XML document with a document type of its own.
+      It says what the records are and nothing of C#; a second
+      stylesheet could write SQL from it.</para>
+    <programlisting language="xml">@@file 04-generate/generate-shop.xml@@</programlisting>
+    <para>The document type is a file beside it,
+      <filename role="made">generate-shop.dtd</filename>:</para>
+    <programlisting language="xml">@@file 04-generate/generate-shop.dtd@@</programlisting>
+    <para><indexterm><primary>document type definition</primary></indexterm>The document type is worth its ten lines. The parser fills in
+      the defaults, so <literal>type</literal> and
+      <literal>many</literal> have a value on every field and the
+      stylesheet need not ask whether they are there. The parser also
+      reports a type that is not one of the five. One thing it does not
+      check: that the record an <literal>of</literal> refers to exists.
+      The C# compiler will.</para>
+  </section>
+
+  <section xml:id="generate-step1">
+    <title>First Step: a File for Each Record</title>
+    <para>The first stylesheet writes one class for each record and
+      makes every property a string. It is complete but for the lines
+      around it, which are those of every stylesheet
+      (<xref linkend="first-text"/>), and the declarations of <literal>entity</literal>,
+      <literal>directory</literal> and
+      <literal>formatting-instruction</literal>:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-step1.dsl 12 34@@</programlisting>
+    <programlisting language="sh">@@flines 04-generate/generate-step1.cmd 1 1@@</programlisting>
+    <para>Three files are in the directory
+      <filename role="made">step1/</filename>. One of them:</para>
+    <screen>@@lines 04-generate/generate-step1.out 8 13@@</screen>
+    <para><indexterm><primary>node list</primary></indexterm>There is a rule for each kind of element, and each rule writes
+      its part. The rule for the model makes the directory and hands on
+      to its children. The rule for a record opens a file named after
+      it, writes the frame of the class, and between the braces has the
+      fields processed. <literal>children-named</literal> gives the
+      children of the current element with a certain name as a node
+      list, and <literal>process-node-list</literal> processes them, each
+      by its own rule. <literal>process-children</literal> would do for
+      the fields alone, but would write the <literal>doc</literal> in
+      the middle of the class.</para>
+    <para><indexterm><primary><literal>attribute-string</literal></primary></indexterm><indexterm><primary>attribute</primary><secondary>its value in a stylesheet</secondary></indexterm><literal>attribute-string</literal> gives the value of an
+      attribute as a string, or <literal>#f</literal> where there is
+      none.</para>
+    <para>The procedure <literal>line</literal> is the one that matters.
+      It takes any number of strings, joins them, puts a line end behind
+      them and writes the whole as one
+      <literal>formatting-instruction</literal>: nothing is escaped, and
+      the line end is where it belongs. The rest of the generator writes
+      with nothing else. That also draws a useful border: inside a line,
+      values are strings and can be joined, compared and converted; a
+      line that is made is a flow object and can only be put behind
+      another.</para>
+  </section>
+
+  <section xml:id="generate-step2">
+    <title>Second Step: Types and Comments</title>
+    <para>The types of the model become types of C#. That is a decision
+      in one place, so it is a procedure:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-step2.dsl 22 39@@</programlisting>
+    <para><indexterm><primary><literal>case</literal></primary></indexterm><literal>case</literal> compares a string with lists of
+      constants. A field that refers to a record has the record's class
+      as its type, or a list of it. <literal>initial</literal> is what
+      stands behind the property, so that the compiler has no reason to
+      warn of a value that may be null. <literal>field-type</literal>
+      has no <literal>else</literal>: the document type admits five
+      types, and there are five. One limit of <literal>new()</literal>:
+      two records that refer to each other, neither with
+      <literal>many</literal>, compile, and the program that makes one of
+      them ends with a stack overflow, since each makes the other. So
+      does a record that refers to itself this way.</para>
+    <para><indexterm><primary>loop</primary></indexterm>A description may go over several lines in the model, with the
+      indentation it has there, and is to be one line of a comment. A
+      loop over the characters does it:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-step2.dsl 41 51@@</programlisting>
+    <para><literal>rest</literal> is what is still to be read,
+      <literal>out</literal> what is kept, in reverse, and
+      <literal>gap</literal> whether white space was passed since the
+      last character kept. A run of white space becomes one space, and
+      none is left at the ends. <literal>white?</literal> asks for the
+      codes of the space, the carriage return, the line feed and the
+      tab. It does so because <literal>#\U-000D</literal> is the letter
+      <literal>U</literal> for this engine: only
+      <literal>#\space</literal> and characters written as themselves
+      can be relied on behind <literal>#\</literal>.</para>
+    <para>The rules use the new procedures:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-step2.dsl 57 71@@</programlisting>
+    <screen>@@lines 04-generate/generate-step2.out 8 14@@</screen>
+  </section>
+
+  <section xml:id="generate-step3">
+    <title>Third Step: More Files from the Same Records</title>
+    <para><indexterm><primary>separator</primary></indexterm>Each class gets a method that shows its values, and with it
+      the problem of every generator, a list with separators: a comma
+      between the parts and none behind the last. The parts are strings,
+      so they can be joined:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-shop.dsl 41 50@@</programlisting>
+    <para><literal>map</literal> applies <literal>shown</literal> to
+      every field, and <literal>node-list->list</literal> makes the list
+      it needs from a node list. The rule for a record is now:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-shop.dsl 90 101@@</programlisting>
+    <para><indexterm><primary>mode</primary></indexterm><indexterm><primary><literal>with-mode</literal></primary></indexterm>The project is to have a table of all records as well, a file
+      in which each record is one line. But the rule for a record writes
+      a class. A second rule for the same element needs a mode:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-shop.dsl 111 115@@</programlisting>
+    <para>What is processed inside <literal>with-mode table</literal>
+      is processed by the rules of that mode. The rule for the model
+      goes over its records twice, once for the classes and once for the
+      table, and then writes the project file:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-shop.dsl 64 88@@</programlisting>
+    <para><indexterm><primary><literal>directory</literal></primary></indexterm>The classes go to the directory
+      <filename role="made">Model/</filename> in
+      <filename role="made">shop/</filename>, the two other files beside
+      it. The tags of the project file are cut behind the
+      <literal>&lt;</literal> or put together by
+      <literal>tagged</literal>, for the reason given in
+      <xref linkend="generate-classes"/>.</para>
+    <programlisting language="sh">@@flines 04-generate/generate-shop.cmd 2 3@@</programlisting>
+    <screen>@@lines 04-generate/generate-shop.out 1 5@@</screen>
+    <para>The class of the customer, the table and the project
+      file:</para>
+    <programlisting language="csharp">@@lines 04-generate/generate-shop.out 27 36@@</programlisting>
+    <programlisting language="csharp">@@lines 04-generate/generate-shop.out 17 25@@</programlisting>
+    <programlisting language="xml">@@lines 04-generate/generate-shop.out 7 15@@</programlisting>
+  </section>
+
+  <section xml:id="generate-run">
+    <title>Compiled and Run</title>
+    <para><indexterm><primary>C#</primary></indexterm>What is missing is a program that uses the classes. It is
+      written by hand and lies in the generated directory as
+      <filename role="made">shop/Program.cs</filename>, a file the
+      generator does not write and so never overwrites. Compiling needs
+      the .NET SDK, not only the runtime <command>dazzle</command> runs
+      on; the project names no package, so nothing is fetched.</para>
+    <programlisting language="csharp">@@file 04-generate/generate-program.txt@@</programlisting>
+    <programlisting language="sh">@@flines 04-generate/generate-shop-run.cmd 3 3@@</programlisting>
+    <screen>@@exp 04-generate/generate-shop-run.out@@</screen>
+    <para>A new field in the model is now one line there and a run of
+      the generator. A record that is taken out of the model needs one
+      thing more: its file of the last run is still in
+      <filename role="made">shop/Model/</filename> and still compiled. A
+      directory that holds nothing but generated files can be emptied
+      before each run, which is the reason the classes have one of their
+      own.</para>
+    <para><indexterm><primary>error</primary><secondary>in the document</secondary></indexterm>With an error in the model, here a field of the type
+      <literal>cash</literal>, the parser says so and the exit status is
+      1:</para>
+    <programlisting language="sh">@@flines 04-generate/generate-shop-wrong.cmd 2 4@@</programlisting>
+    <screen>@@exp 04-generate/generate-shop-wrong.out@@</screen>
+    <para>The files are written all the same, and the property
+      <literal>Price</literal> has silently dropped out of its class:
+      the attribute has no value, <literal>case</literal> finds nothing,
+      and the rule for the field fails. A script must not go on after
+      status 1.</para>
+  </section>
+</chapter>

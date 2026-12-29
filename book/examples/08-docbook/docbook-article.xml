@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE article PUBLIC "-//dazy//DTD DocBook V5.2.1-Based Variant dazy V1.0//EN"
+  "docbook/dazy.dtd">
+<article xmlns="http://docbook.org/ns/docbook"
+         xmlns:xlink="http://www.w3.org/1999/xlink" version="5.2" xml:id="tides">
+  <title>Tides at the Harbour</title>
+  <info><author><personname>A. Keeper</personname></author></info>
+  <para>High water comes twice a day<footnote><para>And a little later
+    every day.</para></footnote>, as <xref linkend="tides-table"/>
+    says.</para>
+  <section xml:id="tides-why">
+    <title>Why</title>
+    <itemizedlist>
+      <listitem><para>The <emphasis>moon</emphasis> draws the
+        water.</para></listitem>
+      <listitem><para>So does the sun, less.</para></listitem>
+    </itemizedlist>
+  </section>
+  <section xml:id="tides-when">
+    <title>When</title>
+    <para>See <xref linkend="tides-why"/>, or the
+      <link xlink:href="https://example.org/tides">office</link>.</para>
+    <table xml:id="tides-table">
+      <title>High water</title>
+      <tgroup cols="2">
+        <colspec colwidth="1*"/><colspec colwidth="2*"/>
+        <thead><row><entry>day</entry><entry>hours</entry></row></thead>
+        <tbody><row><entry>Monday</entry><entry>4:10 and 16:32</entry></row></tbody>
+      </tgroup>
+    </table>
+    <programlisting>next = last + 12h 25min</programlisting>
+  </section>
+</article>

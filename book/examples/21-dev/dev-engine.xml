@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!DOCTYPE doc [
+<!ELEMENT doc (p+)>
+<!ELEMENT p (#PCDATA)>
+<!ATTLIST p id ID #IMPLIED>
+]>
+<doc><p id="first">Ebb</p><p>Flood</p></doc>

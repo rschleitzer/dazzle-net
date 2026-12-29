@@ -1,0 +1,275 @@
+<appendix xml:id="ref-classes">
+  <title>Flow Object Classes</title>
+  <para><indexterm><primary>flow object class</primary><secondary>complete list</secondary></indexterm>The engine knows 38 flow object classes of the standard, and every
+    one can be made without a declaration. What becomes of it is the
+    business of the backend. This appendix has them all, first for
+    <option>-t pdf</option>: 21 are set, wholly or in part, 15 show only
+    their content, and 2 show nothing. The last section is about the text
+    backends. The classes dazzle-net adds for writing files are in
+    <xref linkend="ref-extensions-classes"/>.</para>
+
+  <section xml:id="ref-classes-set">
+    <title>Classes That Are Set</title>
+    <para><indexterm><primary>display argument</primary></indexterm>The third column names what is read on a flow object of the class:
+      first its arguments, then the inherited characteristics that concern
+      just this class. By <emphasis>the display arguments</emphasis> are
+      meant <literal>space-before</literal>,
+      <literal>space-after</literal>, <literal>break-before</literal>,
+      <literal>break-after</literal> and
+      <literal>keep-with-next?</literal>
+      (<xref linkend="pages-breaks"/>). The other arguments the standard
+      gives a class are taken and passed over; they are listed in
+      <xref linkend="ref-characteristics-arguments"/>.</para>
+    <section xml:id="ref-classes-set-pages">
+      <title>Pages and Groups</title>
+      <informaltable>
+        <tgroup cols="4">
+          <colspec colwidth="4*"/><colspec colwidth="5*"/><colspec colwidth="6*"/><colspec colwidth="3*"/>
+          <thead><row><entry>Class</entry><entry>In the PDF</entry><entry>Read on it</entry><entry>Where</entry></row></thead>
+          <tbody>
+            <row><entry><literal>simple-page-sequence</literal></entry><entry>set</entry><entry><literal>left-header</literal>, <literal>center-header</literal>, <literal>right-header</literal>, <literal>left-footer</literal>, <literal>center-footer</literal>, <literal>right-footer</literal>; the size and the margins of the page, <literal>page-number-format</literal></entry><entry><xref linkend="pages-sequence"/>, <xref linkend="pages-headers"/></entry></row>
+            <row><entry><literal>page-sequence</literal></entry><entry>set</entry><entry><literal>initial-page-models</literal>, <literal>repeat-page-models</literal>, <literal>page-number-format</literal></entry><entry><xref linkend="pages-models"/></entry></row>
+            <row><entry><literal>column-set-sequence</literal></entry><entry>set; not in a cell, a header, a footer or another column set</entry><entry><literal>column-set-model</literal>; the display arguments</entry><entry><xref linkend="pages-columns"/></entry></row>
+            <row><entry><literal>display-group</literal></entry><entry>set</entry><entry>the display arguments</entry><entry><xref linkend="pages-groups"/></entry></row>
+            <row><entry><literal>box</literal></entry><entry>in part: its content is set, as that of a display group or, with <literal>display?: #f</literal>, of a sequence; no border, no background</entry><entry><literal>display?</literal>; the display arguments</entry><entry><xref linkend="pages-groups"/></entry></row>
+            <row><entry><literal>scroll</literal></entry><entry>in part: its content is set as blocks</entry><entry>nothing</entry><entry><xref linkend="pages-groups"/></entry></row>
+          </tbody>
+        </tgroup>
+      </informaltable>
+    </section>
+    <section xml:id="ref-classes-set-text">
+      <title>Text</title>
+      <informaltable>
+        <tgroup cols="4">
+          <colspec colwidth="4*"/><colspec colwidth="5*"/><colspec colwidth="6*"/><colspec colwidth="3*"/>
+          <thead><row><entry>Class</entry><entry>In the PDF</entry><entry>Read on it</entry><entry>Where</entry></row></thead>
+          <tbody>
+            <row><entry><literal>paragraph</literal></entry><entry>set</entry><entry>the display arguments; everything that chapter names</entry><entry><xref linkend="text"/></entry></row>
+            <row><entry><literal>paragraph-break</literal></entry><entry>set: the text goes on in a new line, with <literal>first-line-start-indent</literal></entry><entry>no arguments</entry><entry><xref linkend="text-paragraph-break"/></entry></row>
+            <row><entry><literal>sequence</literal></entry><entry>set: what it says holds for its content</entry><entry>inherited characteristics only</entry><entry><xref linkend="pages-groups"/></entry></row>
+            <row><entry><literal>line-field</literal></entry><entry>set</entry><entry><literal>field-width</literal>, <literal>field-align</literal></entry><entry><xref linkend="text-field"/></entry></row>
+            <row><entry><literal>leader</literal></entry><entry>set: always as wide as the line has room; only the first text in it is the pattern</entry><entry>no arguments; its <literal>length</literal> is passed over</entry><entry><xref linkend="text-leader"/></entry></row>
+            <row><entry><literal>score</literal></entry><entry>set; a character as <literal>type</literal> gives a line under the text; without a <literal>type</literal> only its content</entry><entry><literal>type</literal>, <literal>score-spaces?</literal>, <literal>line-dash</literal>, <literal>color</literal></entry><entry><xref linkend="text-score"/></entry></row>
+            <row><entry><literal>link</literal></entry><entry>set where the <literal>destination</literal> is an <literal>sgml-document-address</literal>; for any other only its content</entry><entry><literal>destination</literal></entry><entry><xref linkend="text-link"/></entry></row>
+          </tbody>
+        </tgroup>
+      </informaltable>
+    </section>
+    <section xml:id="ref-classes-set-tables">
+      <title>Tables, Rules and Graphics</title>
+      <informaltable>
+        <tgroup cols="4">
+          <colspec colwidth="4*"/><colspec colwidth="5*"/><colspec colwidth="6*"/><colspec colwidth="3*"/>
+          <thead><row><entry>Class</entry><entry>In the PDF</entry><entry>Read on it</entry><entry>Where</entry></row></thead>
+          <tbody>
+            <row><entry><literal>table</literal></entry><entry>set</entry><entry><literal>table-width</literal>, <literal>before-row-border</literal>, <literal>after-row-border</literal>, <literal>before-column-border</literal>, <literal>after-column-border</literal>; the display arguments but <literal>keep-with-next?</literal>; <literal>table-border</literal>, <literal>display-alignment</literal>, <literal>start-indent</literal>, <literal>end-indent</literal></entry><entry><xref linkend="tables-widths"/>, <xref linkend="tables-borders"/></entry></row>
+            <row><entry><literal>table-part</literal></entry><entry>in part: its header and footer belong to the whole table</entry><entry>no arguments</entry><entry><xref linkend="tables-parts"/></entry></row>
+            <row><entry><literal>table-column</literal></entry><entry>set</entry><entry><literal>column-number</literal>, <literal>width</literal>; with <literal>n-columns-spanned</literal> above 1 no width</entry><entry><xref linkend="tables-widths"/></entry></row>
+            <row><entry><literal>table-row</literal></entry><entry>set</entry><entry><literal>min-row-height</literal>, <literal>row-height</literal>; everything inherited reaches its cells</entry><entry><xref linkend="tables-cells"/>, <xref linkend="tables-heights"/></entry></row>
+            <row><entry><literal>table-cell</literal></entry><entry>set</entry><entry><literal>column-number</literal>, <literal>n-columns-spanned</literal>, <literal>n-rows-spanned</literal>, <literal>starts-row?</literal>, <literal>ends-row?</literal>; its margins, borders, <literal>background-color</literal>, <literal>cell-background?</literal>, <literal>cell-row-alignment</literal>, <literal>min-row-height</literal>, <literal>row-height</literal></entry><entry><xref linkend="tables-cells"/></entry></row>
+            <row><entry><literal>table-border</literal></entry><entry>set, as the value of a border; as a flow object by itself nothing</entry><entry><literal>border-present?</literal>, <literal>line-thickness</literal>, <literal>line-dash</literal>, <literal>color</literal></entry><entry><xref linkend="tables-borders"/></entry></row>
+            <row><entry><literal>rule</literal></entry><entry>in part: horizontal ones, as a block</entry><entry><literal>orientation</literal>, <literal>length</literal>; the display arguments; <literal>line-thickness</literal>, <literal>line-dash</literal>, <literal>color</literal>, <literal>display-alignment</literal>, the indents</entry><entry><xref linkend="tables-rules"/></entry></row>
+            <row><entry><literal>external-graphic</literal></entry><entry>set, for the formats PDFsharp reads</entry><entry><literal>entity-system-id</literal>, <literal>display?</literal>, <literal>scale</literal>, <literal>max-width</literal>, <literal>max-height</literal>; the display arguments, <literal>display-alignment</literal>, the indents; in a line <literal>position-point-shift</literal>, <literal>grows-line?</literal></entry><entry><xref linkend="tables-graphics"/></entry></row>
+          </tbody>
+        </tgroup>
+      </informaltable>
+    </section>
+  </section>
+
+  <section xml:id="ref-classes-content">
+    <title>Classes That Show Only Their Content</title>
+    <para><indexterm><primary>flow object class</primary><secondary>passed over</secondary></indexterm><indexterm><primary>marginalia</primary></indexterm><indexterm><primary>sideline</primary></indexterm><indexterm><primary>formula</primary></indexterm><indexterm><primary>grid</primary></indexterm>The content of these is set where they stand, as that of a
+      <literal>sequence</literal>. Nothing is said of it.</para>
+    <informaltable>
+      <tgroup cols="2">
+        <colspec colwidth="2*"/><colspec colwidth="3*"/>
+        <thead><row><entry>Class</entry><entry>What is missing</entry></row></thead>
+        <tbody>
+          <row><entry><literal>marginalia</literal></entry><entry>the place in the margin: it stands in the text</entry></row>
+          <row><entry><literal>sideline</literal></entry><entry>the line beside the text</entry></row>
+          <row><entry><literal>multi-mode</literal></entry><entry>the modes to choose from; a mode named in <literal>multi-modes</literal> stops the program (<xref linkend="ref-classes-stops"/>)</entry></row>
+          <row><entry><literal>math-sequence</literal>, <literal>unmath</literal></entry><entry>the setting of formulas</entry></row>
+          <row><entry><literal>superscript</literal>, <literal>subscript</literal></entry><entry>the shift and the smaller size; <literal>position-point-shift</literal> on a <literal>sequence</literal> shifts the text (<xref linkend="text-shift"/>)</entry></row>
+          <row><entry><literal>fraction</literal>, <literal>script</literal>, <literal>mark</literal>, <literal>fence</literal>, <literal>radical</literal>, <literal>math-operator</literal></entry><entry>everything but the content that has no label; content with a label stops the program (<xref linkend="ref-classes-stops"/>)</entry></row>
+          <row><entry><literal>grid</literal>, <literal>grid-cell</literal></entry><entry>the grid: the cells follow each other in the line</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>flow object class</primary><secondary>unknown</secondary></indexterm>The same happens with a class the engine does not know. There are
+      some of the standard among them: <literal>embedded-text</literal>,
+      <literal>included-container-area</literal>,
+      <literal>side-by-side</literal>,
+      <literal>side-by-side-item</literal>,
+      <literal>aligned-column</literal>,
+      <literal>glyph-annotation</literal>,
+      <literal>multi-line-inline-note</literal>,
+      <literal>emphasizing-mark</literal> and <literal>anchor</literal>. A
+      misspelt name is such a class too, and no error. This example makes one
+      of each, with <literal>b</literal> as its content between
+      <literal>a</literal> and <literal>c</literal>:</para>
+    <screen>  text 20.0-93.4 y 29.9 Arial 10: "marginalia: a b c"
+  text 20.0-81.1 y 41.9 Arial 10: "sideline: a b c"
+  text 20.0-96.7 y 53.9 Arial 10: "multi-mode: a b c"
+  text 20.0-116.2 y 65.9 Arial 10: "math-sequence: a b c"
+  text 20.0-80.6 y 77.9 Arial 10: "unmath: a b c"
+  text 20.0-96.1 y 89.9 Arial 10: "superscript: a b c"
+  text 20.0-87.2 y 101.9 Arial 10: "subscript: a b c"
+  text 20.0-80.0 y 113.9 Arial 10: "fraction: a b c"
+  text 20.0-71.1 y 125.9 Arial 10: "script: a b c"
+  text 20.0-69.5 y 137.9 Arial 10: "mark: a b c"
+  text 20.0-71.7 y 149.9 Arial 10: "fence: a b c"
+  text 20.0-76.7 y 161.9 Arial 10: "radical: a b c"
+  text 20.0-110.0 y 173.9 Arial 10: "math-operator: a b c"
+  text 20.0-83.4 y 185.9 Arial 10: "grid: a b1 b2 c"
+  text 20.0-62.2 y 197.9 Arial 10: "link: a b c"
+  text 20.0-136.2 y 209.9 Arial 10: "score without a type: a b c"
+  text 20.0-113.9 y 221.9 Arial 10: "embedded-text: a b c"
+  text 20.0-152.3 y 233.9 Arial 10: "included-container-area: a b c"
+  text 20.0-101.1 y 245.9 Arial 10: "side-by-side: a b c"
+  text 20.0-123.4 y 257.9 Arial 10: "side-by-side-item: a b c"
+  text 20.0-115.1 y 269.9 Arial 10: "aligned-column: a b c"
+  text 20.0-121.2 y 281.9 Arial 10: "glyph-annotation: a b c"
+  text 20.0-136.7 y 293.9 Arial 10: "multi-line-inline-note: a b c"
+  text 20.0-128.9 y 305.9 Arial 10: "emphasizing-mark: a b c"
+  text 20.0-77.8 y 317.9 Arial 10: "anchor: a b c"</screen>
+    <para><indexterm><primary>flow object</primary><secondary>without content</secondary></indexterm>A flow object that has content by its class and is given none has the
+      children of the current element. For classes the engine does not know
+      this holds as well, so an <literal>(make anchor)</literal>, which is
+      empty in the standard, repeats the text of its element. The document
+      here has the text <literal>child</literal>:</para>
+    <programlisting language="dsssl">(root
+  (page
+    (make display-group
+      (make paragraph (literal "sequence: ") (make sequence))
+      (make paragraph (literal "anchor: ") (make anchor))
+      (make paragraph (literal "anchor: ") (make anchor (empty-sosofo))))))</programlisting>
+    <screen>  text 20.0-89.5 y 29.9 Arial 10: "sequence: child"
+  text 20.0-76.7 y 41.9 Arial 10: "anchor: child"
+  text 20.0-53.3 y 53.9 Arial 10: "anchor:"</screen>
+  </section>
+
+  <section xml:id="ref-classes-nothing">
+    <title>Classes That Show Nothing</title>
+    <para><indexterm><primary><literal>character</literal></primary></indexterm><indexterm><primary><literal>alignment-point</literal></primary></indexterm>Two classes leave no trace: <literal>alignment-point</literal> and
+      <literal>character</literal>. The second is a trap, for
+      <literal>(make character char: #\b)</literal> looks as if it set a
+      letter. <literal>(literal "b")</literal> does. A rule that is not
+      horizontal and a <literal>table-border</literal> by itself are not
+      seen either:</para>
+    <programlisting language="dsssl">(define (line name flow-object)
+  (make paragraph (literal name ": a ") flow-object (literal " c")))
+
+(root
+  (page
+    (make display-group
+      (line "alignment-point" (make alignment-point))
+      (line "character" (make character char: #\b))
+      (line "rule, vertical" (make rule orientation: 'vertical length: 9pt))
+      (line "rule, escapement"
+        (make rule orientation: 'escapement length: 9pt))
+      (line "table-border" (make table-border)))))</programlisting>
+    <screen>  text 20.0-107.3 y 29.9 Arial 10: "alignment-point: a c"
+  text 20.0-80.6 y 41.9 Arial 10: "character: a c"
+  text 20.0-92.8 y 53.9 Arial 10: "rule, vertical: a c"
+  text 20.0-115.6 y 65.9 Arial 10: "rule, escapement: a c"
+  text 20.0-92.8 y 77.9 Arial 10: "table-border: a c"</screen>
+  </section>
+
+  <section xml:id="ref-classes-stops">
+    <title>What Stops the Program</title>
+    <para><indexterm><primary>port</primary></indexterm><indexterm><primary><literal>label</literal></primary></indexterm>Some classes have ports, places for a part of their content, to which
+      a <literal>label</literal> sends it: the header of a table part, the
+      numerator of a fraction. A backend has to offer them, and this one
+      does so for <literal>table-part</literal> alone. A label that no class
+      around it has a port for, a misspelt one for instance, is no error:
+      its content is set where it stands. But content for a port that this
+      backend does not offer, and a <literal>multi-mode</literal> that names a mode
+      in <literal>multi-modes</literal>, end the run with an exception of
+      .NET and without a PDF:</para>
+    <screen>fraction: status 134
+Unhandled exception. System.NullReferenceException
+script: status 134
+Unhandled exception. System.NullReferenceException
+mark: status 134
+Unhandled exception. System.NullReferenceException
+fence: status 134
+Unhandled exception. System.NullReferenceException
+radical: status 134
+Unhandled exception. System.NullReferenceException
+math-operator: status 134
+Unhandled exception. System.NullReferenceException
+multi-mode: status 134
+Unhandled exception. System.ArgumentOutOfRangeException</screen>
+    <para><indexterm><primary>table cell</primary><secondary>outside a table</secondary></indexterm>So do a cell and a column that stand in no table. A row outside a
+      table is a message, and what is in it is set; a part outside a table is
+      a sequence:</para>
+    <screen>table-part: status 0
+table-row: status 0
+dazzle:E: tableRowOutsideTable
+table-cell: status 134
+Unhandled exception. System.ArgumentOutOfRangeException
+table-column: status 134
+Unhandled exception. System.ArgumentOutOfRangeException</screen>
+    <para><indexterm><primary>exception</primary></indexterm>An <literal>external-graphic</literal> without a file name stops
+      the program as well (<xref linkend="tables-graphics-names"/>),
+      and so do a table with a header in a header row (<xref linkend="tables-nested"/>), a
+      <literal>column-set-sequence</literal> where none can be
+      (<xref linkend="pages-columns"/>), a page without a model
+      (<xref linkend="pages-models"/>) and
+      a document of which nothing at all is set
+      (<xref linkend="pages-sequence"/>).</para>
+  </section>
+
+  <section xml:id="ref-classes-text">
+    <title>In Text Output</title>
+    <para><indexterm><primary>text output</primary><secondary>flow object classes of the standard</secondary></indexterm>With <option>-t sgml</option> and <option>-t xml</option> no class of
+      the standard means anything. All 38 are accepted, and the text in them
+      is written one after the other. What has no text writes nothing:
+      <literal>paragraph-break</literal>, <literal>rule</literal>,
+      <literal>external-graphic</literal>, <literal>character</literal>,
+      <literal>alignment-point</literal>, <literal>table-column</literal>,
+      <literal>table-border</literal>, a page number. The only trace is the end of a
+      <literal>paragraph</literal>, a line feed on the standard output, which
+      is dropped from a file (<xref linkend="generate-typeset"/>). In a file
+      written by an <literal>entity</literal> the stylesheet</para>
+    <programlisting language="dsssl">(root
+  (make entity system-id: "ref-classes-text.txt"
+    (line "paragraph"
+      (make paragraph (literal "a")) (make paragraph (literal "b")))
+    (line "paragraph-break"
+      (literal "a") (make paragraph-break) (literal "b"))
+    (line "display-group, box, scroll"
+      (make display-group (literal "a")) (make box (literal "b"))
+      (make scroll (literal "c")))
+    (line "line-field, leader, score, link"
+      (make line-field (literal "a")) (make leader (literal "b"))
+      (make score type: 'after (literal "c")) (make link (literal "d")))
+    (line "simple-page-sequence"
+      (make simple-page-sequence
+        left-footer: (literal "footer ") center-header: (literal "header ")
+        (literal "content ") (page-number-sosofo)))
+    (line "table"
+      (make table
+        (make table-part (row "one ") (row "two"))))
+    (line "external-graphic, rule, character"
+      (make external-graphic entity-system-id: "a.png") (make rule)
+      (make character char: #\a))
+    (line "fraction" (make fraction (literal "a")))))</programlisting>
+    <para>leaves this:</para>
+    <screen>paragraph: ab
+paragraph-break: ab
+display-group, box, scroll: abc
+line-field, leader, score, link: abcd
+simple-page-sequence: footer header footer header footer header footer header content 
+table: one two
+external-graphic, rule, character: 
+fraction: a</screen>
+    <para><indexterm><primary>text output</primary><secondary>table header</secondary></indexterm>Each part of the header and the footer of a
+      <literal>simple-page-sequence</literal> comes four times, before the
+      content. Ports there are none at all: a header or a footer in a
+      <literal>table-part</literal>, which is right for a PDF, stops the
+      program here, with the same exception as a numerator.</para>
+    <screen>table, -t sgml: status 134
+Unhandled exception. System.NullReferenceException</screen>
+  </section>
+</appendix>

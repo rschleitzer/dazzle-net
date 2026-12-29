@@ -1,0 +1,9 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-247.0 y 29.9 Arial 10: "The quick brown fox jumps over the lazy"
+  text 50.0-137.3 y 41.9 Arial 10: "dog and runs away."
+  text 50.0-247.0 y 59.9 Arial 10: "The quick brown fox jumps over the lazy dog"
+  text 50.0-117.8 y 71.9 Arial 10: "and runs away."
+  text 50.0-247.0 y 89.9 Arial 10: "The quick brown fox jumps over the lazy"
+  text 50.0-137.3 y 101.9 Arial 10: "dog and runs away."

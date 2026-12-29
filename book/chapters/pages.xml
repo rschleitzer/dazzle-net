@@ -1,0 +1,784 @@
+<chapter xml:id="pages">
+  <title>Pages</title>
+  <para><indexterm><primary>page sequence</primary><secondary>the two classes</secondary></indexterm>This chapter is about the pages of a PDF: how large they are, what
+    stands in their margins, what their numbers are, and what decides
+    where one ends and the next begins. A page comes from one of two
+    flow object classes: <literal>simple-page-sequence</literal>, which
+    has margins and is enough for most documents, and
+    <literal>page-sequence</literal>, whose pages are drawn after page
+    models. Both are only for <option>-t pdf</option>.</para>
+  <para>The examples set small pages, so that one sees where they end.
+    What a PDF holds is shown as a script of the repository reads it,
+    <filename>book/tools/pdfcheck.py</filename>: for every page its size,
+    then every piece of text, with the places from and to in x, the place
+    of its baseline in y, its font and size. Lengths are points, and both
+    x and y are counted from the upper left corner of the page.</para>
+
+  <section xml:id="pages-sequence">
+    <title>A Simple Page Sequence</title>
+    <para><indexterm><primary><literal>simple-page-sequence</literal></primary></indexterm><indexterm><primary><literal>page-width</literal></primary></indexterm><indexterm><primary><literal>page-height</literal></primary></indexterm><indexterm><primary>paper size</primary><see>page, size</see></indexterm><indexterm><primary>page</primary><secondary>size</secondary></indexterm><indexterm><primary>margin</primary></indexterm><indexterm><primary><literal>top-margin</literal></primary></indexterm><indexterm><primary><literal>bottom-margin</literal></primary></indexterm><indexterm><primary><literal>left-margin</literal></primary></indexterm><indexterm><primary><literal>right-margin</literal></primary></indexterm>A <literal>simple-page-sequence</literal> is as many pages of one
+      size as its content fills. The size and the margins are inherited
+      characteristics, specified on it or around it:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead>
+          <row><entry>Characteristic</entry><entry>Not specified</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><literal>page-width</literal></entry><entry>595.276pt, the width of A4</entry></row>
+          <row><entry><literal>page-height</literal></entry><entry>841.89pt, the height of A4</entry></row>
+          <row><entry><literal>left-margin</literal>, <literal>right-margin</literal>, <literal>top-margin</literal>, <literal>bottom-margin</literal></entry><entry>72pt each</entry></row>
+          <row><entry><literal>header-margin</literal>, <literal>footer-margin</literal></entry><entry>0pt: the header and the footer stand in the middle of the margin (<xref linkend="pages-headers"/>)</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>The margins are measured from the edges of the page, and what is
+      left between them is the body. <literal>start-margin</literal>,
+      <literal>end-margin</literal>, <literal>writing-mode</literal> and
+      <literal>filling-direction</literal> are passed over: a page is
+      filled from the top to the bottom, its lines from the left to the
+      right.</para>
+    <para><indexterm><primary>page sequence</primary><secondary>place of</secondary></indexterm><indexterm><primary>flow object</primary><secondary>outside a page sequence</secondary></indexterm><indexterm><primary>PDF</primary><secondary>without a page</secondary></indexterm>A page sequence stands at the top of what the stylesheet makes:
+      as the flow object of the root or of the document element, or
+      several of them one after another. Every sequence begins on a new
+      page. Nothing else belongs beside them: what stands behind a page
+      sequence is not in the PDF, what stands before the first is lost
+      too or, in a group that holds both, comes out at the top of its
+      first page, and nothing is said of it. A stylesheet that
+      makes no page sequence at all writes no file, with the exit status
+      0. A sequence with no content makes no page; if no sequence of the
+      document has any, the program stops with <quote>Cannot save a PDF
+      document with no pages</quote>.</para>
+    <para><indexterm><primary>page sequence</primary><secondary>several in a document</secondary></indexterm>Several sequences are best made within a
+      <literal>sequence</literal>, as the example in
+      <xref linkend="pages-numbers"/> does it. Where they stand side by
+      side with nothing around them, as in a
+      <literal>sosofo-append</literal> directly in the rule of the root,
+      a characteristic the first one specifies -- its margins, its
+      page number format -- stays for the second.</para>
+  </section>
+
+  <section xml:id="pages-headers">
+    <title>Headers and Footers</title>
+    <para><indexterm significance="preferred"><primary>header</primary></indexterm><indexterm><primary><literal>left-header</literal></primary></indexterm><indexterm><primary><literal>center-header</literal></primary></indexterm><indexterm><primary><literal>right-header</literal></primary></indexterm><indexterm significance="preferred"><primary>footer</primary></indexterm><indexterm><primary><literal>left-footer</literal></primary></indexterm><indexterm><primary><literal>center-footer</literal></primary></indexterm><indexterm><primary><literal>right-footer</literal></primary></indexterm>A <literal>simple-page-sequence</literal> has three parts above
+      the body, <literal>left-header</literal>,
+      <literal>center-header</literal> and
+      <literal>right-header</literal>, and three below it,
+      <literal>left-footer</literal>, <literal>center-footer</literal>
+      and <literal>right-footer</literal>. The value of each is a
+      sosofo.</para>
+    <para><indexterm><primary>page</primary><secondary>first, front, back</secondary></indexterm><indexterm><primary><literal>if-first-page</literal></primary></indexterm><indexterm><primary><literal>if-front-page</literal></primary></indexterm>Each part is made four times: for the first page of the sequence
+      and for the others, for a front page and for a back page. What is
+      to differ between them is said with two procedures of the engine,
+      which a stylesheet gets by their public identifiers.
+      <literal>if-first-page</literal> takes two sosofos and gives the
+      first of them on the first page of the sequence, the second on every
+      other; <literal>if-front-page</literal> does the same for a front
+      page and a back page. A front page is one with an odd number,
+      counted through the whole document.</para>
+    <programlisting language="dsssl">(define if-first-page
+  (external-procedure "UNREGISTERED::James Clark//Procedure::if-first-page"))
+(define if-front-page
+  (external-procedure "UNREGISTERED::James Clark//Procedure::if-front-page"))
+
+(element report
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    left-margin: 40pt right-margin: 40pt
+    top-margin: 50pt bottom-margin: 40pt
+    header-margin: 20pt footer-margin: 15pt
+    left-header: (if-first-page (empty-sosofo)
+                   (if-front-page (empty-sosofo) (page-number-sosofo)))
+    center-header: (if-first-page (empty-sosofo) (literal "A Report"))
+    right-header: (if-first-page (empty-sosofo)
+                    (if-front-page (page-number-sosofo) (empty-sosofo)))
+    center-footer: (if-first-page (literal "Not for sale") (empty-sosofo))
+    (process-children)))
+
+(element chapter (make display-group break-before: 'page (process-children)))
+(element title (make paragraph font-size: 14pt line-spacing: 16pt space-after: 6pt
+                 (process-children)))
+(element para (make paragraph (process-children)))</programlisting>
+    <para>On a document with three short chapters this gives a first page
+      that has only a footer, and page numbers on the outer side of the
+      others:</para>
+    <screen>pages 3
+font Arial
+page 1: 300.0 x 200.0
+  text 40.0-74.2 y 63.0 Arial 14: "Tides"
+  text 40.0-195.6 y 81.9 Arial 10: "The sea rises and falls twice a day."
+  text 40.0-125.0 y 93.9 Arial 10: "The moon draws it."
+  text 124.4-175.6 y 182.9 Arial 10: "Not for sale"
+page 2: 300.0 x 200.0
+  text 40.0-97.6 y 63.0 Arial 14: "Harbours"
+  text 40.0-167.8 y 81.9 Arial 10: "A harbour is deep or it is dry."
+  text 40.0-45.6 y 29.9 Arial 10: "2"
+  text 130.3-169.7 y 29.9 Arial 10: "A Report"
+page 3: 300.0 x 200.0
+  text 40.0-75.0 y 63.0 Arial 14: "Ships"
+  text 40.0-146.1 y 81.9 Arial 10: "A ship waits for the tide."
+  text 130.3-169.7 y 29.9 Arial 10: "A Report"
+  text 254.4-260.0 y 29.9 Arial 10: "3"</screen>
+    <para><indexterm><primary>header</primary><secondary>place</secondary></indexterm><indexterm><primary><literal>header-margin</literal></primary></indexterm><indexterm><primary>footer</primary><secondary>place</secondary></indexterm><indexterm><primary><literal>footer-margin</literal></primary></indexterm>With a <literal>header-margin</literal> above 0pt the top of the
+      header is that far from the top of the page; with a
+      <literal>footer-margin</literal> above 0pt the bottom of the footer
+      is that far from the bottom of the page. Without them a header
+      stands in the middle of the top margin and a footer in the middle of
+      the bottom margin, every part by its own height. A header
+      that is higher than its margin runs into the body: the body does
+      not give way.</para>
+    <para><indexterm><primary>header</primary><secondary>parts beside each other</secondary></indexterm>Every part is set across the whole width of the body, the left
+      one from the left, the center one centered, the right one against the
+      right edge. The parts do not know of each other, so a long left
+      part is printed over the right one. A part may hold paragraphs,
+      several lines, a table or a rule. A paragraph in it with a
+      <literal>quadding</literal> other than <literal>'start</literal> is
+      aligned as it says; <literal>'start</literal> gives way to the
+      alignment of the part. A table, a rule or a displayed graphic
+      stands where its own <literal>display-alignment</literal> puts it,
+      at the left edge if it has none, whichever part it is in. A part
+      takes its characteristics from the
+      page sequence, not from the text of the page: a header follows
+      neither the current chapter nor its title. A stylesheet that wants
+      the title of a chapter in the header makes a page sequence for each
+      chapter.</para>
+  </section>
+
+  <section xml:id="pages-numbers">
+    <title>Page Numbers</title>
+    <para><indexterm significance="preferred"><primary>page number</primary></indexterm><indexterm><primary><literal>page-number-sosofo</literal></primary></indexterm><indexterm><primary><literal>current-node-page-number-sosofo</literal></primary></indexterm>Two procedures give the number of a page as a sosofo.
+      <literal>(page-number-sosofo)</literal> is the number of the page it
+      stands on. <literal>(current-node-page-number-sosofo)</literal> is
+      the number of the page the current node begins on, which is what a
+      table of contents and a cross-reference ask for.</para>
+    <para><indexterm><primary>page number</primary><secondary>beginning again at 1</secondary></indexterm><indexterm><primary><literal>page-number-restart?</literal></primary></indexterm>Pages are counted from 1 through the whole document. No
+      characteristic begins the count anew:
+      <literal>page-number-restart?</literal>, known from other backends,
+      is passed over, declared or not.</para>
+    <para><indexterm><primary>page number</primary><secondary>format</secondary></indexterm><indexterm><primary><literal>page-number-format</literal></primary></indexterm>How a number is written is the
+      <literal>page-number-format</literal> of the page sequence, a
+      string:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead>
+          <row><entry>Format</entry><entry>The pages 1, 2, 3, 4</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><literal>"1"</literal>, when nothing is specified</entry><entry>1, 2, 3, 4</entry></row>
+          <row><entry><literal>"i"</literal></entry><entry>i, ii, iii, iv</entry></row>
+          <row><entry><literal>"I"</literal></entry><entry>I, II, III, IV</entry></row>
+          <row><entry><literal>"a"</literal></entry><entry>a, b, c, d; after z comes aa</entry></row>
+          <row><entry><literal>"A"</literal></entry><entry>A, B, C, D; after Z comes AA</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Any other string counts as <literal>"1"</literal>. Specified on
+      a flow object within the page sequence,
+      <literal>page-number-format</literal> has no effect.</para>
+    <programlisting language="dsssl">(element report
+  (make sequence
+    (make simple-page-sequence
+      page-width: 300pt page-height: 200pt page-number-format: "i"
+      center-footer: (page-number-sosofo)
+      (make paragraph (literal "A Report")))
+    (make simple-page-sequence
+      page-width: 300pt page-height: 200pt page-number-format: "1"
+      center-footer: (page-number-sosofo)
+      (with-mode contents (process-children))
+      (process-children))))
+
+(mode contents
+  (element chapter
+    (make paragraph
+      (literal (attribute-string "id") " ")
+      (current-node-page-number-sosofo))))
+
+(element chapter (make display-group break-before: 'page (process-children)))
+(element title (make paragraph (process-children)))
+(element para (make paragraph (process-children)))</programlisting>
+    <screen>pages 5
+font Arial
+page labels from page 1: i, beginning at 1
+page labels from page 2: 1, beginning at 2
+page 1: 300.0 x 200.0
+  text 72.0-111.4 y 81.9 Arial 10: "A Report"
+  text 148.9-151.1 y 167.9 Arial 10: "i"
+page 2: 300.0 x 200.0
+  text 72.0-109.8 y 81.9 Arial 10: "TIDES 3"
+  text 72.0-137.0 y 93.9 Arial 10: "HARBOURS 4"
+  text 72.0-110.3 y 105.9 Arial 10: "SHIPS 5"
+  text 147.2-152.8 y 167.9 Arial 10: "2"</screen>
+
+    <section xml:id="pages-numbers-node">
+      <title>The Page of an Element</title>
+      <para><indexterm significance="preferred"><primary>cross-reference</primary></indexterm><indexterm significance="preferred"><primary>table of contents</primary></indexterm>The page of an element is known if the element is processed in
+        the initial processing mode, that is, not within a
+        <literal>with-mode</literal>, somewhere in the document. An
+        element that is processed in a named mode only has no place, also
+        where the mode has no rule for it and one outside of the mode is
+        taken, and its page number is <literal>00</literal>.
+        Nor has an element whose own rule makes a page sequence: ask for
+        the first element in the sequence instead, a title say. The first
+        page sequence of the document alone is an exception, if the
+        stylesheet has a <literal>declare-initial-value</literal> or a
+        <literal>declare-characteristic</literal>, whichever: then the
+        element that makes it has its page. The document is set twice: the
+        first time finds the pages, the second fills in the numbers. It is
+        not set a third time, so where the numbers themselves change the
+        breaks of the pages, one of them may be out by a page.</para>
+      <para><indexterm><primary>page number</primary><secondary>of a later page</secondary></indexterm>The number of a page further on is written in the format of the
+        sequence that asks, not in that of the page. A table of contents
+        in a sequence numbered <literal>"i"</literal> therefore says
+        roman numbers of pages that have arabic ones:</para>
+      <screen>pages 4
+font Arial
+page labels from page 1: i, beginning at 1
+page labels from page 2: 1, beginning at 2
+page 1: 300.0 x 200.0
+  text 72.0-108.7 y 81.9 Arial 10: "TIDES ii"
+  text 72.0-138.1 y 93.9 Arial 10: "HARBOURS iii"
+  text 72.0-112.0 y 105.9 Arial 10: "SHIPS iv"
+page 2: 300.0 x 200.0
+  text 72.0-96.4 y 81.9 Arial 10: "Tides"
+  text 72.0-227.6 y 93.9 Arial 10: "The sea rises and falls twice a day."
+  text 72.0-157.0 y 105.9 Arial 10: "The moon draws it."
+  text 147.2-152.8 y 167.9 Arial 10: "2"</screen>
+      <para>(The IDs are in capitals because an SGML document without a
+        declaration of its own has them so.) The way around the roman
+        numbers is the one of the example before: the table
+        of contents stands in the sequence that is numbered
+        <literal>"1"</literal>. The number of an earlier page is written
+        in the format of that page.</para>
+    </section>
+
+    <section xml:id="pages-numbers-body">
+      <title>A Page Number in the Text</title>
+      <para><indexterm><primary>page number</primary><secondary>in the text</secondary></indexterm><indexterm><primary><literal>page-number-sosofo</literal></primary></indexterm><literal>(page-number-sosofo)</literal> is for headers and
+        footers, where it is always right. In the body it is the number of
+        the page that is being filled when its paragraph begins to be set:
+        where the paragraph then goes over to the next page, the number is
+        still that of the page before.</para>
+    </section>
+
+    <section xml:id="pages-numbers-labels">
+      <title>What a Viewer Shows</title>
+      <para><indexterm><primary>page label</primary></indexterm>Where a page sequence has a format other than
+        <literal>"1"</literal>, the PDF is given page labels, so that a
+        viewer names the pages as they are numbered in print: i, 2, 3
+        and so on in the examples above. A document that is numbered
+        <literal>"1"</literal> throughout needs none and has none.</para>
+    </section>
+  </section>
+
+  <section xml:id="pages-breaks">
+    <title>Where a Page Ends</title>
+    <para><indexterm significance="preferred"><primary>page break</primary></indexterm>A page ends where the next line, table row, rule or graphic does
+      not fit into the body any more, and where the stylesheet asks for a
+      break. Something that is higher than a whole body is set all the
+      same and runs over its lower edge.</para>
+    <para><indexterm><primary><literal>break-before</literal></primary></indexterm><indexterm><primary><literal>break-after</literal></primary></indexterm><literal>break-before: 'page</literal> on a paragraph, a
+      display group, a box, a table, a rule or a graphic begins a new page
+      for it, <literal>break-after: 'page</literal> ends the page behind
+      it. Breaks that meet are one break, and a break at the top of a page
+      is none: no page stays empty. <literal>'column</literal>
+      goes on in the next column of a column set
+      (<xref linkend="pages-columns"/>) and outside of one on a new page.
+      In a column set each column break counts, at the top of a column
+      too, so two that meet leave a column empty, and one behind the last
+      block of the last column leaves an empty page; and a
+      <literal>'page</literal> at the top of any column does nothing.
+      Other values are passed over or refused as an invalid value,
+      <literal>#f</literal> among the latter: for no break the
+      characteristic is left out. In a table cell, a header or a footer
+      nothing breaks.</para>
+    <para><indexterm><primary>widow</primary></indexterm><indexterm><primary>orphan</primary></indexterm>Paragraphs break between any two lines.
+      <literal>widow-count</literal> and
+      <literal>orphan-count</literal> are not read, and neither are
+      <literal>keep</literal>, <literal>keep-with-previous?</literal>,
+      <literal>may-violate-keep-before?</literal> and
+      <literal>may-violate-keep-after?</literal>. How a table goes over pages is said in <xref linkend="tables-breaks"/>.</para>
+
+    <section xml:id="pages-breaks-keep">
+      <title>Keeping a Heading with Its Text</title>
+      <para><indexterm significance="preferred"><primary>keep</primary></indexterm><indexterm><primary>heading</primary></indexterm><indexterm significance="preferred"><primary><literal>keep-with-next?</literal></primary></indexterm><literal>keep-with-next?: #t</literal> on a paragraph holds it on
+        the page of what follows: where the first line of the next
+        paragraph, or the first row of the next table, does not fit any
+        more, the paragraph goes over with it. Several such paragraphs in
+        a row go over together, if they are less high than half the body;
+        otherwise the page breaks between them and what follows. A rule
+        and a displayed graphic can be kept in the same way.</para>
+      <para><indexterm><primary><literal>keep-with-next?</literal></primary></indexterm>On a table the characteristic does nothing. On a display
+        group or a displayed box it holds only text that stands directly
+        in it, not the paragraphs: they are kept only by what they say
+        themselves. It belongs on the paragraph of the heading,
+        not on the group around it:</para>
+      <programlisting language="dsssl">(define (page content)
+  (make simple-page-sequence
+    page-width: 300pt page-height: 140pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    content))
+(define (line text) (make paragraph (literal text)))
+(define (heading text) (make paragraph keep-with-next?: #t (literal text)))
+
+(root
+  (page
+    (make sequence
+      (line "first") (line "second") (line "third") (line "fourth")
+      (heading "A heading")
+      (line "its text")
+      (make display-group keep-with-next?: #t
+        break-before: 'page
+        (line "first") (line "second") (line "third") (line "fourth")
+        (line "a line in a group"))
+      (line "the next block"))))</programlisting>
+      <para>The heading leaves the first page, though it had room there
+        for itself. The last line of the group stays on its page,
+        and the block behind it begins the next:</para>
+      <screen>pages 4
+font Arial
+page 1: 300.0 x 140.0
+  text 40.0-56.1 y 49.9 Arial 10: "first"
+  text 40.0-72.2 y 61.9 Arial 10: "second"
+  text 40.0-59.4 y 73.9 Arial 10: "third"
+  text 40.0-65.5 y 85.9 Arial 10: "fourth"
+page 2: 300.0 x 140.0
+  text 40.0-85.0 y 49.9 Arial 10: "A heading"
+  text 40.0-68.9 y 61.9 Arial 10: "its text"
+page 3: 300.0 x 140.0
+  text 40.0-56.1 y 49.9 Arial 10: "first"
+  text 40.0-72.2 y 61.9 Arial 10: "second"
+  text 40.0-59.4 y 73.9 Arial 10: "third"
+  text 40.0-65.5 y 85.9 Arial 10: "fourth"
+  text 40.0-111.2 y 97.9 Arial 10: "a line in a group"
+page 4: 300.0 x 140.0
+  text 40.0-101.7 y 49.9 Arial 10: "the next block"</screen>
+    </section>
+
+    <section xml:id="pages-breaks-space">
+      <title>Space between Blocks</title>
+      <para><indexterm significance="preferred"><primary>space before and after</primary></indexterm><indexterm><primary><literal>space-before</literal></primary></indexterm><indexterm><primary><literal>space-after</literal></primary></indexterm><indexterm><primary><literal>display-space</literal></primary></indexterm><literal>space-before</literal> and
+        <literal>space-after</literal> are a length or a
+        <literal>display-space</literal>. Where the space after one block
+        meets the space before the next, or that of a group meets that of
+        the first block in it, the larger one counts; they are not added.
+        Of a <literal>display-space</literal> the nominal length and
+        <literal>conditional?</literal> are read; the shortest and the
+        longest length and the priority are not. A negative space is
+        none.</para>
+      <para><indexterm><primary>space before and after</primary><secondary>at the top of a page</secondary></indexterm><indexterm><primary><literal>conditional?</literal></primary></indexterm>At the top of a page, of a column and of a table cell, space is
+        dropped. To keep it there it is made with
+        <literal>conditional?: #f</literal>:</para>
+      <programlisting language="dsssl">(root
+  (page
+    (make sequence
+      (make paragraph space-before: 10pt space-after: 12pt
+        (literal "dropped at the top: 10pt before"))
+      (make paragraph space-before: 8pt
+        (literal "12pt after and 8pt before are 12pt"))
+      (make paragraph break-before: 'page
+        space-before: (display-space 10pt conditional?: #f)
+        (literal "10pt that stay at the top")))))</programlisting>
+      <screen>pages 2
+font Arial
+page 1: 300.0 x 160.0
+  text 40.0-177.3 y 49.9 Arial 10: "dropped at the top: 10pt before"
+  text 40.0-189.0 y 73.9 Arial 10: "12pt after and 8pt before are 12pt"
+page 2: 300.0 x 160.0
+  text 40.0-144.5 y 59.9 Arial 10: "10pt that stay at the top"</screen>
+      <para>Without space the baseline of the first line is at 49.9: the
+        first line of the first page is there, that of the second page is
+        10pt lower.</para>
+    </section>
+  </section>
+
+  <section xml:id="pages-models">
+    <title>A Page Sequence with Page Models</title>
+    <para><indexterm significance="preferred"><primary>page model</primary></indexterm><indexterm><primary><literal>page-sequence</literal></primary></indexterm><indexterm><primary><literal>define-page-model</literal></primary></indexterm><indexterm><primary>page sequence</primary><secondary>with page models</secondary></indexterm>A <literal>page-sequence</literal> has no margins. Its pages are
+      drawn after page models, which the stylesheet defines with
+      <literal>define-page-model</literal>. That is what a document needs
+      whose first page has another body than the others, or whose left
+      pages are not like its right ones.</para>
+    <programlisting language="dsssl">(define-page-model opening
+  (width 300pt) (height 200pt)
+  (region (x-origin 40pt) (y-origin 40pt) (width 220pt) (height 90pt)))
+
+(define-page-model left
+  (width 300pt) (height 200pt)
+  (region (x-origin 60pt) (y-origin 40pt) (width 200pt) (height 130pt)
+    (header (height 30pt)
+      (generate (make paragraph (page-number-sosofo))))))
+
+(define-page-model right
+  (width 300pt) (height 200pt)
+  (region (x-origin 40pt) (y-origin 40pt) (width 200pt) (height 130pt)
+    (header (height 30pt)
+      (generate (make paragraph quadding: 'end (page-number-sosofo))))
+    (footer
+      (generate (make paragraph space-before: (display-space 6pt conditional?: #f)
+                  (literal "A Report"))))))
+
+(element report
+  (make page-sequence
+    initial-page-models: (list opening)
+    repeat-page-models: (list left right)
+    (process-children)))
+
+(element chapter (make display-group break-before: 'page (process-children)))
+(element title (make paragraph (process-children)))
+(element para (make paragraph (process-children)))</programlisting>
+    <screen>pages 3
+font Arial
+page 1: 300.0 x 200.0
+  text 40.0-64.4 y 79.9 Arial 10: "Tides"
+  text 40.0-195.6 y 91.9 Arial 10: "The sea rises and falls twice a day."
+  text 40.0-125.0 y 103.9 Arial 10: "The moon draws it."
+page 2: 300.0 x 200.0
+  text 60.0-101.1 y 69.9 Arial 10: "Harbours"
+  text 60.0-187.8 y 81.9 Arial 10: "A harbour is deep or it is dry."
+  text 60.0-65.6 y 39.9 Arial 10: "2"
+page 3: 300.0 x 200.0
+  text 40.0-65.0 y 69.9 Arial 10: "Ships"
+  text 40.0-146.1 y 81.9 Arial 10: "A ship waits for the tide."
+  text 234.4-240.0 y 39.9 Arial 10: "3"
+  text 40.0-79.4 y 157.9 Arial 10: "A Report"</screen>
+    <para><indexterm><primary>page model</primary><secondary>initial and repeat</secondary></indexterm><indexterm><primary><literal>initial-page-models</literal></primary></indexterm><indexterm><primary><literal>repeat-page-models</literal></primary></indexterm>The first page takes the first model of
+      <literal>initial-page-models</literal>, the second page the second,
+      and so on. The pages after them go round
+      <literal>repeat-page-models</literal>, beginning with its first.
+      Both are lists of models. The repeat models know nothing of left and
+      right: that <literal>left</literal> gets the even pages here comes
+      of the one initial page before it. The size, the margins and the
+      header and footer parts of a
+      <literal>simple-page-sequence</literal> have no effect on a
+      <literal>page-sequence</literal>; its <literal>page-number-format</literal>
+      does. A document may have page sequences of both classes.</para>
+    <para>A model cannot read the document: where it is defined there is no
+      current node, and <literal>generate</literal> has none either. If the
+      sizes come with the document, the program or script that calls
+      <command>dazzle</command> writes the models into a small stylesheet
+      over the real one (<xref linkend="library-builtins"/>).</para>
+    <para>A page model has these clauses:</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>width</literal>, <literal>height</literal></term>
+        <listitem>
+          <para>the size of the page. Both are required.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>region</literal></term>
+        <listitem>
+          <para><indexterm><primary>region</primary></indexterm>the body: exactly one, with <literal>x-origin</literal>,
+            <literal>y-origin</literal>, <literal>width</literal> and
+            <literal>height</literal>, all four required. The origin is
+            the lower left corner of the region, measured from the lower
+            left corner of the page, so <literal>y-origin</literal> is the
+            margin at the bottom.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>header</literal>, <literal>footer</literal></term>
+        <listitem>
+          <para><indexterm><primary>header</primary><secondary>of a page model</secondary></indexterm><indexterm><primary>footer</primary><secondary>of a page model</secondary></indexterm>within the region, at most one of each.
+            <literal>generate</literal> is required: a sosofo that is set
+            across the width of the region on every page of the model, the
+            header from the top of the region, the footer at its bottom.
+            <literal>height</literal> says how much of the region the
+            part takes from the text; without it, it is the height of what
+            is generated.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>filling-direction</literal></term>
+        <listitem>
+          <para>of the page, the region, the header or the footer:
+            <literal>'top-to-bottom</literal> only.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>flow</literal></term>
+        <listitem>
+          <para>of the region: <literal>(flow #f)</literal> only, which is
+            what holds without it.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>A header that differs between pages is a matter of different
+      models. <literal>if-first-page</literal> and
+      <literal>if-front-page</literal> know the page only in the header
+      and footer parts of a <literal>simple-page-sequence</literal>. In a
+      page model, as in the body, they give neither of their sosofos or,
+      once the document has had a <literal>simple-page-sequence</literal>,
+      the first of them on every page.</para>
+    <para><indexterm><primary>page model</primary><secondary>missing for a page</secondary></indexterm>There must be a model for every page. With one initial model, no
+      repeat models and a second page, the program stops:</para>
+    <screen>Unhandled exception. Dazzle.Pdf.DssslProcessingException: page 2 of a
+    page-sequence has no page model: initial-page-models has 1 and
+    repeat-page-models none</screen>
+    <para><indexterm><primary>exception</primary></indexterm><indexterm><primary>PDF</primary><secondary>empty, after an error</secondary></indexterm>A stack trace follows, the exit status is not 0, and the output
+      file is left empty.</para>
+  </section>
+
+  <section xml:id="pages-columns">
+    <title>Columns</title>
+    <para><indexterm><primary>column</primary><see>column set</see></indexterm><indexterm><primary><literal>column-set-sequence</literal></primary></indexterm><indexterm significance="preferred"><primary>column set</primary></indexterm>A <literal>column-set-sequence</literal> sets its content in
+      columns. It stands in the body of a page sequence of either kind,
+      among the other blocks, and its columns are described by a
+      column-set model:</para>
+    <programlisting language="dsssl">(define-column-set-model two
+  (column-subset
+    (column (x-origin 0pt) (width 100pt))
+    (column (x-origin 120pt) (width 100pt))
+    (balance? #t)))
+
+(define (line text) (make paragraph (literal text)))
+
+(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 140pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    (line "above the set")
+    (make column-set-sequence column-set-model: two
+      space-before: 6pt space-after: 6pt
+      (line "one") (line "two") (line "three") (line "four")
+      (line "five") (line "six") (line "seven") (line "eight")
+      (line "nine") (line "ten") (line "eleven"))
+    (line "below the set")))</programlisting>
+    <screen>pages 2
+font Arial
+page 1: 300.0 x 140.0
+  text 40.0-100.0 y 49.9 Arial 10: "above the set"
+  text 40.0-56.7 y 67.9 Arial 10: "one"
+  text 40.0-55.5 y 79.9 Arial 10: "two"
+  text 40.0-62.8 y 91.9 Arial 10: "three"
+  text 160.0-177.2 y 67.9 Arial 10: "four"
+  text 160.0-175.6 y 79.9 Arial 10: "five"
+  text 160.0-172.2 y 91.9 Arial 10: "six"
+page 2: 300.0 x 140.0
+  text 40.0-66.7 y 49.9 Arial 10: "seven"
+  text 40.0-61.7 y 61.9 Arial 10: "eight"
+  text 40.0-58.9 y 73.9 Arial 10: "nine"
+  text 160.0-173.9 y 49.9 Arial 10: "ten"
+  text 160.0-189.5 y 61.9 Arial 10: "eleven"
+  text 40.0-98.9 y 91.9 Arial 10: "below the set"</screen>
+    <para>The set begins below the block before it. Its content fills the
+      first column down to the end of the body, then the next one, which
+      begins as high as the first, and after the last column it goes on in
+      the first column of the next page. The set ends below its longest
+      column, and what follows it has the whole width again. Indents are
+      counted from the edges of the column.</para>
+    <para><indexterm><primary>column set</primary><secondary>model</secondary></indexterm><indexterm><primary><literal>define-column-set-model</literal></primary></indexterm><indexterm><primary><literal>column-subset</literal></primary></indexterm>A column-set model has one <literal>column-subset</literal>, and
+      that has one <literal>column</literal> or more, each with its
+      <literal>x-origin</literal>, from the left edge of the body, and its
+      <literal>width</literal>. The columns are filled in the order they
+      are written.</para>
+    <para><indexterm><primary>column set</primary><secondary>balanced</secondary></indexterm><indexterm><primary><literal>balance?</literal></primary></indexterm>With <literal>(balance? #t)</literal> in the subset the columns
+      on the last page of the set are made about equally long, the first
+      ones rather the longer; the pages before are filled to the end.
+      A column break on that last page
+      (<literal>break-before: 'column</literal>) turns the balancing off:
+      the break decides.</para>
+    <para>The model may also have <literal>width</literal>, which is
+      accepted and not used, <literal>(filling-direction
+      'top-to-bottom)</literal> and <literal>(fill-out #f)</literal>, and
+      its subset <literal>(length-deviation 0pt)</literal> and
+      <literal>(flow ((#f body-text)))</literal>: they say what is done
+      anyway.</para>
+    <para><indexterm><primary>column set</primary><secondary>where it cannot stand</secondary></indexterm><indexterm><primary><literal>span</literal></primary></indexterm>A column set cannot stand in another one, in a table cell, in a
+      header or in a footer: the program stops, as it does for a missing
+      page model. Nothing spans several columns. Two mistakes are
+      reported only to a program that uses the library (<xref linkend="library-errors"/>); the command sets something else without
+      a message: for a <literal>column-set-sequence</literal> without a
+      <literal>column-set-model</literal> one column as wide as the body,
+      and for a paragraph with a <literal>span</literal> other than 1 in a
+      column set the paragraph in its one column.</para>
+  </section>
+
+  <section xml:id="pages-outside">
+    <title>What the Models Do Not Have</title>
+    <para><indexterm><primary>page model</primary><secondary>what is refused</secondary></indexterm>Most of what the program does not do, it passes over without a
+      word. The page model is the exception: a clause or a value the
+      program does not have is refused with a message, because a page set
+      after another geometry than the stylesheet asks for is wrong. These
+      are refused:</para>
+    <itemizedlist>
+      <listitem>
+        <para>in a page model a second region, <literal>decorate</literal>,
+          a <literal>width</literal> or a
+          <literal>contents-alignment</literal> of a header or a
+          footer;</para>
+      </listitem>
+      <listitem>
+        <para>in a column-set model a second subset,
+          <literal>tie</literal>, <literal>height</literal>,
+          <literal>(fill-out #t)</literal>, <literal>justify?</literal>
+          and its limits, a <literal>length-deviation</literal> other than
+          0pt, zones for floats and footnotes, headers and footers of
+          columns;</para>
+      </listitem>
+      <listitem>
+        <para>any value but the initial one of
+          <literal>force-first-page</literal>,
+          <literal>force-last-page</literal>,
+          <literal>first-page-type</literal>,
+          <literal>blank-back-page-model</literal>,
+          <literal>blank-front-page-model</literal>,
+          <literal>justify-spread?</literal>,
+          <literal>binding-edge</literal> and
+          <literal>column-set-model-map</literal>, and every value of
+          <literal>page-category</literal>;</para>
+      </listitem>
+      <listitem>
+        <para>on a <literal>column-set-sequence</literal>
+          <literal>keep</literal>,
+          <literal>position-preference</literal>,
+          <literal>may-violate-keep-before?</literal>,
+          <literal>may-violate-keep-after?</literal>, and breaks other
+          than <literal>'page</literal> and
+          <literal>'column</literal>.</para>
+      </listitem>
+    </itemizedlist>
+    <para>A stylesheet with several of them, from its fifth line on:</para>
+    <programlisting language="dsssl">(define-page-model decorated
+  (width 300pt) (height 200pt)
+  (region (x-origin 40pt) (y-origin 40pt) (width 220pt) (height 120pt)
+    (decorate #t)))
+
+(define-page-model unused
+  (width 300pt)
+  (region (x-origin 40pt) (y-origin 40pt) (width 220pt) (height 120pt)))
+
+(define-column-set-model justified
+  (column-subset
+    (column (x-origin 0pt) (width 100pt))
+    (justify? #t)))
+
+(define-column-set-model filled
+  (column-subset (column (x-origin 0pt) (width 100pt)))
+  (fill-out #t))
+
+(define-column-set-model placeless
+  (column-subset (column (width 100pt))))
+
+(define (columns model)
+  (make column-set-sequence column-set-model: model (literal "text")))
+
+(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    (columns justified)
+    (columns filled)
+    (columns placeless)
+    (make column-set-sequence keep: 'page (literal "text"))))</programlisting>
+    <screen>dazzle:pages-outside.dsl:9:13:E: notSupportedInPageModel: decorate in region
+dazzle:pages-outside.dsl:18:13:E: notSupportedInPageModel: justify? in
+    column-subset
+dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: keep on a
+    column-set-sequence
+dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: fill-out #t
+dazzle:pages-outside.dsl:36:61:E: invalidPageModel: missing: x-origin of
+    column
+dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic
+    column-set-model
+dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic
+    column-set-model
+dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic
+    column-set-model
+[exit 0]</screen>
+    <para><indexterm><primary>message</primary><secondary>of the page model</secondary></indexterm><indexterm><primary>notSupportedInPageModel (message)</primary></indexterm><indexterm><primary>invalidPageModel (message)</primary></indexterm><quote>notSupportedInPageModel</quote> is something the standard
+      has and the program does not, <quote>invalidPageModel</quote>
+      something no model may lack. The line a message names is one too
+      high: <literal>decorate</literal> is in the eighth. A clause the
+      program does not know is reported at its own place, whether the
+      model is used or not. What shows only when a model is made is
+      reported when it is used, and its place is not the model but the end of the stylesheet's text, the same for every such
+      message: here the end of the rule of the root. The
+      model <literal>unused</literal> lacks its height, and nothing is
+      said of it.</para>
+    <para><indexterm><primary>Invalid value for characteristic (message)</primary></indexterm>A model that was refused is not there, which the message
+      <quote>Invalid value for characteristic</quote> says. For a
+      column-set model the command then goes on and sets one column, with
+      the exit status 0. For a page model there are no pages, and the
+      program stops as in <xref linkend="pages-models"/>. The library
+      stops in every one of these cases.</para>
+  </section>
+
+  <section xml:id="pages-groups">
+    <title>Display Group, Box, Scroll and Sequence</title>
+    <para>Four flow object classes hold others together.</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>display-group</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>display-group</literal></primary></indexterm>holds blocks. Its space before and after and its breaks are
+            those of the group as a whole, and the characteristics
+            specified on it are inherited by what is in it. Text directly
+            in it becomes lines of its own, without a paragraph.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>box</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>box</literal></primary></indexterm>draws nothing: no border and no background of its own.
+            <literal>box-type</literal> and the other characteristics of
+            boxes are passed over. A box is displayed unless it says
+            <literal>display?: #f</literal>, and a displayed box is set as
+            a display group; one with <literal>display?: #f</literal> is
+            set as a sequence, in the line. For a border one makes a table of one cell (<xref linkend="tables-borders"/>).</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>scroll</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>scroll</literal></primary></indexterm>is made for output without pages. In a page sequence it holds
+            blocks as a display group does; without a page sequence around
+            its content nothing is written.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>sequence</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>sequence</literal></primary></indexterm>holds anything, blocks or text, adds nothing and only hands
+            down characteristics. It breaks no line.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <programlisting language="dsssl">(define yellow
+  (color (color-space "ISO/IEC 10179:1996//Color-Space Family::Device RGB")
+         1 1 0.6))
+(define (line text) (make paragraph (literal text)))
+
+(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    (make box box-type: 'both background-color: yellow
+      start-indent: 10pt space-after: 6pt
+      (line "in a box")
+      (make paragraph space-before: 4pt (literal "4pt below it")))
+    (make paragraph
+      (literal "text, ")
+      (make box display?: #f (literal "a box in it"))
+      (literal ", and text"))
+    (make display-group
+      (literal "text without a paragraph")
+      (line "a paragraph")
+      (literal "text again"))))</programlisting>
+    <screen>pages 1
+font Arial
+page 1: 300.0 x 200.0
+  rect 50.0 40.0 210.0 x 12.0 #ffff99
+  text 50.0-85.0 y 49.9 Arial 10: "in a box"
+  rect 50.0 56.0 210.0 x 12.0 #ffff99
+  text 50.0-100.6 y 65.9 Arial 10: "4pt below it"
+  text 40.0-145.6 y 83.9 Arial 10: "text, a box in it, and text"
+  text 40.0-147.3 y 95.9 Arial 10: "text without a paragraph"
+  text 40.0-93.9 y 107.9 Arial 10: "a paragraph"
+  text 40.0-83.4 y 119.9 Arial 10: "text again"</screen>
+    <para><indexterm><primary>background</primary><secondary>of a group</secondary></indexterm>The yellow in this example is not the box's:
+      <literal>background-color</literal> is inherited by the paragraphs in
+      it, and each line of a paragraph is painted, from its start indent to
+      its end indent. The 4pt between the two paragraphs stay
+      white.</para>
+  </section>
+</chapter>

@@ -1,0 +1,10 @@
+<!DOCTYPE stock [
+<!ELEMENT stock - - (item+)>
+<!ELEMENT item  - - (name, number)>
+<!ELEMENT (name | number) - - (#PCDATA)>
+]>
+<stock>
+<item><name>Bolt</name><number>1200</number></item>
+<item><name>Nut</name><number>950</number></item>
+<item><name>Washer</name><number>18</number></item>
+</stock>

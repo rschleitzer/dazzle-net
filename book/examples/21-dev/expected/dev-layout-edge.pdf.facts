@@ -1,0 +1,14 @@
+pages 4
+font Arial
+page 1: 200.0 x 12.6
+  text 20.0-25.0 y 3.6 Arial 3: "one"
+  text 20.0-24.7 y 7.8 Arial 3: "two"
+  text 20.0-26.8 y 12.0 Arial 3: "three"
+page 2: 200.0 x 60.0
+  text 20.0-36.7 y 8.0 Arial 10: "one"
+  text 20.0-35.5 y 32.0 Arial 10: "two"
+  text 20.0-42.8 y 56.0 Arial 10: "three"
+page 3: 200.0 x 60.0
+  text 20.0-103.4 y 87.9 Arial 10: "too high for a page"
+page 4: 200.0 x 60.0
+  text 20.0-36.7 y 9.9 Arial 10: "one"

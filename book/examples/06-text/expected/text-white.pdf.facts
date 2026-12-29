@@ -1,0 +1,14 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-130.6 y 29.9 Arial 10: "one two three four"
+  text 50.0-90.6 y 47.9 Arial 10: "one two"
+  text 52.8-75.6 y 59.9 Arial 10: "three"
+  text 86.0-103.2 y 59.9 Arial 10: "four"
+  text 50.0-90.6 y 77.9 Arial 10: "one two"
+  text 52.8-75.6 y 89.9 Arial 10: "three"
+  text 86.0-103.2 y 89.9 Arial 10: "four"
+  text 55.6-245.6 y 107.9 Arial 10: "a line of verbatim text that is wider than the"
+  text 50.0-72.2 y 119.9 Arial 10: "page"
+  text 55.6-270.7 y 137.9 Arial 10: "a line of verbatim text that is wider than the page"
+  text 50.0-302.9 y 155.9 Arial 10: "one two three four and more words than there is room for"

@@ -1,0 +1,5 @@
+<!DOCTYPE note [
+<!ELEMENT note - - (p+)>
+<!ELEMENT p    - - (#PCDATA)>
+]>
+<note><p>café –</p></note>

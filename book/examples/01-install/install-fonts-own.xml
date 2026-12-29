@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!DOCTYPE fonts [
+<!ELEMENT fonts (p+)>
+<!ELEMENT p EMPTY>
+<!ATTLIST p font CDATA #REQUIRED bold CDATA #IMPLIED italic CDATA #IMPLIED>
+]>
+<fonts>
+<p font="House Serif"/>
+<p font="House Serif" bold="1"/>
+<p font="House Serif" italic="1"/>
+<p font="fonts/HouseSans-Regular"/>
+</fonts>

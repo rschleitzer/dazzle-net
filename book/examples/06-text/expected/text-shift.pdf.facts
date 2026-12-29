@@ -1,0 +1,12 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-55.0 y 29.9 Arial 10: "x"
+  text 55.0-58.9 y 29.9 Arial 7: "2"
+  text 61.7-66.7 y 29.9 Arial 10: "y"
+  text 50.0-55.0 y 41.9 Arial 10: "x"
+  text 55.0-58.9 y 37.9 Arial 7: "2"
+  text 61.7-66.7 y 41.9 Arial 10: "y"
+  text 50.0-55.0 y 51.5 Arial 10: "x"
+  text 55.0-58.9 y 54.5 Arial 7: "2"
+  text 61.7-66.7 y 51.5 Arial 10: "y"

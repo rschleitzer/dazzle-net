@@ -1,0 +1,12 @@
+<!DOCTYPE memo [
+<!ELEMENT memo  - - (title, para+)>
+<!ATTLIST memo  date CDATA #IMPLIED>
+<!ELEMENT title - - (#PCDATA)>
+<!ELEMENT para  - - (#PCDATA | emph)*>
+<!ELEMENT emph  - - (#PCDATA)>
+]>
+<memo date="1 March">
+<title>Opening Hours</title>
+<para>The library is open from <emph>ten</emph> to six.
+<para>On Sundays it is closed.</para>
+</memo>

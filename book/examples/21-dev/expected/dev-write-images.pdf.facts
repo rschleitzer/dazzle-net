@@ -1,0 +1,13 @@
+pages 1
+font Arial
+font Arial,Bold
+font Impact
+page 1: 200.0 x 200.0
+  image 20.0 20.0 9.6 x 4.8 (40 x 20 pixels)
+  image 20.0 24.8 60.0 x 30.0 (40 x 20 pixels)
+  text 24.0-28.0 y 60.8 Arial 2: "Arial"
+  text 24.0-32.2 y 63.2 Arial 2: "Helvetica"
+  text 24.0-43.1 y 65.6 Arial,Bold 2: "Nowhere Sans, bold"
+  text 24.0-43.1 y 68.0 Impact slanted stroked 2: "Impact, bold and italic"
+  text 24.0-43.3 y 70.4 Arial 2: "light and slanted back"
+  text 20.0-46.1 y 104.7 Arial 10: "below"

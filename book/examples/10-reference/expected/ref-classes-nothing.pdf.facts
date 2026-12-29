@@ -1,0 +1,8 @@
+pages 1
+font Arial
+page 1: 300.0 x 600.0
+  text 20.0-107.3 y 29.9 Arial 10: "alignment-point: a c"
+  text 20.0-80.6 y 41.9 Arial 10: "character: a c"
+  text 20.0-92.8 y 53.9 Arial 10: "rule, vertical: a c"
+  text 20.0-115.6 y 65.9 Arial 10: "rule, escapement: a c"
+  text 20.0-92.8 y 77.9 Arial 10: "table-border: a c"

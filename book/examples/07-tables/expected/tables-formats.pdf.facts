@@ -1,0 +1,25 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  image 50.0 50.0 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-115.9 y 66.0 Arial 10: "rgb.png"
+  image 50.0 68.1 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-120.9 y 84.1 Arial 10: "gray.png"
+  image 50.0 86.2 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-131.4 y 102.2 Arial 10: "palette.png"
+  image 50.0 104.4 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-125.9 y 120.4 Arial 10: "alpha.png"
+  image 50.0 122.5 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-144.8 y 138.5 Arial 10: "interlaced.png"
+  image 50.0 140.6 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-128.1 y 156.6 Arial 10: "picture.jpg"
+  image 50.0 158.7 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-134.2 y 174.7 Arial 10: "picture.bmp"
+  rect 50.0 176.8 16.0 x 16.0 #cc0000
+  rect 66.0 176.8 16.0 x 16.0 #0000cc
+  text 82.0-128.7 y 192.8 Arial 10: "picture.pdf"
+  text 50.0-91.7 y 204.8 Arial 10: "deep.png"
+  text 50.0-93.3 y 216.8 Arial 10: "picture.gif"
+  text 50.0-90.5 y 228.8 Arial 10: "picture.tif"
+  text 50.0-98.3 y 240.8 Arial 10: "picture.svg"
+  text 50.0-102.2 y 252.8 Arial 10: "nothing.png"

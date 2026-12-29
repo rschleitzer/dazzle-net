@@ -1,0 +1,5 @@
+pages 1
+font Arial
+page 1: 300.0 x 200.0
+  text 20.0-76.1 y 29.9 Arial 10: "Dear reader,"
+  text 20.0-172.9 y 41.9 Arial 10: "the tool is here, and it sets a page."

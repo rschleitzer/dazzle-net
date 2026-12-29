@@ -1,0 +1,16 @@
+$ dazzle  -d command-text.dsl command-wrong.sgml
+dazzle:command-wrong.sgml:7:19:E: element 'B' undefined
+dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined
+$ dazzle -n -d command-text.dsl command-wrong.sgml
+dazzle:command-wrong.sgml:7:19:OpenSP.333:E: element 'B' undefined
+dazzle:command-wrong.sgml:8:2:OpenSP.333:E: element 'Q' undefined
+$ dazzle -g -d command-text.dsl command-wrong.sgml
+dazzle:command-wrong.sgml:7:19:E: element 'B' undefined
+dazzle:command-wrong.sgml:7:19: open elements: NOTE P[1] (#PCDATA[1])
+dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined
+dazzle:command-wrong.sgml:8:2: open elements: NOTE (P[1])
+$ dazzle -e -d command-text.dsl command-wrong.sgml
+In entity unit included from command-wrong.sgml:7:19
+dazzle:command-wrong.sgml:5:18:E: element 'B' undefined
+dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined
+[exit 1]

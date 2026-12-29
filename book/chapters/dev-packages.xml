@@ -1,0 +1,412 @@
+<chapter xml:id="dev-packages">
+  <title>Projects, Packages and Publishing</title>
+  <para>Three project files make three packages. This chapter says what
+    is in them and why, which versions they name, and what happens when a
+    new version goes to nuget.org.</para>
+
+  <section xml:id="dev-packages-projects">
+    <title>The Three Projects</title>
+    <para><indexterm><primary>project file</primary></indexterm>What they have in common: .NET 10
+      (<literal>net10.0</literal>) alone, the MIT licence, the same
+      author and repository, nullable reference types switched off as a
+      check, the language version <literal>preview</literal>, and three
+      warnings switched off (<xref linkend="dev-packages-warnings"/>).
+      What differs:</para>
+    <informaltable>
+      <tgroup cols="4">
+        <thead>
+          <row>
+            <entry></entry>
+            <entry><filename>src/lib/Dazzle.Lib.csproj</filename></entry>
+            <entry><filename>src/pdf/Dazzle.Pdf.csproj</filename></entry>
+            <entry><filename>src/cli/Dazzle.Cli.csproj</filename></entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>package</entry>
+            <entry>Dazzle</entry>
+            <entry>Dazzle.Pdf</entry>
+            <entry>Dazzle.Cli</entry>
+          </row>
+          <row>
+            <entry>version in this tree</entry>
+            <entry>0.1.1</entry>
+            <entry>0.14.0</entry>
+            <entry>0.2.0</entry>
+          </row>
+          <row>
+            <entry>OpenJade, OpenSP</entry>
+            <entry>1.3.6, 1.5.4</entry>
+            <entry>1.6.1, 1.5.5</entry>
+            <entry>through the other two</entry>
+          </row>
+          <row>
+            <entry>else</entry>
+            <entry>nothing</entry>
+            <entry>PDFsharp 6.2.4,
+              <literal>System.Security.Cryptography.Pkcs</literal>
+              8.0.2</entry>
+            <entry>nothing</entry>
+          </row>
+          <row>
+            <entry>brings along</entry>
+            <entry>nothing</entry>
+            <entry>the SGML files</entry>
+            <entry>all of the above, inside the package</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>A copy of the sources is built, and packed, with the .NET SDK
+      alone; the packages it needs come from nuget.org:</para>
+    <programlisting language="sh">dotnet build src/cli -c Release -o ../tool
+dotnet pack src/pdf/Dazzle.Pdf.csproj -c Release -o ../nupkg</programlisting>
+    <para>The first line gives a directory with the tool and everything
+      it needs. It is started there as
+      <filename role="made">../tool/dazzle</filename>; an XML document
+      wants <filename role="made">../tool/sgml/xml.dcl</filename> before it
+      (<xref linkend="command"/>).</para>
+  </section>
+
+  <section xml:id="dev-packages-inside">
+    <title>What Is in the Packages</title>
+    <para><indexterm><primary>package</primary></indexterm>The example
+      <filename>book/examples/21-dev/dev-packages-pack.cmd</filename>
+      packs all three and lists what they hold:</para>
+    <screen>Dazzle.0.1.1.nupkg
+  needs OpenJade 1.3.6
+  needs OpenSP 1.5.4
+  lib/net10.0/Dazzle.Core.dll
+  README.md
+Dazzle.Cli.0.2.0.nupkg
+  README.md
+  tools/net10.0/any/Dazzle.Core.dll
+  tools/net10.0/any/Dazzle.Core.pdb
+  tools/net10.0/any/dazzle.deps.json
+  tools/net10.0/any/dazzle.dll
+  tools/net10.0/any/dazzle.pdb
+  tools/net10.0/any/Dazzle.Pdf.dll
+  tools/net10.0/any/Dazzle.Pdf.pdb
+  tools/net10.0/any/dazzle.runtimeconfig.json
+  tools/net10.0/any/DotnetToolSettings.xml
+  tools/net10.0/any/Microsoft.Extensions.DependencyInjection.Abstractions.dll
+  tools/net10.0/any/Microsoft.Extensions.Logging.Abstractions.dll
+  tools/net10.0/any/OpenJade.dll
+  tools/net10.0/any/OpenSP.dll
+  tools/net10.0/any/PdfSharp.BarCodes.dll
+  tools/net10.0/any/PdfSharp.Charting.dll
+  tools/net10.0/any/PdfSharp.Cryptography.dll
+  tools/net10.0/any/PdfSharp.dll
+  tools/net10.0/any/PdfSharp.Quality.dll
+  tools/net10.0/any/PdfSharp.Shared.dll
+  tools/net10.0/any/PdfSharp.Snippets.dll
+  tools/net10.0/any/PdfSharp.System.dll
+  tools/net10.0/any/PdfSharp.WPFonts.dll
+  tools/net10.0/any/runtimes/win/lib/net8.0/System.Security.Cryptography.Pkcs.dll
+  tools/net10.0/any/sgml/builtins.dsl
+  tools/net10.0/any/sgml/catalog
+  tools/net10.0/any/sgml/dsssl.dtd
+  tools/net10.0/any/sgml/fot.dtd
+  tools/net10.0/any/sgml/style-sheet.dtd
+  tools/net10.0/any/sgml/xml.dcl
+  tools/net10.0/any/System.Security.Cryptography.Pkcs.dll
+Dazzle.Pdf.0.14.0.nupkg
+  content/sgml/builtins.dsl
+  content/sgml/catalog
+  content/sgml/dsssl.dtd
+  content/sgml/fot.dtd
+  content/sgml/style-sheet.dtd
+  content/sgml/xml.dcl
+  contentFiles/any/net10.0/sgml/builtins.dsl
+  contentFiles/any/net10.0/sgml/catalog
+  contentFiles/any/net10.0/sgml/dsssl.dtd
+  contentFiles/any/net10.0/sgml/fot.dtd
+  contentFiles/any/net10.0/sgml/style-sheet.dtd
+  contentFiles/any/net10.0/sgml/xml.dcl
+  needs OpenJade 1.6.1
+  needs OpenSP 1.5.5
+  needs PDFsharp 6.2.4
+  needs System.Security.Cryptography.Pkcs 8.0.2
+  lib/net10.0/Dazzle.Pdf.dll
+  README.md</screen>
+    <para>The two libraries are an assembly each and a list of the
+      packages they need, which NuGet fetches for whoever uses them. The
+      tool needs nothing: a package of a .NET tool carries whatever it
+      runs with, so both libraries, the engine and PDFsharp are files in
+      it, as they were on the day it was packed
+      (<xref linkend="dev-packages-tool-version"/>).</para>
+  </section>
+
+  <section xml:id="dev-packages-engine-source">
+    <title>Building Against a Checkout of the Engine</title>
+    <para><indexterm><primary><literal>OpenJadeSource</literal></primary></indexterm>A change may need something of the engine that no version
+      of OpenJade has yet.
+      <filename>src/pdf/Dazzle.Pdf.csproj</filename> has a property for
+      that, <literal>OpenJadeSource</literal>: the directory of a
+      checkout of openjade-net, whose two projects are then built and
+      referred to in place of the packages.</para>
+    <programlisting language="sh">dotnet build src/pdf -p:OpenJadeSource=<replaceable>/path/to/openjade-net</replaceable></programlisting>
+    <para>The path is best given in full: one that is relative counts
+      from <filename>src/pdf/</filename>, where the project file is, and
+      not from where the command is given.
+      <filename>src/lib/Dazzle.Lib.csproj</filename> does not know the
+      property and goes on naming the packages. The property is for
+      trying a change to both before a release. What is committed names a
+      version of the package
+      (<xref linkend="dev-packages-openjade-first"/>).</para>
+  </section>
+
+  <section xml:id="dev-packages-workflow">
+    <title>The Workflow That Publishes</title>
+    <para><indexterm><primary>publishing</primary></indexterm><indexterm><primary><filename>.github/workflows/publish.yml</filename></primary></indexterm><filename>.github/workflows/publish.yml</filename> is the only
+      workflow, and it checks nothing beyond that the three projects
+      build. Read from the top:</para>
+    <variablelist>
+      <varlistentry>
+        <term>when it starts</term>
+        <listitem>
+          <para>on a push to <literal>main</literal> that changes one of
+            the three project files, and by hand. A push that changes
+            only C#, the <filename>README.md</filename> or an SGML file
+            does not start it. By hand, with the command line of
+            GitHub:</para>
+          <programlisting language="sh">gh workflow run publish
+gh workflow run publish -f dry_run=true</programlisting>
+          <para>The second only packs.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>what it may do</term>
+        <listitem>
+          <para>read the repository, and ask GitHub for a token that says
+            which workflow of which repository is running
+            (<literal>id-token: write</literal>).</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>pack</term>
+        <listitem>
+          <para>It checks the sources out on Linux, installs the .NET 10
+            SDK and packs Dazzle, Dazzle.Pdf and Dazzle.Cli, in this
+            order, each time all three.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>log in</term>
+        <listitem>
+          <para><indexterm><primary>trusted publishing</primary></indexterm>There is no key in the repository or its settings. nuget.org
+            is told once, on its website, to trust this workflow file in
+            this repository, and gives a run that shows the token a key
+            that is good for an hour. The head of the file says what is
+            entered there. A workflow with another file name is another
+            workflow and gets no key.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>push</term>
+        <listitem>
+          <para>All packages are pushed, with
+            <option>--skip-duplicate</option>: a version nuget.org has is
+            passed over and is no error. So a run that ends well does not
+            say that anything was published. The output of the last step
+            does.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+  </section>
+
+  <section xml:id="dev-packages-new-version">
+    <title>A New Version, Step by Step</title>
+    <orderedlist>
+      <listitem>
+        <para>Raise <literal>&lt;Version&gt;</literal> in the project file
+          of the package that changed. If that is a library and the tool
+          is to have the change, raise that of
+          <filename>src/cli/Dazzle.Cli.csproj</filename> too.</para>
+      </listitem>
+      <listitem>
+        <para>If the change needs a newer engine: that version is on
+          nuget.org already, and the project names it.</para>
+      </listitem>
+      <listitem>
+        <para>Pack a copy and look into it, as
+          <filename>book/examples/21-dev/dev-packages-pack.cmd</filename>
+          does. Install the tool from there into a directory of its own
+          and set a page with it:</para>
+        <programlisting language="sh">dotnet tool install Dazzle.Cli --version <replaceable>version</replaceable> --add-source ../nupkg --tool-path ../try
+../try/dazzle -t pdf -o page.pdf -d <replaceable>stylesheet</replaceable> <replaceable>document</replaceable></programlisting>
+      </listitem>
+      <listitem>
+        <para>Change what names the version or what it brings: the
+          <filename>README.md</filename> where it says since when
+          something is there; in
+          <filename>book/dazzle-net-book.xml</filename> the line under
+          the title of the set and of each book; the chapters
+          <xref linkend="install-what"/>,
+          <xref linkend="install-tool"/> and
+          <xref linkend="install-project"/>, and the table in
+          <xref linkend="dev-packages-projects"/>; all of these in German
+          too; and
+          <filename>book/examples/21-dev/expected/dev-packages-pack.out</filename>,
+          recorded again, with the chapter built after it. The examples in
+          <filename>book/examples/01-install/</filename> take the packages
+          from nuget.org, so they can name the new version only when it is
+          there.</para>
+      </listitem>
+      <listitem>
+        <para>Commit and push to <literal>main</literal>. The workflow
+          starts by itself. When it is through, the version is on
+          nuget.org after some minutes, and it stays there: a version can
+          be hidden from the lists but not be replaced.</para>
+      </listitem>
+    </orderedlist>
+  </section>
+
+  <section xml:id="dev-packages-must">
+    <title>What Must Hold</title>
+
+    <section xml:id="dev-packages-tool-version">
+      <title>A Changed Library Reaches the Tool Only With a New Version of the Tool</title>
+      <para><indexterm><primary>version</primary><secondary>of the tool and of the library</secondary></indexterm>The project of the tool refers to the other two projects,
+        and a build in the tree always has the newest of both. The
+        package is another matter: it holds the libraries as files, and
+        the package on nuget.org was packed when its own version was new.
+        Raise the version of Dazzle.Pdf alone, and the workflow packs a
+        new tool as well, with the new library in it, and then passes it
+        over, because its version is there already. Nothing says so but a
+        line in the output of the run.</para>
+      <para>Users then find that the library does what the tool does not,
+        under the same documentation. So a change that is to reach the
+        command line raises two versions. Nothing holds this; what the
+        published tool lacks at present is in
+        <xref linkend="install-what"/>.</para>
+    </section>
+
+    <section xml:id="dev-packages-openjade-first">
+      <title>OpenJade Is on nuget.org Before a Project Names It</title>
+      <para>The workflow restores the packages from nuget.org as every
+        user does. A project that names a version of OpenJade that is not
+        there yet, or was pushed only a minute ago and is not in the
+        index, fails at the first step, and nothing is published. That
+        does no harm: the run is started again when the version has
+        arrived. The order is therefore openjade-net first, with its own
+        workflow, then this repository. OpenJade in turn names the
+        OpenSP it needs.</para>
+    </section>
+
+    <section xml:id="dev-packages-pinned">
+      <title>Versions Are Named Exactly, and Raised by Hand</title>
+      <para><indexterm><primary>version</primary><secondary>of a dependency</secondary></indexterm>The project of each library names OpenJade and OpenSP, although the first
+        brings the second. So the two that are used together are the two
+        that were tried together, and stand in the file for all to see.
+        An engine that evaluates something differently moves lines on
+        pages; it
+        is taken like a change of one's own, with the examples run before
+        and after (<xref linkend="dev-change-way"/>).</para>
+      <para>The two libraries name different versions, because Dazzle was
+        not published again when Dazzle.Pdf went on. That is good while
+        the older engine does what the text backend needs. In the tool
+        both run on one engine, and it is the newer: a build takes the
+        higher version of a package asked for twice. The text backend is
+        then compiled against 1.3.6 and runs with 1.6.1. A change in the
+        engine that takes away or renames a method
+        <classname>TransformFOTBuilder</classname> uses is therefore not
+        seen by the compiler, but by whoever starts <literal>dazzle -t
+        sgml</literal>.</para>
+      <para><literal>System.Security.Cryptography.Pkcs</literal> is
+        named although no source uses it: PDFsharp 6.2.4 brings 8.0.1,
+        which has two known vulnerabilities. The comment beside the line
+        says so. When PDFsharp is raised, the line is looked at, and goes
+        if PDFsharp brings a good one itself.</para>
+    </section>
+
+    <section xml:id="dev-packages-sgml">
+      <title>The SGML Files Are Kept Once and Travel as Content</title>
+      <para><indexterm><primary>SGML files that come with dazzle-net</primary></indexterm>The files of <filename>src/pdf/sgml/</filename> must lie in
+        a directory <filename role="made">sgml/</filename> beside the
+        assembly at run time: the tool and
+        <methodname>DssslProcessor.BundledCatalogPath</methodname> look
+        there. They are <literal>Content</literal> of the project of the
+        PDF backend, copied to the output, and
+        <literal>PackageCopyToOutput</literal> makes NuGet do the same in
+        a project that uses the package. The project of the tool has no
+        line for them; they come with the reference.</para>
+      <para>A new file in that directory is taken along by the pattern
+        <literal>sgml\*</literal>; one in a directory below it is not. A
+        file that is missing in a user's output does not stop a build.
+        If it is <literal>xml.dcl</literal> or the document type, it shows
+        at the first run, as an error that a file cannot be opened. If the
+        whole directory is missing, or the catalog alone, the API says
+        nothing and writes 0 bytes
+        (<xref linkend="install-project-sgml"/>). The listing above says which files travel.</para>
+    </section>
+
+    <section xml:id="dev-packages-readme">
+      <title>One README Goes Into Three Packages</title>
+      <para><indexterm><primary><filename>README.md</filename></primary></indexterm>Each project packs the <filename>README.md</filename> of the
+        root, and nuget.org shows it as the page of the package. It is
+        thus read by people who installed one of the three and know
+        nothing of the others, so it says for each thing which package
+        has it, and links in it work only if they are complete addresses.
+        A changed README is on nuget.org with the next version of each
+        package, not before.</para>
+    </section>
+
+    <section xml:id="dev-packages-warnings">
+      <title>A Warning That Is Switched Off Has a Reason</title>
+      <para><indexterm><primary>warning of the compiler</primary></indexterm>Three are switched off in all projects. CS8632 is the one
+        that arises: a question mark behind a reference type, where
+        nullable types are not checked. The sources write it on purpose,
+        as a note to the reader that a value may be missing, in some
+        seventy places. CS0109 and CS0414, a <literal>new</literal>
+        that hides nothing and a field that is set and never read, do not
+        occur now.</para>
+      <para>Every other warning shows. A build of the tree says two: IL3000
+        (<xref linkend="dev-packages-location"/>), and NU1903, NuGet's
+        for a package with a known fault, here the compiler for native
+        code that <literal>PublishAot</literal> brings, in the version of
+        the SDK that builds. A third one is new, and is mended.</para>
+    </section>
+
+    <section xml:id="dev-packages-location">
+      <title>The Tool Finds Its Files Through Its Own Assembly</title>
+      <para><indexterm><primary>native compilation</primary></indexterm><filename>src/cli/Program.cs</filename> asks where its assembly
+        lies, <code>Assembly.Location</code>, and takes
+        <filename role="made">sgml/catalog</filename> beside it. That
+        works for a program that is started from its assembly: in the
+        package, and in the output of a build.</para>
+      <para><indexterm><primary><literal>PublishAot</literal></primary></indexterm>The project also says <literal>PublishAot</literal>, which
+        makes <command>dotnet publish</command> for one system compile
+        the tool to native code. There the assembly is no file any more
+        and its location is empty; the compiler warns of it, IL3000, and
+        the program stops at once with an
+        <code>ArgumentNullException</code>. Nothing that is published is
+        built this way. The property has an effect on the package all the
+        same: with it, the tool asks for at least the patch level of the
+        runtime that the packing SDK knows, and without it, for 10.0.0. A
+        user with an older runtime 10.0 is refused by a tool that would
+        run. <methodname>DssslProcessor.BundledCatalogPath</methodname>
+        asks for the location in the same way, so a program that is
+        published as one file gives the API a catalog of its
+        own.</para>
+    </section>
+
+    <section xml:id="dev-packages-ignored">
+      <title>What a Build Leaves Is Not Committed</title>
+      <para><filename>.gitignore</filename> keeps out what a build in the
+        tree makes: <filename role="made">bin/</filename>,
+        <filename role="made">obj/</filename>,
+        <filename role="made">nupkg/</filename>,
+        <filename role="made">publish/</filename>, and every
+        <literal>.exe</literal>, <literal>.nupkg</literal> and
+        <literal>.dll</literal>, the last not directly in a directory
+        named <literal>lib</literal>. Some of its patterns
+        are wide: a directory named <literal>out</literal>,
+        <literal>log</literal>, <literal>debug</literal> or
+        <literal>packages</literal> is ignored at any depth. A file that
+        <command>git status</command> does not show after it was made is
+        asked for with <command>git check-ignore -v</command>.</para>
+    </section>
+  </section>
+</chapter>

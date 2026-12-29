@@ -1,0 +1,6 @@
+-- it says UTF-8, it is utf-8
+-- it says ISO-8859-1, it is iso-8859-1
+-- it says UTF-16, it is utf-16
+XML document parsing failed:
+library-coded.xml:2:0:E: non-SGML character 0
+-- it says UTF-8, it is iso-8859-1

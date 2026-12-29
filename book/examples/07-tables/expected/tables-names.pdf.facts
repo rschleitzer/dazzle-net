@@ -1,0 +1,8 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-66.7 y 59.9 Arial 10: "one"
+  image 50.0 62.0 60.0 x 30.0 (60 x 30 pixels)
+  text 50.0-65.5 y 101.9 Arial 10: "two"
+  text 50.0-72.8 y 113.9 Arial 10: "three"
+  text 50.0-67.2 y 125.9 Arial 10: "four"

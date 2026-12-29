@@ -1,0 +1,22 @@
+pages 4
+font Arial
+page 1: 200.0 x 100.0
+  text 20.0-36.7 y 29.9 Arial 10: "one"
+  text 20.0-35.5 y 41.9 Arial 10: "two"
+  text 20.0-42.8 y 53.9 Arial 10: "three"
+  text 20.0-37.2 y 65.9 Arial 10: "four"
+  text 20.0-43.9 y 77.9 Arial 10: "Head"
+page 2: 200.0 x 100.0
+  text 20.0-43.9 y 29.9 Arial 10: "Head"
+  text 20.0-55.6 y 41.9 Arial 10: "row one"
+  text 20.0-54.4 y 53.9 Arial 10: "row two"
+page 3: 200.0 x 100.0
+  text 20.0-36.7 y 29.9 Arial 10: "one"
+  text 20.0-35.5 y 41.9 Arial 10: "two"
+  text 20.0-42.8 y 53.9 Arial 10: "three"
+  text 20.0-37.2 y 65.9 Arial 10: "four"
+  text 20.0-43.9 y 77.9 Arial 10: "Head"
+  text 110.0-133.9 y 77.9 Arial 10: "Head"
+page 4: 200.0 x 100.0
+  text 20.0-55.6 y 29.9 Arial 10: "row one"
+  text 20.0-54.4 y 41.9 Arial 10: "row two"

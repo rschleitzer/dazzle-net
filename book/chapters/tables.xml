@@ -1,0 +1,1213 @@
+<chapter xml:id="tables">
+  <title>Tables, Rules and Graphics</title>
+  <para><indexterm significance="preferred"><primary>table</primary></indexterm>This chapter is about what a PDF holds besides text: tables with
+    their borders, single lines, and pictures from files. All of it is for
+    <option>-t pdf</option>. The facts of the PDFs are shown as in
+    <xref linkend="pages"/>: a <literal>line</literal> is a border or a
+    rule, from one point to another, a <literal>rect</literal> a filled
+    area, an <literal>image</literal> a graphic, each with the place of its
+    upper left corner and its size.</para>
+
+  <section xml:id="tables-first">
+    <title>A First Table</title>
+    <para><indexterm significance="preferred"><primary>table row</primary></indexterm><indexterm significance="preferred"><primary>table cell</primary></indexterm>A <literal>table</literal> holds rows, a
+      <literal>table-row</literal> holds cells, and a
+      <literal>table-cell</literal> holds what is to be read. A
+      <literal>table-column</literal> before the rows says how wide a
+      column is, and a <literal>table-part</literal> around the rows gives
+      them a header and a footer. Rows and cells are
+      enough. This
+      document</para>
+    <programlisting language="sgml">&lt;stock&gt;
+&lt;item&gt;&lt;name&gt;Bolt&lt;/name&gt;&lt;number&gt;1200&lt;/number&gt;&lt;/item&gt;
+&lt;item&gt;&lt;name&gt;Nut&lt;/name&gt;&lt;number&gt;950&lt;/number&gt;&lt;/item&gt;
+&lt;item&gt;&lt;name&gt;Washer&lt;/name&gt;&lt;number&gt;18&lt;/number&gt;&lt;/item&gt;
+&lt;/stock&gt;</programlisting>
+    <para>becomes a table by these rules:</para>
+    <programlisting language="dsssl">(element stock
+  (make table
+    table-width: 150pt
+    before-row-border: #t after-row-border: #t
+    cell-before-row-margin: 2pt cell-after-row-margin: 2pt
+    (make table-column width: (table-unit 2))
+    (make table-column width: (table-unit 1))
+    (make table-part
+      (make sequence label: 'header
+        (make table-row
+          cell-after-row-border: #t
+          (head "Item") (head "Number")))
+      (process-children))))
+
+(element item (make table-row (process-children)))
+(element name (make table-cell (process-children)))
+(element number (make table-cell quadding: 'end (process-children)))</programlisting>
+    <screen>pages 1
+font Arial
+font Arial,Bold
+page 1: 300.0 x 200.0
+  text 50.0-70.5 y 61.9 Arial,Bold 10: "Item"
+  text 150.0-187.8 y 61.9 Arial,Bold 10: "Number"
+  line 50.0 66.0 - 150.0 66.0 width 1
+  line 150.0 66.0 - 200.0 66.0 width 1
+  line 50.0 50.0 - 200.0 50.0 width 1
+  text 50.0-67.2 y 77.9 Arial 10: "Bolt"
+  text 177.8-200.0 y 77.9 Arial 10: "1200"
+  text 50.0-65.5 y 93.9 Arial 10: "Nut"
+  text 183.3-200.0 y 93.9 Arial 10: "950"
+  text 50.0-84.4 y 109.9 Arial 10: "Washer"
+  text 188.9-200.0 y 109.9 Arial 10: "18"
+  line 50.0 114.0 - 200.0 114.0 width 1</screen>
+    <para>The table is 150pt wide and its first column twice as wide as the
+      second. It has a line above, one below, and one under the header. A
+      line of text is 12pt high here, and with the two margins a row is
+      16pt high.</para>
+    <para><indexterm><primary>table cell</primary><secondary>empty</secondary></indexterm><indexterm><primary><literal>empty-sosofo</literal></primary></indexterm><indexterm><primary>flow object</primary><secondary>without content</secondary></indexterm>A cell takes blocks and text alike; text needs no paragraph. For an
+      empty cell the content is <literal>(empty-sosofo)</literal>: a
+      <literal>(make table-cell)</literal> with no content at all has, like
+      every flow object, the children of the current element in it.</para>
+  </section>
+
+  <section xml:id="tables-widths">
+    <title>The Width of the Table and of Its Columns</title>
+    <para><indexterm><primary>table</primary><secondary>width</secondary></indexterm><indexterm><primary><literal>table-width</literal></primary></indexterm>A table is as wide as its <literal>table-width</literal> says, a
+      length. Without one it is as wide as the room it stands in: the body
+      of the page, a column or a cell, less the
+      <literal>start-indent</literal> and the
+      <literal>end-indent</literal> in effect. <literal>#f</literal>, which
+      in the standard asks for the least width the content needs, gives the
+      full width too: the content of a table never decides its
+      width.</para>
+    <para><indexterm><primary>table column</primary><secondary>width</secondary></indexterm><indexterm><primary><literal>table-unit</literal></primary></indexterm>The <literal>width</literal> of a
+      <literal>table-column</literal> is a length or a number of table
+      units. The lengths are taken first, and what is left of the width of
+      the table is shared among the units. A column without a width, or
+      without a <literal>table-column</literal>, counts as one unit, so a
+      table that says nothing about its columns has equal ones.</para>
+    <programlisting language="dsssl">(define (row #!rest cells)
+  (make table-row cell-before-column-border: #t (apply sosofo-append cells)))
+
+(root
+  (page
+    (make display-group
+      ; 1: a length, nothing, table units: 170pt are left for three units
+      (make table
+        (make table-column width: 30pt)
+        (make table-column)
+        (make table-column width: (table-unit 2))
+        (row (cell "a") (cell "b") (cell "c")))
+      ; 2: no columns
+      (make table
+        (row (cell "a") (cell "b")))
+      ; 3: lengths alone are not stretched to the table's width
+      (make table table-width: 180pt
+        (make table-column width: 30pt)
+        (make table-column width: 50pt)
+        (row (cell "a") (cell "b")))
+      ; 4: more than the table's width
+      (make table table-width: 100pt
+        (make table-column width: 30pt)
+        (make table-column width: 90pt)
+        (make table-column)
+        (row (cell "a") (cell "b") (cell "c")))
+      ; 5: a column by its number; the one after it is the next
+      (make table
+        (make table-column column-number: 2 width: 40pt)
+        (make table-column width: 20pt)
+        (row (cell "a") (cell "b") (cell "c")))
+      ; 6: a width for two columns together is not taken
+      (make table
+        (make table-column n-columns-spanned: 2 width: 40pt)
+        (row (cell "a") (cell "b") (cell "c")))
+      ; 7: table-width: #f, the least width, is the full width too
+      (make table table-width: #f
+        (row (cell "a") (cell "b")))
+      ; 8: between the indents
+      (make table start-indent: 20pt end-indent: 10pt
+        (row (cell "a") (cell "b")))
+      ; 9: narrower, at the end of the room
+      (make table display-alignment: 'end table-width: 100pt
+        (row (cell "a") (cell "b"))))))</programlisting>
+    <para>The room is 200pt wide, from 50 to 250. A cell begins at:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row><entry>Table</entry><entry>Cells begin at</entry><entry>Because</entry></row>
+        </thead>
+        <tbody>
+          <row><entry>1</entry><entry>50, 80, 136.7</entry><entry>30pt, then 170pt in three units: 56.7pt and 113.3pt</entry></row>
+          <row><entry>2</entry><entry>50, 150</entry><entry>two units of 100pt</entry></row>
+          <row><entry>3</entry><entry>50, 80</entry><entry>no unit takes what is left: the table is 80pt wide, not 180pt</entry></row>
+          <row><entry>4</entry><entry>50, 80, 170</entry><entry>nothing is left for the unit: the third column has no width, and the table is wider than it should be</entry></row>
+          <row><entry>5</entry><entry>50, 190, 230</entry><entry>40pt for the second, 20pt for the third, the rest for the first</entry></row>
+          <row><entry>6</entry><entry>50, 116.7, 183.3</entry><entry>a width together with <literal>n-columns-spanned</literal> is passed over</entry></row>
+          <row><entry>7</entry><entry>50, 150</entry><entry>the full width</entry></row>
+          <row><entry>8</entry><entry>70, 155</entry><entry>170pt between the indents</entry></row>
+          <row><entry>9</entry><entry>150, 200</entry><entry>100pt at the end of the room</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>(In table 8 the text is another 20pt further in, at 90 and 175:
+      the content of a cell inherits the indent of the table. See <xref linkend="tables-margins"/>.)</para>
+    <para><indexterm><primary><literal>display-alignment</literal></primary></indexterm>A table narrower than its room stands where
+      <literal>display-alignment</literal> says: at the
+      <literal>'start</literal>, in the <literal>'center</literal> or at the
+      <literal>'end</literal>.</para>
+    <para><indexterm><primary>table column</primary><secondary>number</secondary></indexterm>A <literal>table-column</literal> is for the column after the last
+      one named, or for the one its <literal>column-number</literal> says,
+      counted from 1. The widths hold for the whole table, also where they
+      stand in a <literal>table-part</literal>; of two for the same column
+      the last counts.</para>
+
+    <section xml:id="tables-widths-computed">
+      <title>Computed Widths</title>
+      <para><indexterm><primary>length</primary><secondary>computed</secondary></indexterm><indexterm><primary><literal>display-size</literal></primary></indexterm><literal>(table-unit 2)</literal> takes a whole number, and the result
+        can only be given as it is. To compute with it, or with
+        <literal>(display-size)</literal>, is not possible: a flow object
+        with such a value for one of the characteristics of this chapter
+        that are not inherited (<literal>width</literal>,
+        <literal>table-width</literal>, <literal>length</literal>,
+        <literal>max-width</literal>, <literal>max-height</literal>) is left
+        out, without a message. By itself <literal>(display-size)</literal>
+        gives nothing either: the length counts as not given, for most of
+        these with the message <quote>Invalid value for
+        characteristic</quote>.</para>
+      <programlisting language="dsssl">      (make table
+        (make table-column width: (* 2 (table-unit 1)))
+        (make table-column width: 50pt)
+        (make table-row (cell "a") (cell "b")))
+      (make rule length: (* 0.5 (display-size)))
+      (make rule length: (* 0.5 80pt)))))</programlisting>
+      <screen>page 1: 300.0 x 400.0
+  text 50.0-55.6 y 59.9 Arial 10: "a"
+  text 100.0-105.6 y 59.9 Arial 10: "b"
+  line 50.0 62.5 - 90.0 62.5 width 1</screen>
+      <para>The first <literal>table-column</literal> is lost, so the second
+        becomes the first and is the one 50pt wide. The first rule is lost
+        as a whole. The second, computed from a length, is there.</para>
+    </section>
+
+    <section xml:id="tables-widths-style">
+      <title>Characteristics on a Column</title>
+      <para><indexterm><primary>table column</primary><secondary>characteristics</secondary></indexterm>An inherited characteristic on a <literal>table-column</literal>,
+        such as <literal>quadding</literal>, reaches the cells of the column.
+        Three things have to be kept in mind:</para>
+      <programlisting language="dsssl">(define (row) (make table-row (cell "a") (cell "b") (cell "c")))
+
+(define (columns)
+  (sosofo-append
+    (make table-column quadding: 'start)
+    (make table-column quadding: 'center)
+    (make table-column quadding: 'end)))
+
+(root
+  (page
+    (make display-group
+      ; every column says it
+      (make table (columns) (row))
+      (make table (make table-part (columns) (row)))
+      ; one column says it: it holds for those that say nothing
+      (make table
+        (make table-column)
+        (make table-column quadding: 'end)
+        (make table-column)
+        (row))
+      ; columns before a part
+      (make table (columns) (make table-part (row))))))</programlisting>
+      <screen>  text 50.0-55.6 y 59.9 Arial 10: "a"
+  text 147.2-152.8 y 59.9 Arial 10: "b"
+  text 245.0-250.0 y 59.9 Arial 10: "c"
+  text 50.0-55.6 y 71.9 Arial 10: "a"
+  text 147.2-152.8 y 71.9 Arial 10: "b"
+  text 245.0-250.0 y 71.9 Arial 10: "c"
+  text 111.1-116.7 y 83.9 Arial 10: "a"
+  text 177.8-183.3 y 83.9 Arial 10: "b"
+  text 245.0-250.0 y 83.9 Arial 10: "c"
+  text 111.1-116.7 y 95.9 Arial 10: "a"
+  text 177.8-183.3 y 95.9 Arial 10: "b"
+  text 245.0-250.0 y 95.9 Arial 10: "c"</screen>
+      <itemizedlist>
+        <listitem>
+          <para>What the last <literal>table-column</literal> to say it
+            says also holds, in the first row behind the columns, for every
+            column that does not say it. In the third
+            table, which has one row, all three columns are set
+            <literal>'end</literal>; in a second row only the column that
+            says it would be. So a
+            characteristic is given on every column or on none.</para>
+        </listitem>
+        <listitem>
+          <para>The columns belong to the part they stand in. In a table
+            with a <literal>table-part</literal> they stand within it, as in
+            the second table. Of columns before the part, as in the fourth,
+            only the widths are kept, and what the last one says holds for
+            all.</para>
+        </listitem>
+        <listitem>
+          <para>A cell that spans two columns takes nothing from the
+            <literal>table-column</literal> of either. It takes what is
+            said on one with <literal>n-columns-spanned: 2</literal> that
+            begins where the cell begins, and otherwise, in the first row,
+            what the last column says.</para>
+        </listitem>
+      </itemizedlist>
+      <para>The row comes over the column, and the cell over both.</para>
+    </section>
+  </section>
+
+  <section xml:id="tables-parts">
+    <title>Header, Footer and Pages</title>
+    <para><indexterm significance="preferred"><primary>table header</primary></indexterm><indexterm><primary><literal>label</literal></primary></indexterm>The rows of the header are put into a
+      <literal>sequence</literal> with <literal>label: 'header</literal>
+      within a <literal>table-part</literal>, those of the footer into one
+      with <literal>label: 'footer</literal>:</para>
+    <programlisting language="dsssl">(define (row text) (make table-row (cell text)))
+
+(root
+  (page
+    (make table table-border: #t
+      (make table-part
+        (make sequence label: 'header (row "header"))
+        (make sequence label: 'footer (row "footer"))
+        (row "1") (row "2") (row "3") (row "4") (row "5")
+        (row "6")))))</programlisting>
+    <para>On a page that has room for five rows this gives two:</para>
+    <screen>pages 2
+font Arial
+page 1: 200.0 x 100.0
+  text 20.0-51.1 y 29.9 Arial 10: "header"
+  line 20.0 20.0 - 180.0 20.0 width 1
+  line 20.0 20.0 - 20.0 32.0 width 1
+  line 180.0 20.0 - 180.0 32.0 width 1
+  text 20.0-25.6 y 41.9 Arial 10: "1"
+  line 20.0 32.0 - 20.0 44.0 width 1
+  line 180.0 32.0 - 180.0 44.0 width 1
+  text 20.0-25.6 y 53.9 Arial 10: "2"
+  line 20.0 44.0 - 20.0 56.0 width 1
+  line 180.0 44.0 - 180.0 56.0 width 1
+  text 20.0-25.6 y 65.9 Arial 10: "3"
+  line 20.0 56.0 - 20.0 68.0 width 1
+  line 180.0 56.0 - 180.0 68.0 width 1
+  text 20.0-25.6 y 77.9 Arial 10: "4"
+  line 20.0 68.0 - 20.0 80.0 width 1
+  line 180.0 68.0 - 180.0 80.0 width 1
+page 2: 200.0 x 100.0
+  text 20.0-51.1 y 29.9 Arial 10: "header"
+  line 20.0 20.0 - 20.0 32.0 width 1
+  line 180.0 20.0 - 180.0 32.0 width 1
+  text 20.0-25.6 y 41.9 Arial 10: "5"
+  line 20.0 32.0 - 20.0 44.0 width 1
+  line 180.0 32.0 - 180.0 44.0 width 1
+  text 20.0-25.6 y 53.9 Arial 10: "6"
+  line 20.0 44.0 - 20.0 56.0 width 1
+  line 180.0 44.0 - 180.0 56.0 width 1
+  text 20.0-45.5 y 65.9 Arial 10: "footer"
+  line 20.0 56.0 - 20.0 68.0 width 1
+  line 180.0 56.0 - 180.0 68.0 width 1
+  line 20.0 68.0 - 180.0 68.0 width 1</screen>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>table header</primary><secondary>repeated</secondary></indexterm>The rows of the header come first, and again on every further
+          page on which rows of the body are set. In a column set they come
+          again in every column.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>table footer</primary></indexterm>The rows of the footer come once, after the last row of the
+          body. They do not stand at the foot of the pages before. If there
+          is no room for them behind the last row, they are alone on a new
+          page, without the header.</para>
+      </listitem>
+      <listitem>
+        <para>The border above the table is drawn on its first page only,
+          the one below it on its last. Where the page breaks there is
+          none.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>table part</primary></indexterm>A table may have several parts, but it has one header and one
+          footer: the header rows of all parts come first, then their
+          bodies, then all the footer rows. For two tables that follow each
+          other, two <literal>table</literal> flow objects are made.</para>
+      </listitem>
+      <listitem>
+        <para>Of a <literal>table-part</literal> itself nothing is read: no
+          space, no break, no keep.</para>
+      </listitem>
+      <listitem>
+        <para><literal>table-part-omit-middle-header?</literal>,
+          <literal>table-part-omit-middle-footer?</literal> and
+          <literal>border-omit-at-break?</literal> are not read
+          either.</para>
+      </listitem>
+    </itemizedlist>
+
+    <section xml:id="tables-breaks">
+      <title>Where a Table Breaks</title>
+      <para><indexterm><primary>table row</primary><secondary>at the end of a page</secondary></indexterm><indexterm><primary>page break</primary></indexterm>A page breaks between two rows, never within one. Rows that are
+        joined by a cell that spans them stay together. Nothing else holds
+        rows together: <literal>keep</literal> on the table is not read, and
+        the header may be left alone at the end of a page, to come again on
+        the next.</para>
+      <para>A row that is higher than the body of a page is not divided. It
+        begins on a page of its own and runs over the lower edge, and what
+        does not fit on the paper is not seen. With a header there is even
+        a page before it that has only the header:</para>
+      <programlisting language="dsssl">    (make table
+      (make table-part
+        (make sequence label: 'header (row "header"))
+        (row "1") (row "2")
+        ; two rows held together by a cell
+        (make table-row
+          (make table-cell n-rows-spanned: 2 (literal "3 and 4"))
+          (cell "3"))
+        (row "4")
+        (row "5")
+        ; higher than a page
+        (make table-row
+          (make table-cell
+            (make paragraph (literal "6"))
+            (make paragraph (literal "6, second line"))
+            (make paragraph (literal "6, third line"))
+            (make paragraph (literal "6, fourth line"))
+            (make paragraph (literal "6, fifth line"))
+            (make paragraph (literal "6, sixth line"))
+            (make paragraph (literal "6, seventh line"))))
+        (row "7")))))</programlisting>
+      <screen>page 1: 200.0 x 100.0
+  text 20.0-51.1 y 29.9 Arial 10: "header"
+  text 20.0-25.6 y 41.9 Arial 10: "1"
+  text 20.0-25.6 y 53.9 Arial 10: "2"
+  text 20.0-53.4 y 65.9 Arial 10: "3 and 4"
+  text 100.0-105.6 y 65.9 Arial 10: "3"
+  text 20.0-25.6 y 77.9 Arial 10: "4"
+page 2: 200.0 x 100.0
+  text 20.0-51.1 y 29.9 Arial 10: "header"
+  text 20.0-25.6 y 41.9 Arial 10: "5"
+page 3: 200.0 x 100.0
+  text 20.0-51.1 y 29.9 Arial 10: "header"
+page 4: 200.0 x 100.0
+  text 20.0-25.6 y 29.9 Arial 10: "6"
+  text 20.0-81.7 y 41.9 Arial 10: "6, second line"
+  text 20.0-68.9 y 53.9 Arial 10: "6, third line"
+  text 20.0-75.0 y 65.9 Arial 10: "6, fourth line"
+  text 20.0-65.6 y 77.9 Arial 10: "6, fifth line"
+  text 20.0-70.0 y 89.9 Arial 10: "6, sixth line"
+  text 20.0-84.5 y 101.9 Arial 10: "6, seventh line"
+page 5: 200.0 x 100.0
+  text 20.0-51.1 y 29.9 Arial 10: "header"
+  text 20.0-25.6 y 41.9 Arial 10: "7"</screen>
+      <para>Page 4 is 100pt high, and its last line would stand at 101.9.
+        Long text therefore belongs into several rows, or into no table. A
+        table within a cell does not help: it is part of its row.</para>
+      <para><indexterm><primary>table</primary><secondary>space and breaks around</secondary></indexterm>The table as a whole takes <literal>space-before</literal>,
+        <literal>space-after</literal>, <literal>break-before</literal> and
+        <literal>break-after</literal> like every block
+        (<xref linkend="pages-breaks"/>). A paragraph before it with
+        <literal>keep-with-next?: #t</literal> stays with its first row,
+        which is that of the header if there is one;
+        <literal>keep-with-next?</literal> on the table does
+        nothing.</para>
+    </section>
+  </section>
+
+  <section xml:id="tables-cells">
+    <title>Cells</title>
+    <para><indexterm><primary>table cell</primary><secondary>column of</secondary></indexterm><indexterm><primary><literal>column-number</literal></primary></indexterm>A cell stands in the column after the cell before it, the first one
+      of a row in the first column. <literal>column-number</literal> puts it
+      into another, and the cells after it go on from there.</para>
+    <para><indexterm><primary>table cell</primary><secondary>spanning</secondary></indexterm><indexterm><primary><literal>n-rows-spanned</literal></primary></indexterm><indexterm><primary><literal>n-columns-spanned</literal></primary></indexterm><literal>n-columns-spanned</literal> and
+      <literal>n-rows-spanned</literal> make it reach over several columns
+      and rows. In the rows below, a cell that spans rows is not counted: the
+      next cell has to say its <literal>column-number</literal>, or it is
+      set on top of the one that spans.</para>
+    <programlisting language="dsssl">      (make table table-border: #t
+            cell-after-column-border: #t cell-after-row-border: #t
+        (make table-row
+          (make table-cell n-rows-spanned: 2 (literal "a"))
+          (make table-cell n-columns-spanned: 2 (literal "b")))
+        (make table-row
+          (make table-cell column-number: 2 (literal "c"))
+          (cell "d")))
+      ; without a column number the cell lies on the one that spans
+      (make table space-before: 12pt
+        (make table-row
+          (make table-cell n-rows-spanned: 2 (literal "e"))
+          (cell "f"))
+        (make table-row
+          (cell "g"))))))</programlisting>
+    <screen>  text 50.0-55.6 y 59.9 Arial 10: "a"
+  text 116.7-122.2 y 59.9 Arial 10: "b"
+  text 116.7-121.7 y 71.9 Arial 10: "c"
+  text 183.3-188.9 y 71.9 Arial 10: "d"</screen>
+    <screen>  text 50.0-55.6 y 95.9 Arial 10: "e"
+  text 150.0-152.8 y 95.9 Arial 10: "f"
+  text 50.0-55.6 y 107.9 Arial 10: "g"</screen>
+    <para>In the first table <literal>c</literal> stands beside
+      <literal>a</literal>. In the second, <literal>g</literal> stands in the
+      column of <literal>e</literal>, in the lower half of the cell of
+      <literal>e</literal>.</para>
+    <para><indexterm><primary>table cell</primary><secondary>missing</secondary></indexterm>A row need not fill all columns. A column that it leaves out gets an
+      empty cell, with the borders and the background that the row asks for;
+      but only as far as a row before it in the same part, or the row itself,
+      has reached. In</para>
+    <programlisting language="dsssl">      (make table
+        (make table-row cell-before-row-border: #t (cell "a"))
+        (make table-row cell-before-row-border: #t
+          (cell "b") (cell "c") (cell "d"))
+        (make table-row cell-before-row-border: #t
+          (cell-in 2 "e"))
+        (make table-row
+          (cell-in 3 "f") (cell-in 1 "g")))</programlisting>
+    <para>the line above the first row is as long as its one cell, and the
+      line above the third goes over all three columns. Columns can be filled
+      in any order, as the last row does it.</para>
+    <para><indexterm><primary><literal>starts-row?</literal></primary></indexterm><indexterm><primary><literal>ends-row?</literal></primary></indexterm>Cells can also stand directly in a table. They fill one row, until a
+      cell has <literal>ends-row?: #t</literal> or
+      <literal>starts-row?: #t</literal>. A cell or a column outside of any
+      table stops the program (<xref linkend="ref-classes-stops"/>).</para>
+
+    <section xml:id="tables-margins">
+      <title>Margins and Alignment</title>
+      <para><indexterm><primary>cell margin</primary></indexterm><indexterm><primary><literal>cell-before-row-margin</literal></primary></indexterm><indexterm><primary><literal>cell-after-row-margin</literal></primary></indexterm><indexterm><primary><literal>cell-before-column-margin</literal></primary></indexterm><indexterm><primary><literal>cell-after-column-margin</literal></primary></indexterm>The four cell margins are the distance between the edges of the
+        cell and its content: <literal>cell-before-row-margin</literal>
+        above, <literal>cell-after-row-margin</literal> below,
+        <literal>cell-before-column-margin</literal> on the left and
+        <literal>cell-after-column-margin</literal> on the right. Each is 0pt
+        if nothing is said. They are inherited, so they can be given once,
+        on the table.</para>
+      <para><indexterm><primary>indent</primary><secondary>in a table</secondary></indexterm>The indents are inherited as well. A table with a
+        <literal>start-indent</literal> begins further in, and what is in its
+        cells is indented once more within each cell. A
+        <literal>start-indent: 0pt</literal> on the rows or the cells takes
+        that back.</para>
+      <para><indexterm><primary><literal>cell-row-alignment</literal></primary></indexterm>Across the cell the content is aligned by the
+        <literal>quadding</literal> of its paragraphs. Where the cell is
+        higher than its content, <literal>cell-row-alignment</literal> says
+        where the content stands: <literal>'start</literal> at the top, which
+        is the initial value, <literal>'center</literal> or
+        <literal>'end</literal>.</para>
+      <programlisting language="dsssl">      (make table
+            cell-before-row-margin: 3pt cell-after-row-margin: 4pt
+            cell-before-column-margin: 5pt cell-after-column-margin: 6pt
+            cell-before-column-border: #t
+        (make table-row
+          (make table-cell (literal "a"))
+          (make table-cell quadding: 'end (literal "b"))))
+      ; the indent of the table is inherited by what is in its cells
+      (make table space-before: 12pt start-indent: 20pt
+        (make table-row
+          (make table-cell (literal "c"))
+          (make table-cell start-indent: 0pt (literal "d"))))
+      ; where a cell lower than its row stands
+      (make table space-before: 12pt
+        (make table-row
+          (make table-cell (paragraph "1") (paragraph "2") (paragraph "3"))
+          (make table-cell (literal "e"))
+          (make table-cell cell-row-alignment: 'center (literal "f"))
+          (make table-cell cell-row-alignment: 'end (literal "g"))))
+      ; space at the ends of a cell
+      (make table space-before: 12pt cell-before-row-border: #t
+        (make table-row
+          (make table-cell
+            (make paragraph space-before: 5pt space-after: 7pt
+              (literal "h"))))
+        (make table-row
+          (make table-cell
+            (make paragraph
+              space-before: (display-space 5pt conditional?: #f)
+              space-after: (display-space 7pt conditional?: #f)
+              (literal "i"))))
+        (make table-row (make table-cell (literal "j")))))))</programlisting>
+      <screen>  text 55.0-60.6 y 62.9 Arial 10: "a"
+  text 238.4-244.0 y 62.9 Arial 10: "b"
+  line 50.0 50.0 - 50.0 69.0 width 1
+  line 150.0 50.0 - 150.0 69.0 width 1
+  text 90.0-95.0 y 90.9 Arial 10: "c"
+  text 160.0-165.6 y 90.9 Arial 10: "d"
+  text 50.0-55.6 y 114.9 Arial 10: "1"
+  text 50.0-55.6 y 126.9 Arial 10: "2"
+  text 50.0-55.6 y 138.9 Arial 10: "3"
+  text 100.0-105.6 y 114.9 Arial 10: "e"
+  text 150.0-152.8 y 126.9 Arial 10: "f"
+  text 200.0-205.6 y 138.9 Arial 10: "g"
+  text 50.0-55.6 y 162.9 Arial 10: "h"
+  line 50.0 153.0 - 250.0 153.0 width 1
+  text 50.0-52.2 y 179.9 Arial 10: "i"
+  line 50.0 165.0 - 250.0 165.0 width 1
+  text 50.0-52.2 y 198.9 Arial 10: "j"
+  line 50.0 189.0 - 250.0 189.0 width 1</screen>
+      <para><indexterm><primary>space before and after</primary><secondary>in a cell</secondary></indexterm><indexterm><primary><literal>conditional?</literal></primary></indexterm>The space before the first block of a cell and after its last one is
+        dropped, as at the top of a page, unless it is made with
+        <literal>conditional?: #f</literal>. The row of <literal>h</literal>
+        is 12pt high, the row of <literal>i</literal> 24pt.</para>
+    </section>
+
+    <section xml:id="tables-backgrounds">
+      <title>Backgrounds</title>
+      <para><indexterm><primary>background</primary><secondary>of a cell</secondary></indexterm><indexterm><primary><literal>cell-background?</literal></primary></indexterm>A cell is filled with its <literal>background-color</literal> if
+        <literal>cell-background?</literal> is <literal>#t</literal>. Both are
+        inherited: given on a row they fill the row, on the table every cell.
+        Without <literal>cell-background?</literal> the colour stands behind
+        the lines of the text alone, as in a paragraph.</para>
+      <programlisting language="dsssl">(define yellow (rgb 1 1 0))
+
+(define (row #!rest cells)
+  (make table-row min-row-height: 20pt (apply sosofo-append cells)))
+
+(declare-characteristic min-row-height
+  "UNREGISTERED::Dazzle//Characteristic::min-row-height" 0pt)
+
+(root
+  (page
+    (make table
+      (row (make table-cell background-color: yellow cell-background?: #t
+             (literal "a"))
+           (make table-cell background-color: yellow
+             (literal "b"))
+           (make table-cell background-color: yellow cell-background?: #t
+             (empty-sosofo))
+           (make table-cell background-color: yellow (empty-sosofo)))
+      (row (make table-cell background-color: yellow cell-background?: #t
+                            cell-before-row-border: #t
+             (literal "c"))))))</programlisting>
+      <screen>  rect 50.0 50.0 50.0 x 20.0 #ffff00
+  rect 150.0 50.0 50.0 x 20.0 #ffff00
+  rect 50.0 70.0 50.0 x 20.0 #ffff00
+  rect 50.0 50.0 50.0 x 12.0 #ffff00
+  text 50.0-55.6 y 59.9 Arial 10: "a"
+  rect 100.0 50.0 50.0 x 12.0 #ffff00
+  text 100.0-105.6 y 59.9 Arial 10: "b"
+  rect 50.0 70.0 50.0 x 12.0 #ffff00
+  text 50.0-55.0 y 79.9 Arial 10: "c"
+  line 50.0 70.0 - 100.0 70.0 width 1</screen>
+      <para>The rows are 20pt high. The first three areas are the cells, the
+        areas 12pt high the lines of text. The fourth cell of the first row,
+        empty and without <literal>cell-background?</literal>, has neither.
+        The cells of all rows on a page are filled before anything of a
+        table is written, so the background of a row does not cover the
+        border of the one above it.</para>
+    </section>
+
+    <section xml:id="tables-heights">
+      <title>The Height of a Row</title>
+      <para><indexterm><primary>table row</primary><secondary>height</secondary></indexterm><indexterm><primary><literal>min-row-height</literal></primary></indexterm><indexterm><primary><literal>row-height</literal></primary></indexterm>A row is as high as its highest cell: the content with the margins
+        above and below. The standard knows no other height. dazzle-net has
+        two extension characteristics for it, which a stylesheet declares
+        (<xref linkend="ref-extensions-rows"/>):
+        <literal>min-row-height</literal> is the least height,
+        <literal>row-height</literal> the exact one, whatever the cells
+        need.</para>
+      <programlisting language="dsssl">(declare-characteristic min-row-height
+  "UNREGISTERED::Dazzle//Characteristic::min-row-height" 0pt)
+(declare-characteristic row-height
+  "UNREGISTERED::Dazzle//Characteristic::row-height" 0pt)
+
+(define (lines #!rest texts)
+  (apply sosofo-append
+    (map (lambda (text) (make paragraph (literal text))) texts)))
+
+(root
+  (page
+    (make table cell-before-row-border: #t
+      (make table-row min-row-height: 20pt (cell "at least 20pt"))
+      (make table-row min-row-height: 20pt
+        (make table-cell (lines "1" "2" "3")))
+      (make table-row row-height: 20pt
+        (make table-cell (lines "4" "5" "6")))
+      (make table-row
+        (make table-cell row-height: 40pt (literal "a cell asks")))
+      (make table-row (cell "last")))))</programlisting>
+      <screen>  text 50.0-104.5 y 59.9 Arial 10: "at least 20pt"
+  line 50.0 50.0 - 250.0 50.0 width 1
+  text 50.0-55.6 y 79.9 Arial 10: "1"
+  text 50.0-55.6 y 91.9 Arial 10: "2"
+  text 50.0-55.6 y 103.9 Arial 10: "3"
+  line 50.0 70.0 - 250.0 70.0 width 1
+  text 50.0-55.6 y 115.9 Arial 10: "4"
+  text 50.0-55.6 y 127.9 Arial 10: "5"
+  text 50.0-55.6 y 139.9 Arial 10: "6"
+  line 50.0 106.0 - 250.0 106.0 width 1
+  text 50.0-96.7 y 135.9 Arial 10: "a cell asks"
+  line 50.0 126.0 - 250.0 126.0 width 1
+  text 50.0-65.5 y 175.9 Arial 10: "last"
+  line 50.0 166.0 - 250.0 166.0 width 1</screen>
+      <para>The first row is 20pt high, the second as high as its three
+        lines. In the third, 20pt high, the lines run over into the next row:
+        nothing is cut off. A cell can ask for the height as well; the
+        largest value of a row counts.</para>
+      <para>A cell that spans rows and is higher than all of them together
+        makes the last of them higher, unless that one has a
+        <literal>row-height</literal>.</para>
+    </section>
+
+    <section xml:id="tables-nested">
+      <title>A Table in a Cell</title>
+      <para><indexterm><primary>table</primary><secondary>in a cell</secondary></indexterm>A cell may hold a table, with a header, borders and columns of its
+        own. It has the width of the cell, less its margins and the indents.
+        What is inherited goes in as well: margins, cell borders and
+        indents of the outer table hold for the inner one, and so does a
+        <literal>min-row-height</literal> or a
+        <literal>row-height</literal>, unless the inner table says
+        otherwise, for the heights with 0pt.</para>
+      <programlisting language="dsssl">(define (inner)
+  (make table table-border: (make table-border color: (rgb 1 0 0))
+    (make table-part
+      (make sequence label: 'header (make table-row (cell "h")))
+      (make table-row (cell "x") (cell "y")))))
+
+(root
+  (page
+    (make display-group
+      (make table table-border: #t
+        (make table-column width: 50pt)
+        (make table-row
+          (cell "a")
+          (make table-cell (inner))))
+      ; in a header row it is no table
+      (make table space-before: 12pt
+        (make table-part
+          (make sequence label: 'header
+            (make table-row
+              (cell "b")
+              (make table-cell
+                (make table
+                  (make table-row (cell "c") (cell "d"))))))
+          (make table-row (cell "e")))))))</programlisting>
+      <screen>  text 50.0-55.6 y 59.9 Arial 10: "a"
+  text 100.0-105.6 y 59.9 Arial 10: "h"
+  line 100.0 50.0 - 250.0 50.0 width 1 #ff0000
+  line 100.0 50.0 - 100.0 62.0 width 1 #ff0000
+  line 250.0 50.0 - 250.0 62.0 width 1 #ff0000
+  text 100.0-105.0 y 71.9 Arial 10: "x"
+  text 175.0-180.0 y 71.9 Arial 10: "y"
+  line 100.0 62.0 - 100.0 74.0 width 1 #ff0000
+  line 250.0 62.0 - 250.0 74.0 width 1 #ff0000
+  line 100.0 74.0 - 250.0 74.0 width 1 #ff0000
+  line 50.0 50.0 - 250.0 50.0 width 1
+  line 50.0 50.0 - 50.0 74.0 width 1
+  line 250.0 50.0 - 250.0 74.0 width 1
+  line 50.0 74.0 - 250.0 74.0 width 1
+  text 50.0-55.6 y 95.9 Arial 10: "b"
+  text 50.0-55.0 y 107.9 Arial 10: "c"
+  text 150.0-155.6 y 107.9 Arial 10: "d"
+  text 50.0-55.6 y 119.9 Arial 10: "e"</screen>
+      <para><indexterm><primary>table header</primary><secondary>table in</secondary></indexterm>In a row of a header or a footer this does not work. The inner table
+        is lost there and its rows become header rows of the outer one: in the
+        second table <literal>c</literal> and <literal>d</literal> stand below
+        <literal>b</literal>, not beside it. With a header of its own, such an
+        inner table stops the program. A <literal>link</literal> in a header
+        or a footer row shows its text and is no link.</para>
+      <para><indexterm><primary>border</primary><secondary>of a table in a cell</secondary></indexterm>Cell borders given on an inner table, or on its rows, are drawn on
+        the cell around it as well, in place of that cell's own. Given on
+        the cells of the inner table they stay there. In this example the
+        second inner table takes the height back, the third has its border
+        on the table and the fourth on its cells:</para>
+      <programlisting language="dsssl">(define (ruled text)
+  (make table-cell cell-before-row-border: #t (literal text)))
+
+; a table with a cell "a" and a cell that holds text and a table
+(define (outer height inner)
+  (make table space-before: 12pt
+    (make table-row min-row-height: height
+      (cell "a")
+      (make table-cell (make paragraph (literal "b")) inner))))
+
+(root
+  (page
+    (make display-group
+      ; the height of the row is inherited by the rows of the inner table
+      (outer 40pt
+        (make table (make table-row (cell "x")) (make table-row (cell "y"))))
+      (outer 40pt
+        (make table min-row-height: 0pt
+          (make table-row (cell "x")) (make table-row (cell "y"))))
+      ; borders given on the inner table are drawn on the outer cell too
+      (outer 0pt
+        (make table cell-before-row-border: #t
+          (make table-row (cell "x") (cell "y"))))
+      ; given on the cells they are not
+      (outer 0pt
+        (make table (make table-row (ruled "x") (ruled "y")))))))</programlisting>
+      <screen>pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-55.6 y 59.9 Arial 10: "a"
+  text 150.0-155.6 y 59.9 Arial 10: "b"
+  text 150.0-155.0 y 71.9 Arial 10: "x"
+  text 150.0-155.0 y 111.9 Arial 10: "y"
+  text 50.0-55.6 y 163.9 Arial 10: "a"
+  text 150.0-155.6 y 163.9 Arial 10: "b"
+  text 150.0-155.0 y 175.9 Arial 10: "x"
+  text 150.0-155.0 y 187.9 Arial 10: "y"
+  text 50.0-55.6 y 215.9 Arial 10: "a"
+  text 150.0-155.6 y 215.9 Arial 10: "b"
+  text 150.0-155.0 y 227.9 Arial 10: "x"
+  text 200.0-205.0 y 227.9 Arial 10: "y"
+  line 150.0 218.0 - 200.0 218.0 width 1
+  line 200.0 218.0 - 250.0 218.0 width 1
+  line 150.0 206.0 - 250.0 206.0 width 1
+  text 50.0-55.6 y 251.9 Arial 10: "a"
+  text 150.0-155.6 y 251.9 Arial 10: "b"
+  text 150.0-155.0 y 263.9 Arial 10: "x"
+  text 200.0-205.0 y 263.9 Arial 10: "y"
+  line 150.0 254.0 - 200.0 254.0 width 1
+  line 200.0 254.0 - 250.0 254.0 width 1</screen>
+    </section>
+  </section>
+
+  <section xml:id="tables-borders">
+    <title>Borders</title>
+    <para><indexterm significance="preferred"><primary>border</primary></indexterm><indexterm><primary><literal>table-border</literal></primary></indexterm><indexterm><primary><literal>before-row-border</literal></primary></indexterm><indexterm><primary><literal>after-row-border</literal></primary></indexterm><indexterm><primary><literal>before-column-border</literal></primary></indexterm><indexterm><primary><literal>after-column-border</literal></primary></indexterm>A border is a line along one side of a table or of a cell. Without a
+      word about borders there are none. A table has
+      <literal>before-row-border</literal> above it,
+      <literal>after-row-border</literal> below,
+      <literal>before-column-border</literal> on its left and
+      <literal>after-column-border</literal> on its right;
+      <literal>table-border</literal> stands for each of the four that is
+      not given. A cell has <literal>cell-before-row-border</literal>,
+      <literal>cell-after-row-border</literal>,
+      <literal>cell-before-column-border</literal> and
+      <literal>cell-after-column-border</literal>. The four of the table
+      belong to the one table; <literal>table-border</literal> and those of
+      the cells are inherited, so a grid is made by giving them on the
+      table.</para>
+    <para>The value is <literal>#t</literal>, <literal>#f</literal>, or a
+      border made by <literal>(make table-border)</literal>, which can say
+      its <literal>line-thickness</literal>, its <literal>color</literal>
+      and its <literal>line-dash</literal> (<xref linkend="tables-rules"/>).
+      What it leaves out, and everything of a <literal>#t</literal>, comes from the table or the cell it is on; for the thickness that has a trap (<xref linkend="tables-thickness"/>):</para>
+    <programlisting language="dsssl">(define red (rgb 1 0 0))
+
+(define (one-row #!rest cells)
+  (make table-row (apply sosofo-append cells)))
+
+(root
+  (page
+    (make display-group
+      ; 1: all, but the one before the first row
+      (make table table-border: #t before-row-border: #f
+        (one-row (cell "a")))
+      ; 2: a border of its own
+      (make table space-before: 12pt
+            before-row-border: (make table-border line-thickness: 3pt)
+            after-row-border: (make table-border color: red
+                                line-dash: (list 0pt 4pt 2pt))
+        (one-row (cell "b")))
+      ; 3: a border that says nothing is none; one of 0pt draws nothing
+      (make table space-before: 12pt
+            before-row-border: (make table-border)
+            after-row-border: (make table-border line-thickness: 0pt)
+        (one-row (cell "c")))
+      ; 4: a cell's borders take its colour
+      (make table space-before: 12pt
+        (make table-row cell-before-row-border: #t
+          (cell "d")
+          (make table-cell color: red (literal "e"))))
+      ; 5: the thickness and the colour of the table
+      (make table space-before: 12pt
+            table-border: #t line-thickness: 2pt color: red
+        (one-row (cell "f"))))))</programlisting>
+    <screen>  text 50.0-55.6 y 59.9 Arial 10: "a"
+  line 50.0 50.0 - 50.0 62.0 width 1
+  line 250.0 50.0 - 250.0 62.0 width 1
+  line 50.0 62.0 - 250.0 62.0 width 1
+  text 50.0-55.6 y 83.9 Arial 10: "b"
+  line 50.0 74.0 - 250.0 74.0 width 3
+  line 50.0 86.0 - 250.0 86.0 width 1 dash 4 2 #ff0000
+  text 50.0-55.0 y 107.9 Arial 10: "c"
+  text 50.0-55.6 y 131.9 Arial 10: "d"
+  text 150.0-155.6 y 131.9 Arial 10 #ff0000: "e"
+  line 50.0 122.0 - 150.0 122.0 width 1
+  line 150.0 122.0 - 250.0 122.0 width 1 #ff0000
+  text 50.0-52.8 y 155.9 Arial 10 #ff0000: "f"
+  line 50.0 146.0 - 250.0 146.0 width 2 #ff0000
+  line 50.0 146.0 - 50.0 158.0 width 2 #ff0000
+  line 250.0 146.0 - 250.0 158.0 width 2 #ff0000
+  line 50.0 158.0 - 250.0 158.0 width 2 #ff0000</screen>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>border</primary><secondary>colour of</secondary></indexterm>A border has the colour of the text of its cell or table, if it has
+          none of its own.</para>
+      </listitem>
+      <listitem>
+        <para>A <literal>(make table-border)</literal> that gives none of
+          <literal>line-thickness</literal>, <literal>color</literal>,
+          <literal>line-dash</literal> and
+          <literal>border-present?</literal> draws nothing. For a plain
+          line the value is <literal>#t</literal>.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><literal>border-present?</literal></primary></indexterm><literal>border-present?: #f</literal> on it makes it none, like
+          <literal>#f</literal> itself, and so does a thickness of
+          0pt.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>border</primary><secondary>room for</secondary></indexterm>A border takes no room. It is drawn on the edge, half its thickness
+          to either side, and nothing moves for it. A thick one needs a cell
+          margin.</para>
+      </listitem>
+    </itemizedlist>
+
+    <section xml:id="tables-meeting">
+      <title>Where Two Borders Meet</title>
+      <para><indexterm><primary>border</primary><secondary>on the same edge</secondary></indexterm><indexterm><primary><literal>border-priority</literal></primary></indexterm>Two borders on the same edge are both drawn, one over the other.
+        <literal>border-priority</literal>,
+        <literal>border-alignment</literal> and
+        <literal>border-omit-at-break?</literal> are not read. The one drawn
+        last lies on top:</para>
+      <orderedlist>
+        <listitem><para>the borders of the cells of a row, cell by cell, each
+          with the line above, below, on the left and on the right;</para></listitem>
+        <listitem><para>on the first row the border above the table, then for
+          every row the table's borders on the left and on the
+          right;</para></listitem>
+        <listitem><para>the next row; rows joined by a cell that spans
+          them count as one;</para></listitem>
+        <listitem><para>at the end the border below the table.</para></listitem>
+      </orderedlist>
+      <programlisting language="dsssl">(define thick
+  (make table-border line-thickness: 4pt color: (rgb 1 0 0)
+                     border-priority: 9))
+(define thin
+  (make table-border line-thickness: 1pt border-priority: 1))
+
+(root
+  (page
+    (make table before-row-border: thin
+      (make table-row
+        (make table-cell cell-before-row-border: thick
+                         cell-after-row-border: thick
+                         cell-after-column-border: thick
+          (literal "a"))
+        (make table-cell cell-before-column-border: thin (literal "b")))
+      (make table-row cell-before-row-border: thin
+        (cell "c") (cell "d")))))</programlisting>
+      <screen>  text 50.0-55.6 y 59.9 Arial 10: "a"
+  text 150.0-155.6 y 59.9 Arial 10: "b"
+  line 50.0 50.0 - 150.0 50.0 width 4 #ff0000
+  line 50.0 62.0 - 150.0 62.0 width 4 #ff0000
+  line 150.0 50.0 - 150.0 62.0 width 4 #ff0000
+  line 150.0 50.0 - 150.0 62.0 width 1
+  line 50.0 50.0 - 250.0 50.0 width 1
+  text 50.0-55.0 y 71.9 Arial 10: "c"
+  text 150.0-155.6 y 71.9 Arial 10: "d"
+  line 50.0 62.0 - 150.0 62.0 width 1
+  line 150.0 62.0 - 250.0 62.0 width 1</screen>
+      <para>Of a thin line over a thick one the thick one remains to be seen
+        on both sides. It is simplest to give each edge to one side only: all
+        cells the border below them and the one on the right, say, and the
+        table the border above and the one on the left.</para>
+    </section>
+
+    <section xml:id="tables-thickness">
+      <title>A Thickness That Stays</title>
+      <para><indexterm><primary><literal>line-thickness</literal></primary></indexterm>The thickness of a border that does not say its own is the
+        <literal>line-thickness</literal> last given before it in the document,
+        on whatever flow object but another border, not the inherited
+        one; 1pt if there is none. A thick rule before a table, or
+        in a cell of it, makes the borders behind it thick:</para>
+      <programlisting language="dsssl">      (make rule line-thickness: 5pt)
+      (make table before-row-border: #t
+        (make table-row (cell "a")))
+      (make table before-row-border: #t line-thickness: 1pt
+        (make table-row (cell "b")))
+      (make table before-row-border: (make table-border line-thickness: 1pt)
+        (make table-row (cell "c"))))))</programlisting>
+      <screen>  line 50.0 52.5 - 250.0 52.5 width 5
+  text 50.0-55.6 y 64.9 Arial 10: "a"
+  line 50.0 55.0 - 250.0 55.0 width 5
+  text 50.0-55.6 y 76.9 Arial 10: "b"
+  line 50.0 67.0 - 250.0 67.0 width 1
+  text 50.0-55.0 y 88.9 Arial 10: "c"
+  line 50.0 79.0 - 250.0 79.0 width 1</screen>
+      <para>In a document that uses more than one thickness, every border
+        therefore says its own, or its table does.</para>
+    </section>
+  </section>
+
+  <section xml:id="tables-rules">
+    <title>Rules</title>
+    <para><indexterm significance="preferred"><primary>drawn line</primary></indexterm><indexterm><primary><literal>rule</literal> (flow object class)</primary></indexterm>The flow object class <literal>rule</literal> draws a horizontal
+      line. It is a block: it has <literal>space-before</literal> and
+      <literal>space-after</literal>, breaks and
+      <literal>keep-with-next?</literal>, and it is as high as it is thick.
+      (The rules of a stylesheet, such as <literal>(element ...)</literal>,
+      are something else.)</para>
+    <programlisting language="dsssl">      (make rule)
+      (make rule length: 40pt line-thickness: 2pt space-before: 10pt)
+      (make rule length: 40pt space-before: 10pt display-alignment: 'end)
+      (make rule space-before: 10pt start-indent: 20pt end-indent: 30pt
+                 line-dash: (list 0pt 4pt 2pt))
+      (make rule length: 300pt space-before: 10pt)
+      (make rule line-thickness: 0pt space-before: 10pt)
+      ; in a paragraph
+      (make paragraph start-indent: 20pt
+        (literal "one")
+        (make rule orientation: 'horizontal length: 40pt)
+        (literal "two"))
+      ; these are not drawn
+      (make rule orientation: 'vertical length: 40pt)
+      (make paragraph
+        (literal "a")
+        (make rule orientation: 'escapement length: 40pt)
+        (literal "b")))))</programlisting>
+    <screen>  line 50.0 50.5 - 250.0 50.5 width 1
+  line 50.0 62.0 - 90.0 62.0 width 2
+  line 210.0 73.5 - 250.0 73.5 width 1
+  line 70.0 84.5 - 220.0 84.5 width 1 dash 4 2
+  line 50.0 95.5 - 350.0 95.5 width 1
+  text 70.0-86.7 y 115.9 Arial 10: "one"
+  line 70.0 118.5 - 110.0 118.5 width 1
+  text 70.0-85.5 y 128.9 Arial 10: "two"
+  text 50.0-61.1 y 140.9 Arial 10: "ab"</screen>
+    <itemizedlist>
+      <listitem>
+        <para>Without a <literal>length</literal> it goes from the
+          <literal>start-indent</literal> to the
+          <literal>end-indent</literal>. A shorter one stands where
+          <literal>display-alignment</literal> says; a longer one runs out
+          over the edge.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><literal>line-thickness</literal></primary></indexterm>It is as thick as <literal>line-thickness</literal>, 1pt if nothing
+          is said, and has the <literal>color</literal> of the text. One of
+          0pt is not drawn, but its space is there.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><literal>line-dash</literal></primary></indexterm><literal>line-dash</literal> is a list of lengths. The first is
+          where in the pattern the line begins, the others are a dash, a gap,
+          a dash and so on, and the pattern repeats; if their number is odd, dashes and gaps change places each time. <literal>(list
+          0pt)</literal>, the initial value, is a solid line.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>drawn line</primary><secondary>in a paragraph</secondary></indexterm>Within a paragraph it ends the line before it, and the text goes on
+          below. It does not stand in a line: for that there are
+          <literal>leader</literal> (<xref linkend="text-leader"/>) and a
+          <literal>line-field</literal> in a <literal>score</literal> (<xref linkend="text-score"/>).</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>drawn line</primary><secondary>vertical</secondary></indexterm>With an <literal>orientation</literal> other than
+          <literal>'horizontal</literal> nothing is drawn and nothing is
+          said. <literal>'escapement</literal>, the rule in a line of the
+          standard, is one of these. A vertical line can be made as the
+          border of a cell.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="tables-graphics">
+    <title>Graphics</title>
+    <para><indexterm significance="preferred"><primary>graphic</primary></indexterm><indexterm><primary>picture</primary><see>graphic</see></indexterm><indexterm><primary>image</primary><see>graphic</see></indexterm><indexterm><primary><literal>external-graphic</literal></primary></indexterm>An <literal>external-graphic</literal> sets a picture from a file.
+      With <literal>display?: #t</literal> it is a block, without it
+      it stands in the line. The picture is put into the PDF; the file is not
+      needed afterwards.</para>
+
+    <section xml:id="tables-graphics-formats">
+      <title>Formats</title>
+      <para><indexterm><primary>graphic</primary><secondary>format</secondary></indexterm><indexterm><primary>PNG</primary></indexterm><indexterm><primary>JPEG</primary></indexterm>The files are read by PDFsharp. What it cannot read is left out, and
+        so is a file that is not there: <emphasis>nothing is said of
+        it</emphasis>, and the text closes up as if there were no picture.
+        Whoever sets a document with pictures looks at the PDF, or lets the
+        program that makes it check the files.</para>
+      <informaltable>
+        <tgroup cols="2">
+          <thead><row><entry>Format</entry><entry>Set</entry></row></thead>
+          <tbody>
+            <row><entry>PNG</entry><entry>yes: 8 bits in colour, gray or with a palette, interlaced or not; transparency is kept</entry></row>
+            <row><entry>PNG with 16 bits a colour</entry><entry>no</entry></row>
+            <row><entry>JPEG</entry><entry>yes</entry></row>
+            <row><entry>BMP</entry><entry>yes, 24 bits</entry></row>
+            <row><entry>PDF</entry><entry>yes: its first page, as a drawing that stays sharp at every size</entry></row>
+            <row><entry>GIF, TIFF, SVG</entry><entry>no</entry></row>
+          </tbody>
+        </tgroup>
+      </informaltable>
+      <para>The example sets one picture in all of these, each with its name
+        behind it. The last five names stand alone:</para>
+      <screen>  image 50.0 50.0 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-115.9 y 66.0 Arial 10: "rgb.png"
+  image 50.0 68.1 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-120.9 y 84.1 Arial 10: "gray.png"
+  image 50.0 86.2 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-131.4 y 102.2 Arial 10: "palette.png"
+  image 50.0 104.4 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-125.9 y 120.4 Arial 10: "alpha.png"
+  image 50.0 122.5 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-144.8 y 138.5 Arial 10: "interlaced.png"
+  image 50.0 140.6 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-128.1 y 156.6 Arial 10: "picture.jpg"
+  image 50.0 158.7 32.0 x 16.0 (60 x 30 pixels)
+  text 82.0-134.2 y 174.7 Arial 10: "picture.bmp"
+  rect 50.0 176.8 16.0 x 16.0 #cc0000
+  rect 66.0 176.8 16.0 x 16.0 #0000cc
+  text 82.0-128.7 y 192.8 Arial 10: "picture.pdf"
+  text 50.0-91.7 y 204.8 Arial 10: "deep.png"
+  text 50.0-93.3 y 216.8 Arial 10: "picture.gif"
+  text 50.0-90.5 y 228.8 Arial 10: "picture.tif"
+  text 50.0-98.3 y 240.8 Arial 10: "picture.svg"
+  text 50.0-102.2 y 252.8 Arial 10: "nothing.png"</screen>
+      <para><indexterm><primary><literal>notation-system-id</literal></primary></indexterm><indexterm><primary>SVG</primary></indexterm>The file is known by its content. <literal>notation-system-id</literal>
+        is not read. A drawing in SVG has to be turned into a PDF
+        first.</para>
+    </section>
+
+    <section xml:id="tables-graphics-names">
+      <title>The Name of the File</title>
+      <para><indexterm><primary><literal>entity-system-id</literal></primary></indexterm><indexterm><primary>graphic</primary><secondary>file name</secondary></indexterm><literal>entity-system-id</literal> is the name of the file: a path,
+        or an address that begins with <literal>file://</literal>. A relative
+        path is taken from the directory the program runs in, not from that
+        of the stylesheet or of the document. Nothing is fetched from the
+        network.</para>
+      <programlisting language="dsssl">(define (picture name)
+  (make external-graphic display?: #t entity-system-id: name))
+
+(root
+  (page
+    (make display-group
+      (make paragraph (literal "one"))
+      (picture "tables-names-pictures/red.png")
+      (make paragraph (literal "two"))
+      (picture "red.png")
+      (make paragraph (literal "three"))
+      (picture "https://example.org/red.png")
+      (make paragraph (literal "four")))))</programlisting>
+      <screen>  text 50.0-66.7 y 59.9 Arial 10: "one"
+  image 50.0 62.0 60.0 x 30.0 (60 x 30 pixels)
+  text 50.0-65.5 y 101.9 Arial 10: "two"
+  text 50.0-72.8 y 113.9 Arial 10: "three"
+  text 50.0-67.2 y 125.9 Arial 10: "four"</screen>
+      <para>The name often comes from an attribute, by
+        <literal>(attribute-string "file")</literal>. If the element does not
+        have it there is no name, and that is not passed over: the program
+        stops and writes no PDF.</para>
+      <screen>[exit 134]
+Unhandled exception. System.ArgumentException: The value cannot be an empty
+    string. (Parameter 'path')</screen>
+      <para>A stylesheet asks first, with <literal>(if (attribute-string
+        "file") ... (empty-sosofo))</literal>.</para>
+    </section>
+
+    <section xml:id="tables-graphics-size">
+      <title>Size</title>
+      <para><indexterm><primary>graphic</primary><secondary>size</secondary></indexterm><indexterm><primary><literal>scale</literal></primary></indexterm><indexterm><primary><literal>max-width</literal></primary></indexterm><indexterm><primary><literal>max-height</literal></primary></indexterm>The size of a picture of its own comes from its pixels and the
+        resolution the file states. A file that states none has 72 pixels to
+        the inch: a pixel is a point.</para>
+      <itemizedlist>
+        <listitem>
+          <para>With neither <literal>scale</literal> nor a maximum, a picture
+            has its own size, and is made smaller, in proportion, where it is
+            wider than its room. For its height nothing of the kind is
+            done. In a line the room is the whole width of the body, of the column or
+            of the cell, whatever the indents are.</para>
+        </listitem>
+        <listitem>
+          <para>With <literal>max-width</literal>,
+            <literal>max-height</literal> or both it is made as large as
+            fits into them, in proportion: smaller <emphasis>or
+            larger</emphasis>. It may then be wider than its room.</para>
+        </listitem>
+        <listitem>
+          <para><literal>scale: 'max</literal> does so for the width and the
+            height each on its own, and distorts the picture. If only one of
+            the two is given, it is as without
+            <literal>'max</literal>.</para>
+        </listitem>
+        <listitem>
+          <para>A number as <literal>scale</literal> is a factor for its own
+            size, a list of two numbers one for the width and one for the
+            height. The maxima and the room then do not count. A number is
+            written with a digit before the point: <literal>0.5</literal>,
+            not <literal>.5</literal>.</para>
+        </listitem>
+      </itemizedlist>
+      <programlisting language="dsssl">(define (picture name scaling)
+  (make external-graphic display?: #t entity-system-id: name scale: scaling))
+
+(define (within width height scaling)
+  (make external-graphic display?: #t entity-system-id: "rgb.png"
+    max-width: width max-height: height scale: scaling))
+
+(root
+  (page
+    (make display-group
+      (picture "rgb.png" 'max-uniform)   ; 60 by 30 pixels, no resolution
+      (picture "dpi.png" 'max-uniform)   ; the same with 144 dots to the inch
+      (picture "rgb.png" 2)
+      (picture "rgb.png" 0.5)
+      (picture "rgb.png" '(1 2))
+      (within 100pt 20pt 'max-uniform)
+      (within 100pt 20pt 'max)
+      (within 10pt 10pt 1)
+      (make external-graphic display?: #t entity-system-id: "rgb.png"
+        max-width: 250pt)
+      (make external-graphic display?: #t entity-system-id: "rgb.png"
+        start-indent: 160pt)
+      (make external-graphic display?: #t entity-system-id: "rgb.png"
+        display-alignment: 'end space-before: 10pt)
+      (make paragraph (literal "after")))))</programlisting>
+      <screen>  image 50.0 50.0 60.0 x 30.0 (60 x 30 pixels)
+  image 50.0 80.0 30.0 x 15.0 (60 x 30 pixels)
+  image 50.0 95.0 120.0 x 60.0 (60 x 30 pixels)
+  image 50.0 155.0 30.0 x 15.0 (60 x 30 pixels)
+  image 50.0 170.0 60.0 x 60.0 (60 x 30 pixels)
+  image 50.0 230.0 40.0 x 20.0 (60 x 30 pixels)
+  image 50.0 250.0 100.0 x 20.0 (60 x 30 pixels)
+  image 50.0 270.0 60.0 x 30.0 (60 x 30 pixels)
+  image 50.0 300.0 250.0 x 125.0 (60 x 30 pixels)
+  image 210.0 425.0 40.0 x 20.0 (60 x 30 pixels)
+  image 190.0 455.0 60.0 x 30.0 (60 x 30 pixels)</screen>
+      <para><indexterm><primary>graphic</primary><secondary>displayed</secondary></indexterm>A displayed graphic stands between the indents, by
+        <literal>display-alignment</literal>, and takes space, breaks and
+        <literal>keep-with-next?</literal> like a paragraph. One that does
+        not fit on the page goes to the next.</para>
+    </section>
+
+    <section xml:id="tables-graphics-inline">
+      <title>In a Line</title>
+      <para><indexterm significance="preferred"><primary>graphic</primary><secondary>in a line</secondary></indexterm><indexterm><primary><literal>position-point-shift</literal></primary></indexterm>A graphic that is not displayed stands with its lower edge on the
+        line the letters stand on. The line is made as high as it needs, with
+        the graphic above and the descent of the text below.
+        <literal>position-point-shift</literal> raises it, or lowers it with a
+        negative length, and the line still makes room for it.</para>
+      <para><indexterm><primary><literal>grows-line?</literal></primary></indexterm>With the extension characteristic <literal>grows-line?</literal>
+        <literal>#f</literal> the line keeps the height its text and its
+        <literal>line-spacing</literal> give it, and the picture reaches over
+        what is above and below:</para>
+      <programlisting language="dsssl">(declare-characteristic grows-line?
+  "UNREGISTERED::Dazzle//Characteristic::grows-line?" #t)
+
+(define (line shift grows)
+  (make paragraph space-after: 20pt
+    (literal "x")
+    (make external-graphic entity-system-id: "rgb.png"
+      position-point-shift: shift grows-line?: grows)
+    (literal "y")))
+
+(root
+  (page
+    (make display-group
+      (line 0pt #t)
+      (line -10pt #t)
+      (line 10pt #t)
+      (line -10pt #f)
+      (make paragraph (literal "after")))))</programlisting>
+      <screen>  text 50.0-55.0 y 80.0 Arial 10: "x"
+  image 55.0 50.0 60.0 x 30.0 (60 x 30 pixels)
+  text 115.0-120.0 y 80.0 Arial 10: "y"
+  text 50.0-55.0 y 122.1 Arial 10: "x"
+  image 55.0 102.1 60.0 x 30.0 (60 x 30 pixels)
+  text 115.0-120.0 y 122.1 Arial 10: "y"
+  text 50.0-55.0 y 192.1 Arial 10: "x"
+  image 55.0 152.1 60.0 x 30.0 (60 x 30 pixels)
+  text 115.0-120.0 y 192.1 Arial 10: "y"
+  text 50.0-55.0 y 224.1 Arial 10: "x"
+  image 55.0 204.1 60.0 x 30.0 (60 x 30 pixels)
+  text 115.0-120.0 y 224.1 Arial 10: "y"
+  text 50.0-70.0 y 256.1 Arial 10: "after"</screen>
+      <para>An <literal>external-graphic</literal> without
+        <literal>display?: #t</literal> that stands outside of any paragraph
+        begins a line all the same, and text or a graphic behind it
+        goes on in that line. The line is aligned by
+        <literal>quadding</literal>, not by
+        <literal>display-alignment</literal>.</para>
+    </section>
+  </section>
+</chapter>

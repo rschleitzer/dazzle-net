@@ -1,0 +1,1018 @@
+<chapter xml:id="dev-layout">
+  <title>How the Pages Are Set</title>
+  <para><indexterm significance="preferred"><primary>layout</primary></indexterm><indexterm><primary><classname>PdfLayout</classname></primary></indexterm>When the engine is done, there is a tree of nodes and no page.
+    <classname>PdfLayout</classname>, in
+    <filename>src/pdf/PdfLayout.cs</filename>, makes the pages: it walks
+    through the tree once, from front to back, and leaves a list of pages,
+    each with the lines, texts and images to be drawn and the place of
+    each. It draws nothing and knows PDFsharp only by its types for a
+    font and a colour. This chapter follows that walk;
+    <xref linkend="dev-write"/> says what becomes of the result.</para>
+
+  <section xml:id="dev-layout-way">
+    <title>The Way of One Paragraph</title>
+    <para><indexterm><primary>layout</primary></indexterm><indexterm><primary>paragraph</primary></indexterm>The file is one class. Its parts stand in the order results,
+      state, pages, flow, atoms, lines, headers and footers, tables, page
+      numbers, each under a comment line with its name. It is read most
+      easily along the calls a paragraph makes:</para>
+    <orderedlist>
+      <listitem>
+        <para><methodname>Run</methodname> takes a page sequence and calls
+          <methodname>FlowChildren</methodname>, which calls
+          <methodname>FlowNode</methodname> for each node
+          (<xref linkend="dev-layout-flow"/>).</para>
+      </listitem>
+      <listitem>
+        <para>For a paragraph that leads to
+          <methodname>FlowBlock</methodname>.
+          <methodname>BlockStart</methodname> looks after the break and the
+          space before it, and <methodname>FlowChildren</methodname> is
+          called again, for what is in it.</para>
+      </listitem>
+      <listitem>
+        <para><methodname>TextAtoms</methodname> cuts its text into words
+          and spaces with their widths, called atoms
+          (<xref linkend="dev-layout-atoms"/>).</para>
+      </listitem>
+      <listitem>
+        <para><methodname>FlushLines</methodname> decides which atoms make
+          a line (<xref linkend="dev-layout-lines"/>), and
+          <methodname>SetLine</methodname> how high it is
+          (<xref linkend="dev-layout-line"/>).</para>
+      </listitem>
+      <listitem>
+        <para><methodname>MakeRoom</methodname> finds the line its place, on
+          a new page if need be (<xref linkend="dev-layout-room"/>), and
+          <methodname>SetAtoms</methodname> writes down what is to be drawn
+          there.</para>
+      </listitem>
+      <listitem>
+        <para><methodname>BlockEnd</methodname> notes the space behind the
+          paragraph. When the page is full or the sequence is done,
+          <methodname>EmitPage</methodname> puts it on the list of finished
+          pages (<xref linkend="dev-layout-pages"/>).</para>
+      </listitem>
+    </orderedlist>
+  </section>
+
+  <section xml:id="dev-layout-results">
+    <title>What Comes Out</title>
+    <para><indexterm significance="preferred"><primary>drawing operation</primary></indexterm><indexterm><primary><classname>Page</classname></primary></indexterm>A <classname>Page</classname> has its size, its number, the
+      format its number is written in, and <property>Ops</property>, a
+      list of operations in the order they are drawn. An
+      <classname>Op</classname> is one of six kinds:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row>
+            <entry>kind</entry>
+            <entry>where and how large</entry>
+            <entry>what else it holds</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry><constant>Text</constant></entry>
+            <entry>the start of the text on its baseline</entry>
+            <entry>text, font, colour, letter spacing</entry>
+          </row>
+          <row>
+            <entry><constant>Line</constant></entry>
+            <entry>from one point to another, a thickness</entry>
+            <entry>colour, dashes: rules, borders and scores</entry>
+          </row>
+          <row>
+            <entry><constant>Rect</constant></entry>
+            <entry>upper left corner, width, height</entry>
+            <entry>colour: backgrounds</entry>
+          </row>
+          <row>
+            <entry><constant>Image</constant></entry>
+            <entry>upper left corner, width, height</entry>
+            <entry>the path of the file</entry>
+          </row>
+          <row>
+            <entry><constant>Link</constant></entry>
+            <entry>upper left corner, width, height</entry>
+            <entry>the address, in <property>Text</property></entry>
+          </row>
+          <row>
+            <entry><constant>Mark</constant></entry>
+            <entry>a point</entry>
+            <entry>the name of an element that begins here; nothing is
+              drawn</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>units of length</primary></indexterm>Lengths are points, as <classname>double</classname>;
+      <methodname>Pt</methodname> turns over the thousandths of a point
+      the nodes have (<xref linkend="dev-overview-units"/>). x goes to the
+      right and y <emphasis>down</emphasis>, both from the upper left
+      corner of the page. An operation knows nothing of the paragraph it
+      came from. That is what makes it cheap to move:
+      <methodname>Shift</methodname> adds to its coordinates, and a
+      heading, a cell or a footer that is set in one place and wanted in
+      another is a run of operations shifted.</para>
+    <para>Besides the pages a run leaves three things for its caller:
+      <property>ElementPages</property>, the page each marked element
+      begins on, <property>ElementLocations</property>, the same with the
+      point, and <property>ColumnSetEnds</property>, where every column
+      set ended.</para>
+  </section>
+
+  <section xml:id="dev-layout-area">
+    <title>The Area That Is Being Filled</title>
+    <para><indexterm significance="preferred"><primary><classname>Area</classname></primary></indexterm>Almost all of the state is one object,
+      <property>area_</property>, of the class
+      <classname>Area</classname>: the rectangle blocks are set into from
+      the top down. It is the body of the page, or one column of it, or a
+      table cell, a header or a footer. Its fields:</para>
+    <variablelist>
+      <varlistentry>
+        <term><property>X</property>, <property>Width</property>, <property>Top</property>, <property>Bottom</property></term>
+        <listitem>
+          <para>its edges.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>Y</property></term>
+        <listitem>
+          <para>how far it is filled: where the next block would
+            begin.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>PendingConditional</property>, <property>PendingFixed</property></term>
+        <listitem>
+          <para><indexterm><primary>pending space</primary></indexterm>the display space asked for since the last block, the
+            space that is dropped at the top of an area and the space
+            that is not. It is not in <property>Y</property> yet, because
+            only the next block decides whether it comes at all.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>AtTop</property></term>
+        <listitem>
+          <para>nothing has been placed in it so far.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>KeepAt</property>, <property>KeepY</property></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary>keep</primary></indexterm>the run that must stay with the next block: the number of
+            its first operation and the y it begins at.
+            <property>KeepAt</property> is -1 where there is none. The run
+            goes to the end of <property>Ops</property>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>Marks</property></term>
+        <listitem>
+          <para>the elements that began since the last block was placed
+            and wait for the next one.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>NoBreak</property></term>
+        <listitem>
+          <para>true in a cell, a header and a footer: here no page is
+            opened, broken or ended, and <property>Bottom</property> is as
+            far away as a number can be.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>Align</property></term>
+        <listitem>
+          <para>the side a part of a header or footer is on. It replaces a
+            <literal>quadding</literal> of
+            <literal>'start</literal>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>BackgroundOps</property>, <property>BackgroundAt</property></term>
+        <listitem>
+          <para>where among the operations the next cell background goes
+            (<xref linkend="dev-layout-backgrounds"/>).</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Beside the area stand the page sequence that is being set
+      (<property>seq_</property>), the number of the page
+      (<property>pageNo_</property>), which counts through all sequences,
+      whether a page is open at all (<property>pageOpen_</property>), and
+      the column set, if one is open (<property>columns_</property>). A
+      page is opened only when something is placed. So a page break never
+      makes an empty page, and a page sequence with nothing to show makes
+      no page. A column break in a column set is the exception
+      (<xref linkend="dev-layout-columns"/>).</para>
+    <para><property>fixedOps_</property> says how many operations at the
+      front of the page nothing may be taken from. Every place that sets
+      it also sets <property>KeepAt</property> to -1, so it decides
+      nothing at present.</para>
+  </section>
+
+  <section xml:id="dev-layout-flow">
+    <title>The Walk through the Nodes</title>
+    <para><indexterm><primary>flow of nodes</primary></indexterm><indexterm><primary><methodname>FlowNode</methodname></primary></indexterm><methodname>Run</methodname> takes one
+      <classname>PdfPageSequence</classname> after the other and calls
+      <methodname>FlowChildren</methodname> for its content.
+      <methodname>FlowNode</methodname> sorts the nodes into two
+      heaps:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm significance="preferred"><primary>atom</primary></indexterm>What is inline becomes <emphasis>atoms</emphasis>, appended
+          to the list <property>atoms_</property>: words, spaces, leaders,
+          images, marks. Nothing is placed yet. A
+          <classname>PdfSequence</classname> only hands on its children.
+          For a link and a score there is no node: they are in the
+          characteristics of the text
+          (<xref linkend="dev-engine-tree"/>).</para>
+      </listitem>
+      <listitem>
+        <para>What is a block first ends the lines before it, with
+          <methodname>FlushLines</methodname>, and then goes to
+          <methodname>FlowBlock</methodname>, which calls
+          <methodname>BlockStart</methodname>, sets the block and calls
+          <methodname>BlockEnd</methodname>. The two look after breaks
+          and spaces, for all kinds of blocks alike; only a
+          <classname>PdfScroll</classname> has neither.</para>
+      </listitem>
+    </itemizedlist>
+    <para>So text needs no paragraph around it: loose text between two
+      blocks becomes lines under the characteristics of its first
+      word. And a block within a paragraph parts it: the text before is
+      set, then the block, then the text after it as further lines of the
+      same paragraph.</para>
+    <para><indexterm><primary><methodname>FlowChildren</methodname></primary></indexterm>Paragraphs, groups and cells contain one another, and there
+      is only one list of atoms. <methodname>FlowChildren</methodname>
+      therefore notes where the list ends when it begins
+      (<property>paraBase_</property>), together with the characteristics
+      of the paragraph, whether its next line is the first and whether it
+      is kept; it sets the children, flushes what they left, and puts back
+      the four values it found. The atoms below
+      <property>paraBase_</property> are somebody else's.</para>
+    <para>A rule that is not horizontal is passed over. A node without a
+      case in <methodname>FlowNode</methodname> counts as a block: it ends
+      the line before it. If <methodname>FlowBlock</methodname> has no case
+      for it either, its children are set if it is a container, else
+      nothing.</para>
+    <para><indexterm><primary>node</primary></indexterm><indexterm><primary>atom</primary><secondary>a new kind</secondary></indexterm>A new kind of block therefore needs a case in
+      <methodname>FlowBlock</methodname> and a method that places it. A new
+      kind of thing in the line needs more: a case in
+      <methodname>FlowNode</methodname> that appends its atom, and, if the
+      atom is of a new kind, that kind in four places: in
+      <methodname>FlushLines</methodname>, among those that can be seen;
+      in <methodname>LineWidth</methodname>; in
+      <methodname>SetLine</methodname>, if it makes the line higher; and in
+      <methodname>SetAtoms</methodname>, which has to move x on by exactly
+      what <methodname>LineWidth</methodname> counted.</para>
+  </section>
+
+  <section xml:id="dev-layout-room">
+    <title>Making Room</title>
+    <para><indexterm significance="preferred"><primary><methodname>MakeRoom</methodname></primary></indexterm><indexterm><primary>page break</primary></indexterm>A line, a rule, a graphic and a group of table rows are placed
+      in the same way: their height is found, then
+      <methodname>MakeRoom</methodname> is called with it, then the
+      operations are added at <property>Y</property>, and
+      <property>Y</property> goes down by the height.
+      <methodname>MakeRoom</methodname> is the only place that decides
+      whether something still fits, but for groups of rows, which have to
+      know it earlier. In this order it</para>
+    <orderedlist>
+      <listitem>
+        <para>opens a page if none is open;</para>
+      </listitem>
+      <listitem>
+        <para>calls <methodname>NewPage</methodname> if the pending space
+          and the height go beyond <property>Bottom</property> and
+          something stands in the area already, in a column set that begins
+          low more than once
+          (<xref linkend="dev-layout-low-set"/>);</para>
+      </listitem>
+      <listitem>
+        <para>puts the pending space into <property>Y</property>. At the
+          top of an area that is the fixed space alone, elsewhere the
+          larger of the two;</para>
+      </listitem>
+      <listitem>
+        <para>begins a kept run here, or goes on with the one there is,
+          if the block is to stay with the next; else ends it;</para>
+      </listitem>
+      <listitem>
+        <para>lays the marks that waited, at the point the block begins
+          at.</para>
+      </listitem>
+    </orderedlist>
+    <para><indexterm significance="preferred"><primary>space before and after</primary></indexterm>The larger of the spaces that meet is found on the way:
+      <methodname>AddPending</methodname> keeps the maximum, so it does
+      not matter how many groups end and begin between two blocks. A
+      negative space never gets in, because the fields begin at
+      zero.</para>
+    <para><indexterm><primary><methodname>NewPage</methodname></primary></indexterm><indexterm><primary>heading</primary></indexterm><methodname>NewPage</methodname> goes on in the next column of
+      an open column set, or writes the page away and opens the next.
+      Before that it cuts the kept run off the end of the operations, and
+      afterwards it shifts the run to the new place and appends it there.
+      Only then does the caller's block follow. The run is kept as a whole
+      or not at all: if it is as high as half the area or higher, or begins
+      at the top of the area, it stays where it is, and the page breaks
+      behind it.</para>
+    <programlisting language="dsssl">@@flines 21-dev/dev-layout-moved.dsl 13 25@@</programlisting>
+    <screen>@@lines 21-dev/dev-layout-moved.pdf.facts 3 17@@</screen>
+    <para><indexterm><primary>space before and after</primary><secondary>behind a heading that was moved</secondary></indexterm>The example shows a loss too. Behind the first heading are its
+      6 points of space, behind the one that was moved there are none:
+      <methodname>OpenPage</methodname> and
+      <methodname>NextColumn</methodname> clear the conditional space that
+      was pending, which here was not space at the top of the page but
+      between the heading and its text. Space with
+      <literal>conditional?: #f</literal> stays.</para>
+    <para>A paragraph's <literal>keep-with-next?</literal> reaches its
+      lines through <property>paraKeep_</property>, that of a rule and a
+      graphic goes to <methodname>MakeRoom</methodname> directly. A group
+      hands its own only to loose text in it, a table's is not read, and
+      <property>KeepWithPrevious</property> is filled in by the builder
+      and never looked at.</para>
+  </section>
+
+  <section xml:id="dev-layout-pages">
+    <title>Opening and Ending a Page</title>
+    <para><indexterm><primary><methodname>OpenPage</methodname></primary></indexterm><indexterm><primary>page model</primary></indexterm><methodname>OpenPage</methodname> counts the page and gives the
+      area the edges of its body. They come from four properties,
+      <property>PageTop</property>, <property>PageBottom</property>,
+      <property>PageX</property> and
+      <property>PageWidthOfBody</property>, and each of them asks
+      <property>Model</property> first. In a
+      <literal>page-sequence</literal> that is the page model of this page:
+      the initial models one by one, then the repeat models in a circle; a
+      page without a model is a
+      <classname>DssslProcessingException</classname>. A model counts y
+      upwards from the lower edge, so the properties turn it over, and
+      they take off what the header and the footer of the region need. In
+      a <literal>simple-page-sequence</literal> there is no model, and the
+      margins count, on the first page those of the extension
+      characteristics where they are given.</para>
+    <para>All four are computed every time they are asked, for the page
+      that is being filled, <property>seqPage_</property>.
+      <methodname>EmitPage</methodname> counts that up, so what is needed
+      of a page is asked before it is written away.</para>
+    <para><indexterm><primary><methodname>EmitPage</methodname></primary></indexterm><indexterm><primary>header and footer</primary></indexterm><methodname>EmitPage</methodname> makes a
+      <classname>Page</classname> of the operations of the area, appends
+      those of the header and the footer, and notes for every mark on it
+      where its element begins. Headers and footers are set anew for every
+      page, by <methodname>SetPart</methodname>: it swaps in an area of
+      its own that begins at y 0, flows the nodes into it, swaps the old
+      area back, and returns the operations with the height, and the
+      caller shifts them to their place. In a simple page sequence that is
+      done for up to six parts, from the slots of
+      <property>HeaderFooter</property> that fit the page (first or other,
+      front or back). A part without a margin of its own stands in the
+      middle of the page's margin, never beyond the edge of the page. For a
+      page model it is two parts, the header at the top of the region and
+      the footer at its foot. The marks in these parts are left out, so an
+      element that is only in a header has no place. A model whose header has no
+      <literal>height</literal> is asked for it by setting the header once
+      more: <methodname>ModelPartHeight</methodname>.</para>
+  </section>
+
+  <section xml:id="dev-layout-columns">
+    <title>Column Sets</title>
+    <para><indexterm significance="preferred"><primary>column set</primary></indexterm><indexterm><primary><methodname>FlowColumnSet</methodname></primary></indexterm>A display group with columns goes to
+      <methodname>FlowColumnSet</methodname>, whether the columns come
+      from a <literal>column-set-sequence</literal> or from the extension
+      characteristic <literal>column-set</literal>. There is no second
+      area: <methodname>EnterColumn</methodname> moves the edges of
+      <property>area_</property> to one column, with
+      <property>Y</property> at the top of the set, and the content flows
+      as if that were the page. All columns of a page put their operations
+      into the same list.</para>
+    <para><methodname>NextColumn</methodname> notes how far the column
+      that is left was filled and enters the next one, and says no after
+      the last: then <methodname>NewPage</methodname> goes to a new page,
+      where <methodname>OpenPage</methodname> sets the top of the set to
+      the top of the body and enters the first column. At the end the
+      area gets back its width, and <property>Y</property> goes below the
+      longest column of the page the set ends on.</para>
+    <para><indexterm><primary>column break</primary></indexterm>A break asked for with <literal>'column</literal> goes to
+      <methodname>ColumnBreak</methodname>, which enters the next column
+      too, and after the last one ends the page and opens the next at once.
+      In a set it does not look at <property>AtTop</property>. So a break
+      at the top of a column leaves the column empty, and one behind the
+      last block of the last column leaves an empty page. Outside a set it
+      is a page break.</para>
+    <para>The space that is pending before the set is put in before the
+      first column is entered, so that it stands above all of them. A
+      column set within a column set or in an area that does not break is
+      set as an ordinary group -- if it was a
+      <literal>column-set-sequence</literal>, that is an exception,
+      because the standard asks for columns.</para>
+  </section>
+
+  <section xml:id="dev-layout-atoms">
+    <title>From Text to Atoms</title>
+    <para><indexterm><primary>atom</primary><secondary>kinds</secondary></indexterm><indexterm><primary><methodname>TextAtoms</methodname></primary></indexterm><methodname>TextAtoms</methodname> cuts a run of text into
+      atoms, with the font and the width of each:</para>
+    <itemizedlist>
+      <listitem>
+        <para><constant>Text</constant>: a word, or as much of one as lies
+          in this run;</para>
+      </listitem>
+      <listitem>
+        <para><constant>Space</constant>: one space. Outside verbatim text
+          a run of white space is one atom, also where it is spread over
+          several runs of text. The test looks at the last atom only, so
+          a mark in between lets two spaces stand: a space before the start
+          of an element and one at its beginning are both set. A line may
+          break at it, if lines are broken at all, and justification
+          stretches it;</para>
+      </listitem>
+      <listitem>
+        <para><constant>Space</constant> with no width: a place where the
+          line may break and nothing shows. One stands behind a hyphen
+          between two letters, also where the second letter is in another
+          run, and one is U+200B, which moreover holds its line open
+          (<property>Holds</property>). A real space right behind a
+          U+200B is lost, because the last atom is a space already;</para>
+      </listitem>
+      <listitem>
+        <para><constant>SoftHyphen</constant>, for U+00AD: it has the
+          width of a hyphen, which counts and is drawn only at the end of
+          a line;</para>
+      </listitem>
+      <listitem>
+        <para><constant>Newline</constant> and <constant>Tab</constant>,
+          only in verbatim text. A tab goes to the next multiple of 36
+          points from the edge of the area.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Other nodes add <constant>Leader</constant>,
+      <constant>Image</constant>, <constant>Mark</constant> and the pair
+      <constant>FieldStart</constant> and
+      <constant>FieldEnd</constant>, between which the content of a line
+      field lies. U+200C, U+200D and U+FEFF are dropped.</para>
+    <para><indexterm><primary>page number</primary><secondary>in the text</secondary></indexterm>A page number is text from this moment on. In the body it is
+      therefore the number of the page that is open while the paragraph is
+      <emphasis>collected</emphasis>, not of the page its line comes to
+      stand on (<xref linkend="dev-layout-passes"/>).</para>
+  </section>
+
+  <section xml:id="dev-layout-lines">
+    <title>From Atoms to Lines</title>
+    <para><indexterm significance="preferred"><primary>line breaking</primary></indexterm><indexterm><primary><methodname>FlushLines</methodname></primary></indexterm><methodname>FlushLines</methodname> turns the atoms of a
+      paragraph into lines, and removes them. If nothing among them can be
+      seen, no line is made, and the marks among them go to
+      <property>Marks</property> of the area. Otherwise lines are filled
+      one after the other, each as full as it gets; no line is reopened
+      for the good of the next. For each atom the loop asks
+      <methodname>LineWidth</methodname> how wide the line would be with
+      it. If that is too much, the line ends at the last place it could
+      break at, and where there is none, before this atom.</para>
+    <para>Some rules are easily lost when the loop is changed:</para>
+    <itemizedlist>
+      <listitem>
+        <para>a space beyond the edge does not break a line. It stays at
+          its end, unseen, and the line breaks when the next word does not
+          fit;</para>
+      </listitem>
+      <listitem>
+        <para>a line does not begin with the spaces the last one was
+          broken at, but in verbatim text it keeps those the author put
+          at the start of a line;</para>
+      </listitem>
+      <listitem>
+        <para>a line end that is the last character of the text ends its
+          line and begins no other;</para>
+      </listitem>
+      <listitem>
+        <para>a soft hyphen is a place to break only if
+          <methodname>HyphenBreaks</methodname> agrees, which asks
+          the ladder count, the next character, the stretch and the zone,
+          in this order (<xref linkend="text-hyphenation"/>).</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm significance="preferred"><primary>justification</primary></indexterm><indexterm><primary>justification</primary></indexterm>A justified line may be allowed to run over the edge, its
+      spaces narrowed afterwards. <methodname>Squeeze</methodname> says by
+      how much for a word, <methodname>HyphenSqueeze</methodname> for a
+      syllable. They answer 0 unless the stylesheet specifies
+      <literal>justify-squeeze</literal>
+      (<xref linkend="text-squeeze"/>).</para>
+    <para><indexterm><primary>region</primary></indexterm>The loop measures against the width the area has
+      <emphasis>now</emphasis>. Whether the line still fits on the page is
+      found only later, by <methodname>MakeRoom</methodname>. Where the
+      next page or the next column has another width, the one line that
+      goes over has been broken for the old one:</para>
+    <programlisting language="dsssl">@@flines 21-dev/dev-layout-regions.dsl 5 18@@</programlisting>
+    <screen>@@lines 21-dev/dev-layout-regions.pdf.facts 3 13@@</screen>
+    <para>The first line of page 2 is 150 points wide in a region of 60.
+      The first line behind a page break has the same trouble, because the
+      area gets its new width only when <methodname>MakeRoom</methodname>
+      opens the page. So has a graphic, and a table has it as a whole: its
+      columns are measured once, where it begins.</para>
+  </section>
+
+  <section xml:id="dev-layout-line">
+    <title>The Height of a Line</title>
+    <para><indexterm significance="preferred"><primary>line spacing</primary></indexterm><indexterm><primary>placement path</primary></indexterm><indexterm><primary><methodname>SetLine</methodname></primary></indexterm><methodname>SetLine</methodname> finds two numbers: how high the
+      line is, and how far its baseline -- the placement path of the
+      standard -- lies above its lower edge. First it looks through the
+      atoms for the largest line height among the fonts and the largest
+      descent, a shift of the text counted in, and for the highest inline
+      image. Where <literal>text-line-height</literal> and
+      <literal>text-descent</literal> are given, they stand for what the
+      font says. Then:</para>
+    <itemizedlist>
+      <listitem>
+        <para>the height is <literal>line-spacing</literal>. With a
+          <literal>min-leading</literal> it is at least the largest line
+          height plus that, and an image makes it as high as the image and
+          the descent, unless <literal>grows-line?</literal> is
+          <literal>#f</literal>;</para>
+      </listitem>
+      <listitem>
+        <para>below the baseline is the descent, or
+          <literal>min-post-line-spacing</literal> where that is more;
+          with <literal>min-pre-line-spacing</literal> alone, what is
+          left below the space asked for above, but never less than the
+          descent;</para>
+      </listitem>
+      <listitem>
+        <para>with <literal>line-height-factor</literal> both are found
+          anew: the height is that of the fonts times the factor, and
+          what the factor adds is below.</para>
+      </listitem>
+    </itemizedlist>
+    <para>What of the space below is more than the descent, because of
+      <literal>min-post-line-spacing</literal> or the factor, is called
+      <literal>past</literal>. It need not fit on the page, so
+      <methodname>MakeRoom</methodname> is asked for the height without
+      it. After that call the place of the line is known, and only then
+      are baseline, start and the share of every space computed. If the
+      paragraph has a background colour, a rectangle as high as the line
+      and as wide as the room between the indents comes first.</para>
+    <para><indexterm><primary><methodname>SetAtoms</methodname></primary></indexterm><indexterm significance="preferred"><primary>score</primary></indexterm><indexterm significance="preferred"><primary>link</primary></indexterm><methodname>SetAtoms</methodname> places the atoms side by side
+      and makes an operation of each that shows something. A space makes
+      none: it only moves x on. On its way it carries two things that are
+      longer than an atom, the score that is being drawn and the link that
+      is being marked. Each ends where the characteristics of the next
+      atom say something else, and its line or its rectangle is added
+      then, so a score lies over the text it belongs to. A link on two
+      lines is two rectangles, as high as their lines.</para>
+    <para><indexterm><primary>leader</primary></indexterm><indexterm><primary>line field</primary></indexterm>Leaders share what is left of a line, and a line with a leader
+      is not justified. A leader repeats its pattern as often as it goes
+      and stands flush with its end. A line field looks ahead for its end
+      to know how wide its content is. There is one pair of variables for
+      the field that is open, in <methodname>LineWidth</methodname> and
+      here, so a field in a field makes the outer one forget its
+      width.</para>
+  </section>
+
+  <section xml:id="dev-layout-tables">
+    <title>Tables</title>
+    <para><indexterm><primary>table</primary><secondary>how it is set</secondary></indexterm><indexterm><primary><methodname>FlowTable</methodname></primary></indexterm><methodname>FlowTable</methodname> first divides the width among
+      the columns: a length is taken as it is, what is left is shared by
+      the table units, and a column that says nothing has one unit. How
+      many columns there are, the widest row decides as well as the column
+      nodes. Then it cuts header, body and footer rows into
+      <emphasis>groups</emphasis> and places one group after the
+      other.</para>
+    <para><indexterm><primary>table</primary><secondary>rows tied by a span</secondary></indexterm><indexterm><primary><methodname>SetGroup</methodname></primary></indexterm>A group is as many rows as cells that span rows tie together,
+      mostly one. <methodname>SetGroup</methodname> sets it as a whole
+      with its upper left corner at 0, 0, wherever it will stand:</para>
+    <orderedlist>
+      <listitem>
+        <para>Every cell is set by <methodname>SetCell</methodname>, in an
+          area of its own that never breaks, as wide as its columns less
+          its margins. That gives its operations and its height.</para>
+      </listitem>
+      <listitem>
+        <para>A row is as high as the highest of its cells that span no
+          further row. <literal>min-row-height</literal> makes it higher,
+          <literal>row-height</literal> says it exactly. If a cell over
+          several rows needs more than they have, the last of them gets
+          the rest, unless its height is exact.</para>
+      </listitem>
+      <listitem>
+        <para>The operations are put together: first the backgrounds, then
+          the content, shifted into its cell and down by
+          <literal>cell-row-alignment</literal>, then the borders of the
+          cells.</para>
+      </listitem>
+    </orderedlist>
+    <para><indexterm><primary>table</primary><secondary>header rows again</secondary></indexterm><indexterm><primary><methodname>PlaceGroup</methodname></primary></indexterm><methodname>PlaceGroup</methodname> puts the group on the page.
+      It asks by itself whether the group fits, because if not, more is to
+      be done than a new page: before a group of the body the header rows
+      come first, set and placed anew. Then it calls
+      <methodname>MakeRoom</methodname>, shifts the operations to their
+      place and adds the borders at the edges of the table. The border
+      above the table comes with its first group, the one below with its
+      last, and none at a page break.</para>
+    <para><indexterm><primary>table</primary><secondary>header row alone at the foot of a page</secondary></indexterm>Every group is placed for itself, the header rows too. So a
+      header row can come to stand alone at the foot of a page and again
+      at the head of the next. In a column set that begins low there is
+      one case more: the group does not fit into the next column either,
+      <methodname>MakeRoom</methodname> goes on to a new page, and there
+      the header rows are not placed again.</para>
+    <programlisting language="dsssl">@@flines 21-dev/dev-layout-head.dsl 13 27@@</programlisting>
+    <screen>@@lines 21-dev/dev-layout-head.pdf.facts 3 22@@</screen>
+  </section>
+
+  <section xml:id="dev-layout-passes">
+    <title>Marks, Page Numbers and the Two Passes</title>
+    <para><indexterm><primary>location mark</primary></indexterm><indexterm><primary>page number</primary><secondary>of an element</secondary></indexterm>The builder puts a
+      <classname>PdfLocationMark</classname> where an element begins. In
+      the middle of a line it becomes an atom and an operation there; at
+      the start of a block it waits in <property>Marks</property> and is
+      laid by <methodname>MakeRoom</methodname>. Its y is then the top of
+      the first thing the element shows, below the space before it, and its
+      x the left edge of the <emphasis>area</emphasis>: indent and
+      alignment are not in it. In a cell a mark that still waits at the
+      end goes to the upper left corner of the content. A mark behind which
+      nothing more is placed in its page sequence is never laid, and its
+      element has no place: <literal>current-node-page-number-sosofo</literal> says
+      <literal>00</literal> for it, and
+      <methodname>GeneratePdfWithLocations</methodname> does not name
+      it.</para>
+    <para><indexterm significance="preferred"><primary>two passes</primary></indexterm><indexterm><primary><classname>PdfRenderer</classname></primary></indexterm>A contents list at the front needs pages that are not set yet.
+      <methodname>PdfRenderer.Render</methodname> therefore runs the whole
+      layout twice, with a new <classname>PdfLayout</classname> each time.
+      The first run knows no pages and writes <literal>00</literal>. Its
+      <property>ElementPages</property> is handed to the second, which
+      writes them out, and the second is what the reader gets. Nobody
+      looks whether the elements still begin where the first run had
+      them. They do as long as the numbers take about as much room as
+      <literal>00</literal> does. If a number of another width makes a
+      line more or less, and that line makes a page more or less, the
+      numbers behind it are those of the first run, and wrong by one. A
+      third run would repair most of that; none is made.</para>
+    <para>A page number is written in the format of the sequence its page
+      belongs to. <methodname>FormatOfPage</methodname> can only know that
+      of pages which are finished, so for a page further on it takes the
+      format of the sequence that is being set:</para>
+    <programlisting language="dsssl">@@flines 21-dev/dev-layout-numbers.dsl 13 28@@</programlisting>
+    <screen>@@lines 21-dev/dev-layout-numbers.pdf.facts 3 26@@</screen>
+    <para>In the roman pages the heading is said to be on page ii, though
+      that page calls itself 2. The last page begins with the other
+      limit: its first line was collected while page 3 was open.</para>
+
+    <section xml:id="dev-layout-balancing">
+      <title>Balancing Columns by Trial</title>
+      <para><indexterm><primary>column set</primary><secondary>balanced</secondary></indexterm><indexterm><primary><methodname>PdfRenderer.Balance</methodname></primary></indexterm>How high the columns on the last page of a balanced set may be
+        is not computed but tried, by
+        <methodname>PdfRenderer.Balance</methodname>, between the two
+        passes. It goes through <property>ColumnSetEnds</property>, set by
+        set. The first height is what all columns of the set's last page
+        held together, divided by their number. That is known from the
+        first run, and once a set is balanced, for the sets behind it from
+        the trial that did it. With this height the <emphasis>whole
+        document</emphasis> is set, <methodname>EnterColumn</methodname>
+        letting all columns but the last end at that height on that page.
+        If the last column then is not longer than the height, it is
+        found; else the height grows by half of what the last column is
+        too long, at least by half a point.</para>
+      <para>A set is left as it was filled if it has only one column, if a
+        column break stands on its last page, if the trial sends it to
+        another page than it was on before, or after 40 rounds. The second
+        set here is such a one:</para>
+      <programlisting language="dsssl">@@flines 21-dev/dev-layout-balance.dsl 16 19@@</programlisting>
+      <screen>@@lines 21-dev/dev-layout-balance.pdf.facts 3 10@@</screen>
+      <para>Its first trial, at 48 points, leaves 70 for the last column,
+        which has 68: the set would need another page and is given up
+        at once, without a trial with more. For the first set that is
+        balanced the search starts from the content of the
+        <emphasis>first</emphasis> run, with <literal>00</literal> for the
+        page numbers. If the numbers themselves make the set shorter, the
+        search begins too high, and the first column stays longer than it
+        need be.</para>
+    </section>
+  </section>
+
+  <section xml:id="dev-layout-cost">
+    <title>What Costs Time</title>
+    <para><indexterm><primary>speed</primary></indexterm>One run over a plain document is fast: a few hundred pages take
+      a fraction of a second, most of a conversion is spent elsewhere. Four
+      things multiply it:</para>
+    <itemizedlist>
+      <listitem>
+        <para>a balanced set costs one run over the whole document for
+          every height tried, at least one a set. A document with forty
+          balanced sets is set forty-two times or more. Nothing else here
+          grows with the square of the document;</para>
+      </listitem>
+      <listitem>
+        <para><methodname>FlushLines</methodname> measures a line anew
+          from its start for every atom. That is the square of the atoms
+          in <emphasis>one line</emphasis>, which are few;</para>
+      </listitem>
+      <listitem>
+        <para>within a run a cell is set again only with the header rows it
+          is in, once for every page or column the table goes on to. A
+          table in a cell is set once with it, however deep it
+          lies;</para>
+      </listitem>
+      <listitem>
+        <para>headers and footers are set once a page, and in a page model
+          without <literal>height</literal> several times: whenever the
+          top or the bottom of the body is asked for.</para>
+      </listitem>
+    </itemizedlist>
+    <para>The width of a text is measured once for each font and kept for
+      all runs, because they share one
+      <classname>PdfFontCache</classname>
+      (<xref linkend="dev-write-fonts"/>).</para>
+  </section>
+
+  <section xml:id="dev-layout-must">
+    <title>What Must Hold</title>
+    <para>Each rule names the examples of these books that give something
+      else when it is broken (<xref linkend="dev-change-examples"/>); that
+      was tried, rule by rule. Where nothing changes, that is said
+      too.</para>
+
+    <section xml:id="dev-layout-room-first">
+      <title>Room Is Made before Anything Is Computed from the Place</title>
+      <para><indexterm><primary><methodname>MakeRoom</methodname></primary></indexterm><methodname>MakeRoom</methodname> may put the pending space
+        in, write the page away and move <property>Y</property>,
+        <property>X</property> and <property>Width</property>. What was
+        read from the area before that call is the place of another page.
+        So a new kind of block finds its height, calls
+        <methodname>MakeRoom</methodname> once, and only then takes
+        <property>X</property> and <property>Y</property>, adds its
+        operations and moves <property>Y</property> down.
+        <methodname>MakeRoom</methodname> may also set a header or a
+        footer in between, which runs through
+        <methodname>SetLine</methodname> again: a field like
+        <property>lineBottom_</property> is set behind the call for that
+        reason too.</para>
+      <para>If the top of a line is taken before the call, more than a
+        third of the examples about pages, text and tables fail. The one
+        thing that is read before, on purpose, is the width a line is
+        broken for (<xref linkend="dev-layout-lines"/>).</para>
+    </section>
+
+    <section xml:id="dev-layout-run">
+      <title>A Kept Run Is the Tail of the Operations</title>
+      <para><indexterm><primary>keep</primary></indexterm><property>KeepAt</property> is a position in a list, and what
+        moves is everything from there to the end. So nothing may be
+        inserted before it or removed while a run is open, and every block
+        that is not kept has to end the run. That is why
+        <methodname>MakeRoom</methodname> sets <property>KeepAt</property>
+        to -1 for such a block, and why a table, which inserts its
+        backgrounds further up, ends the run first. If the run is not
+        ended, blocks that were never kept go to the next page with their
+        neighbours. <filename>book/examples/21-dev/dev-layout-moved.cmd</filename>
+        fails then.</para>
+      <para>The run is shifted in x too, because in a column set the next
+        place is beside the old one:
+        <filename>book/examples/21-dev/dev-layout-low.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-half">
+      <title>A Run as High as Half the Area Is Not Moved</title>
+      <para>If it were, a stylesheet that keeps every paragraph with the
+        next would send a page's worth of text on and leave the page
+        empty, and a run higher than the page would be moved for nothing.
+        The third page of
+        <filename>book/examples/21-dev/dev-layout-moved.cmd</filename>
+        has three kept lines of five and keeps them.</para>
+    </section>
+
+    <section xml:id="dev-layout-column-left">
+      <title>A Column Is as Long as It Was before a Run Left It</title>
+      <para><indexterm><primary>column set</primary><secondary>where it ends</secondary></indexterm>This is a limit rather than a rule.
+        <methodname>NextColumn</methodname> notes
+        <property>Y</property> as the end of the column, and
+        <methodname>NewPage</methodname> has cut the kept run off by then
+        without moving <property>Y</property> up. So the set ends as low
+        as if the run were still there, and the balancing counts it
+        twice. In
+        <filename>book/examples/21-dev/dev-layout-low.cmd</filename> the
+        line below the set stands on a page of its own, though the
+        columns leave room for it.</para>
+      <para>Whoever mends it sets <property>Y</property> back to
+        <property>KeepY</property> where the run is cut off, after
+        <literal>oldY</literal> was noted.</para>
+    </section>
+
+    <section xml:id="dev-layout-space-top">
+      <title>Conditional Space Is Dropped at the Top, Fixed Space Never</title>
+      <para><indexterm><primary>space before and after</primary><secondary>conditional</secondary></indexterm>At the top of a page, a column and a cell,
+        <methodname>PendingSpace</methodname> gives the fixed space alone.
+        At the end of a cell <methodname>SetCell</methodname> adds the
+        fixed space to its height and forgets the other. Both ends have to
+        agree, or a paragraph with space around it makes a cell higher
+        below than above. Held by
+        <filename>book/examples/07-tables/tables-margins.cmd</filename>.
+        For a page and a column the conditional space is cleared a second
+        time where they are opened, so there one of the two would do. The
+        second is the one that costs a moved heading its space
+        (<xref linkend="dev-layout-room"/>): without it only
+        <filename>book/examples/21-dev/dev-layout-moved.cmd</filename>
+        gives something else, and something better.</para>
+    </section>
+
+    <section xml:id="dev-layout-top">
+      <title>What Stands at the Top Is Placed, However High It Is</title>
+      <para>A block higher than the page would never fit. So a page is
+        broken only if something stands on it
+        (<property>AtTop</property> is false), and after one break the
+        block is placed and runs over the lower edge. Without the first
+        condition an empty page comes before every such block;
+        a loop that went on until the block fits would not end. The last
+        two pages of
+        <filename>book/examples/21-dev/dev-layout-edge.cmd</filename>
+        show it.</para>
+    </section>
+
+    <section xml:id="dev-layout-low-set">
+      <title>In a Low Column Set It Is Asked Again</title>
+      <para>There is one case in which a break does not bring more room:
+        all columns of a set begin where the set does, so what does not
+        fit into one does not fit into the next either.
+        <methodname>MakeRoom</methodname> therefore repeats
+        <methodname>NewPage</methodname> while the set begins below the
+        top of the body. It ends, because behind the last column comes a
+        page on which the set begins at the top. Without the loop the
+        block runs over the edge in the second column:
+        <filename>book/examples/21-dev/dev-layout-low.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-thousandth">
+      <title>A Thousandth of a Point Is No Reason to Break</title>
+      <para><indexterm><primary>rounding</primary></indexterm>Lengths are sums of <classname>double</classname>. Three
+        lines of 4.2 points are 12.600000000000001, and a page body of
+        12.6 would not take the third. Every comparison of a filled height
+        or width with an edge allows 0.001, and so does a new one. The
+        first page of
+        <filename>book/examples/21-dev/dev-layout-edge.cmd</filename> has
+        exactly these three lines.</para>
+    </section>
+
+    <section xml:id="dev-layout-past">
+      <title>Only What a Line Shows Has to Fit</title>
+      <para><indexterm><primary>line spacing</primary><secondary>at the lower edge</secondary></indexterm>The space <literal>min-post-line-spacing</literal> and
+        <literal>line-height-factor</literal> put below the descent may
+        lie beyond the edge (<xref linkend="dev-layout-line"/>), but
+        <property>Y</property> goes down by the full height all the same,
+        or the next line would come too close. Held by the second page of
+        <filename>book/examples/21-dev/dev-layout-edge.cmd</filename> and
+        by <filename>book/examples/06-text/text-end.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-longest">
+      <title>A Column Set Ends below Its Longest Column</title>
+      <para>The block after it stands beside no column, whichever the
+        content ended in. So every column's end is noted when it is left,
+        the last one's when the set is done, and
+        <methodname>OpenPage</methodname> sets all of them back to the top
+        for a new page. Held by
+        <filename>book/examples/05-pages/pages-columns.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-no-break">
+      <title>In a Cell, a Header and a Footer No Page Ends</title>
+      <para><indexterm><primary><classname>Area</classname></primary></indexterm>Everything that opens, ends or changes a page asks
+        <property>NoBreak</property> first:
+        <methodname>MakeRoom</methodname>,
+        <methodname>BlockStart</methodname>,
+        <methodname>BlockEnd</methodname>,
+        <methodname>ColumnBreak</methodname>,
+        <methodname>PlaceGroup</methodname>,
+        <methodname>FlowBlock</methodname> for a column set. A new one
+        that does not would write away the area of a cell as a page of the
+        document, with the coordinates of the cell.
+        If a cell may break, most examples with tables fail,
+        <filename>book/examples/07-tables/tables-first.cmd</filename> among
+        them.</para>
+    </section>
+
+    <section xml:id="dev-layout-put-back">
+      <title>What Is Set Inside Something Puts Back What It Found</title>
+      <para>There is one area, one list of atoms, one set of the
+        paragraph's variables, and all of them are borrowed while a cell,
+        a header or a block within a paragraph is set. So
+        <methodname>FlowChildren</methodname>,
+        <methodname>SetPart</methodname> and
+        <methodname>SetCell</methodname> save what they change and put it
+        back, and <methodname>FlushLines</methodname> removes exactly the
+        atoms from <property>paraBase_</property> on. A new variable that
+        belongs to a paragraph or an area goes the same way. A header is
+        the case that is overlooked, because it is set in the middle of
+        a line's way to its page:
+        without the last line of <methodname>FlowChildren</methodname>
+        <filename>book/examples/21-dev/dev-layout-numbers.cmd</filename>
+        ends in an exception.</para>
+    </section>
+
+    <section xml:id="dev-layout-held">
+      <title>A Line Breaks Only When It Holds Something</title>
+      <para><indexterm><primary>long word</primary></indexterm>A word wider than the line is set and runs over the edge. If
+        the loop broke before it, the line would be empty, and the next
+        would have the same word before it. A mark does not count as
+        content: else an element that begins with such a word leaves a
+        line on which nothing is but its mark.
+        Held by
+        <filename>book/examples/21-dev/dev-layout-long.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-hanging">
+      <title>Spaces at the End of a Line Take No Room</title>
+      <para>A space the line can break at is taken onto the line even
+        beyond its edge. If it counted, a line whose last word fits
+        exactly would lose that word to the next line, because of a space
+        nobody sees. It is not part of the line that is broken there
+        either. Only a space at the very end of a paragraph is: it counts
+        in the width of the last line, which stands that much too far to
+        the left if it is set <literal>'end</literal>. Held by
+        <filename>book/examples/06-text/text-break.cmd</filename> and
+        <filename>book/examples/06-text/text-quadding.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-marks-wait">
+      <title>A Mark Goes Where Its Element Shows First</title>
+      <para><indexterm><primary>location mark</primary></indexterm>A mark that is laid when it is met, with no line yet, would
+        be on the page before when the line goes over. So it waits. And
+        <methodname>MakeRoom</methodname> lays it
+        <emphasis>after</emphasis> it has noted where a kept run begins:
+        the mark of a heading is the first operation of the run and moves
+        with it. In the other order the contents list says page 1 for a
+        heading that stands on page 2.
+        <filename>book/examples/21-dev/dev-layout-places.cs</filename>
+        prints the places, as here in the right order, and fails in the
+        other:</para>
+      <screen>@@exp 21-dev/dev-layout-places.out@@</screen>
+    </section>
+
+    <section xml:id="dev-layout-first-place">
+      <title>The First Place of an Element Counts</title>
+      <para>An element may be processed twice in the initial mode, and a
+        header row is set again on every page with its marks.
+        <methodname>EmitPage</methodname> takes a mark only if it knows no
+        page of that name yet. If the last one counted, a
+        contents list would lead to the repetition. In
+        <filename>book/examples/21-dev/dev-layout-numbers.cmd</filename> the
+        heading is set a second time on page 4, and stays on page 2 for
+        those who refer to it.</para>
+    </section>
+
+    <section xml:id="dev-layout-backgrounds">
+      <title>Backgrounds Lie under Everything of the Tables on a Page</title>
+      <para><indexterm><primary>table</primary><secondary>backgrounds and borders</secondary></indexterm>A border is drawn along the edge of two rows, half of its
+        thickness in each. If the background of a row were simply added
+        behind the row above it, it would cover half of that row's lower
+        border. So <methodname>PlaceGroup</methodname> inserts the
+        backgrounds where the first table of the page began,
+        <property>BackgroundAt</property>, each behind the one before. A
+        new list of operations, on a new page, is recognized by comparing
+        it with <property>BackgroundOps</property>.</para>
+      <para>A table in a cell has done the same in the area of its cell.
+        When <methodname>SetGroup</methodname> takes over those
+        operations it takes their <property>Background</property> away: they
+        are content now, and must lie over the background of the cell they
+        are in. Both are held by
+        <filename>book/examples/21-dev/dev-layout-under.cmd</filename>;
+        in what it writes the two rows' backgrounds come first, and the
+        inner one behind the first row's border:</para>
+      <screen>@@lines 21-dev/dev-layout-under.pdf.facts 4 10@@</screen>
+    </section>
+
+    <section xml:id="dev-layout-groups">
+      <title>Rows Tied by a Cell Are Placed Together</title>
+      <para>A cell over three rows is one area, which cannot be divided.
+        So the unit that goes to the next page is the group, not the row,
+        and a group is complete only when no cell reaches further.
+        <methodname>Groups</methodname> asks every cell of every row for
+        that, not the first alone. If each row is a group of its own, a
+        spanning cell is cut down to its first row:
+        <filename>book/examples/07-tables/tables-spans.cmd</filename>,
+        <filename>book/examples/07-tables/tables-span-heights.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-row-cells">
+      <title>The Height of a Row Is Asked of Its Cells</title>
+      <para><indexterm><primary>table</primary><secondary>height of a row</secondary></indexterm>The engine hands the characteristics of a
+        <literal>table-row</literal> to the builder with each cell of it.
+        What is in the node of the row is what held around the row -- in a
+        table in a cell, the height of the outer row. So
+        <methodname>SetGroup</methodname> takes
+        <property>RowHeight</property> and
+        <property>MinRowHeight</property> from the cells, the largest of
+        them, and from the row only where it has no cell. Held by
+        <filename>book/examples/07-tables/tables-heights.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-same-again">
+      <title>A Trial Is Set as the Last Run Will Be</title>
+      <para><indexterm><primary>two passes</primary></indexterm>A height for a column set is good only if the last run fills
+        the columns as the trial did. So a trial is given the same known
+        pages, the same fonts and the same heights for the sets before it
+        as the last run, and anything new the last run is given goes to
+        the trials as well. Sets are counted in the order they begin
+        (<property>columnSets_</property>), which is the same in every run
+        because the tree is. No example fails when the trials know no
+        pages: that takes a balanced set whose lines break elsewhere with
+        <literal>00</literal>.</para>
+      <para>A height that failed is taken out again. If it stays, the set
+        goes to another page than it needs:
+        <filename>book/examples/21-dev/dev-layout-balance.cmd</filename>.</para>
+    </section>
+  </section>
+</chapter>

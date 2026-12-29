@@ -1,0 +1,14 @@
+    <PackageReference Include="Dazzle.Pdf" Version="0.14.0" />
+install-program.pdf: True
+builtins.dsl
+catalog
+dsssl.dtd
+fot.dtd
+style-sheet.dtd
+xml.dcl
+letter
+letter.deps.json
+letter.pdb
+letter.runtimeconfig.json
+runtimes
+sgml

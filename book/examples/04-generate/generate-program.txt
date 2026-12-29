@@ -1,0 +1,8 @@
+var pen = new Article { Title = "Pen", Price = 1.20m };
+var ada = new Customer { Name = "Ada", Since = new DateOnly(2024, 5, 1) };
+ada.Orders.Add(new Order { Article = pen, Quantity = 3 });
+
+Console.WriteLine(ada);
+Console.WriteLine(ada.Orders[0]);
+foreach (var (name, fields) in Records.All)
+    Console.WriteLine($"{name}: {fields} fields");

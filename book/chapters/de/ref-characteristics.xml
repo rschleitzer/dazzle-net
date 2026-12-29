@@ -1,0 +1,500 @@
+<appendix xml:id="ref-characteristics">
+  <title>Alle Merkmale</title>
+  <para><indexterm><primary>Merkmal</primary><secondary>vollständige Liste</secondary></indexterm>Die
+    Engine kennt 146 geerbte Merkmale der Norm. Das PDF-Backend liest 49
+    davon, lässt bei neun nur den Anfangswert zu und übergeht die übrigen 88.
+    Dieser Anhang enthält sie alle und danach die nicht geerbten Merkmale der
+    Flow-Objekt-Klassen. Die Merkmale von dazzle-net selbst stehen in
+    <xref linkend="ref-extensions-characteristics"/>.</para>
+  <para>All das gilt für <option>-t pdf</option>. In dem Text, den
+    <option>-t sgml</option> und <option>-t xml</option> schreiben, ist von
+    keinem Merkmal etwas zu sehen.</para>
+
+  <section xml:id="ref-characteristics-values">
+    <title>Werte, richtige und falsche</title>
+    <para><indexterm><primary>Merkmal</primary><secondary>Wert</secondary></indexterm><indexterm><primary>Länge</primary><secondary>Einheiten</secondary></indexterm>Eine
+      Länge wird mit ihrer Maßeinheit geschrieben. Auch eine ganze Zahl ohne
+      Einheit ist eine Länge, und zwar in Tausendsteln eines Punkts.
+      Enthält die Länge einen Anteil von <literal>(display-size)</literal>,
+      geht das Merkmal verloren (<xref linkend="text-indents"/>) und, wenn es nicht vererbt wird, das ganze Flow-Objekt (<xref linkend="tables-widths-computed"/>).</para>
+    <para><indexterm><primary>Invalid value for characteristic (Meldung)</primary></indexterm>Ein Wert der
+      falschen Art wird gemeldet, das Merkmal behält den Wert, den es hatte,
+      und das PDF wird geschrieben:</para>
+    <programlisting language="dsssl">(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    left-margin: 50pt right-margin: 50pt top-margin: 20pt bottom-margin: 20pt
+    (make paragraph justify-spread?: #t (literal "one"))
+    (make paragraph break-before: #f (literal "two"))
+    (make paragraph start-indent: "10pt" (literal "three"))
+    (make paragraph quadding: 'middle (literal "four"))
+    (make paragraph quadding: 'after start-ident: 10pt (literal "five"))
+    (make paragraph start-indent: 10000 (literal "six"))))</programlisting>
+    <screen>dazzle:ref-characteristics-refused.dsl:15:58:E: Invalid value for
+    characteristic quadding
+dazzle:ref-characteristics-refused.dsl:15:58:E: Invalid value for
+    characteristic start-indent
+dazzle:ref-characteristics-refused.dsl:15:58:E: Invalid value for
+    characteristic break-before
+dazzle:ref-characteristics-refused.dsl:15:58:E: notSupportedInPageModel:
+    justify-spread? other than its initial value
+[exit 0]</screen>
+    <screen>  text 50.0-66.7 y 29.9 Arial 10: "one"
+  text 50.0-65.5 y 41.9 Arial 10: "two"
+  text 50.0-72.8 y 53.9 Arial 10: "three"
+  text 50.0-67.2 y 65.9 Arial 10: "four"
+  text 50.0-65.5 y 77.9 Arial 10: "five"
+  text 60.0-72.2 y 89.9 Arial 10: "six"</screen>
+    <itemizedlist>
+      <listitem>
+        <para>Als Stelle ist in einer solchen Meldung nicht die des Merkmals
+          angegeben, sondern das Ende des Stylesheet-Texts, in
+          welcher Form der Fehler auch steckt, und die Zeilennummer ist um
+          eins zu hoch. Suchen Sie nach dem Namen in der Meldung.</para>
+      </listitem>
+      <listitem>
+        <para>Ein Merkmal, dessen Werte Symbole sind, nimmt jedes Symbol an,
+          das die Engine kennt, wie oben <literal>'after</literal> für
+          <literal>quadding</literal>, und lehnt <literal>#f</literal> ab,
+          auch wenn die Norm es vorsieht wie bei
+          <literal>break-before</literal>. Lassen Sie das Merkmal
+          stattdessen weg.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Merkmal</primary><secondary>falsch geschriebenes</secondary></indexterm>Ein
+          Name, der kein Merkmal ist, wie oben
+          <literal>start-ident</literal>, wird ohne Meldung übergangen, ebenso
+          ein nicht geerbtes Merkmal, das die Flow-Objekt-Klasse nicht
+          hat.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="ref-characteristics-initial">
+    <title>Womit das Backend beginnt</title>
+    <para><indexterm><primary>Anfangswert</primary></indexterm><indexterm><primary>Merkmal</primary><secondary>Anfangswert</secondary></indexterm>Die
+      Tabellen weiter unten sagen, womit das Backend setzt, wenn das
+      Stylesheet nichts angibt. Die Engine hat eine eigene Liste, und
+      <literal>inherited-</literal> vor dem Namen eines Merkmals fragt diese
+      Liste ab. In Folgendem unterscheiden sich die beiden:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead><row><entry>Merkmal</entry><entry>Das Backend</entry><entry>Die Engine sagt</entry></row></thead>
+        <tbody>
+          <row><entry><literal>font-family-name</literal></entry><entry><literal>"Helvetica"</literal></entry><entry><literal>"iso-serif"</literal></entry></row>
+          <row><entry><literal>page-width</literal>, <literal>page-height</literal></entry><entry>595,276 pt; 841,89 pt</entry><entry>612 pt; 792 pt</entry></row>
+          <row><entry><literal>left-margin</literal>, <literal>right-margin</literal>, <literal>top-margin</literal>, <literal>bottom-margin</literal></entry><entry>72 pt</entry><entry>0 pt</entry></row>
+          <row><entry><literal>input-whitespace-treatment</literal></entry><entry><literal>'collapse</literal></entry><entry><literal>'preserve</literal></entry></row>
+          <row><entry><literal>score-spaces?</literal></entry><entry><literal>#t</literal></entry><entry><literal>#f</literal></entry></row>
+          <row><entry><literal>page-number-format</literal></entry><entry><literal>"1"</literal></entry><entry>eine leere Zeichenkette, gesetzt wie <literal>"1"</literal></entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <programlisting language="dsssl">(root
+  (make simple-page-sequence
+    (make paragraph font-size: (/ (inherited-page-width) 50)
+      (literal "a   b"))
+    (make paragraph
+      input-whitespace-treatment: (inherited-input-whitespace-treatment)
+      (literal "a   b"))
+    (make paragraph start-indent: (inherited-left-margin)
+      (literal "a   b"))))</programlisting>
+    <screen>page 1: 595.3 x 841.9
+  text 72.0-89.0 y 81.4 Arial 12.24: "a b"
+  text 72.0-91.5 y 93.9 Arial 10: "a b"
+  text 72.0-85.9 y 105.9 Arial 10: "a b"</screen>
+    <para>Die Seite ist 595,3 Punkt breit, ein Fünfzigstel der geerbten
+      Breite beträgt aber 12,24 Punkt. Der Text des zweiten Absatzes endet
+      weiter rechts als der des dritten: Er hat alle drei Leerzeichen, obwohl
+      der Absatz scheinbar nur angibt, was ohnehin schon galt. Der linke Rand
+      beträgt 72 Punkt, der daraus gebildete Einzug 0 Punkt.</para>
+    <para><indexterm><primary><literal>declare-initial-value</literal></primary></indexterm>Ein
+      Stylesheet, das mit einem dieser Werte rechnet, gibt ihn vorher selbst
+      an: <literal>(declare-initial-value page-width 210mm)</literal> legt
+      ihn für das Backend und die Engine fest.</para>
+  </section>
+
+  <section xml:id="ref-characteristics-text">
+    <title>Gelesen: Text</title>
+    <informaltable>
+      <tgroup cols="4">
+        <thead><row><entry>Merkmal</entry><entry>Beginnt mit</entry><entry>Was es bewirkt</entry><entry>Wo</entry></row></thead>
+        <tbody>
+          <row><entry><literal>font-family-name</literal></entry>
+            <entry><literal>"Helvetica"</literal></entry>
+            <entry>die Familie der Schrift; eine nicht vorhandene wird ohne Meldung ersetzt</entry>
+            <entry><xref linkend="text-fonts"/></entry></row>
+          <row><entry><literal>font-size</literal></entry>
+            <entry><literal>10pt</literal></entry>
+            <entry>ihre Größe</entry>
+            <entry><xref linkend="text-fonts"/></entry></row>
+          <row><entry><literal>font-weight</literal></entry>
+            <entry><literal>'medium</literal></entry>
+            <entry>fett ab <literal>'semi-bold</literal>, darunter normal</entry>
+            <entry><xref linkend="text-fonts"/></entry></row>
+          <row><entry><literal>font-posture</literal></entry>
+            <entry><literal>'upright</literal></entry>
+            <entry>kursiv mit <literal>'italic</literal> und <literal>'oblique</literal>, aufrecht mit jedem anderen Wert</entry>
+            <entry><xref linkend="text-fonts"/></entry></row>
+          <row><entry><literal>color</literal></entry>
+            <entry>schwarz</entry>
+            <entry>die Farbe von Text, Linien, Linien am Text und Rahmenlinien</entry>
+            <entry><xref linkend="text-color"/></entry></row>
+          <row><entry><literal>background-color</literal></entry>
+            <entry><literal>#f</literal></entry>
+            <entry>der Hintergrund der Zeilen eines Absatzes und, mit <literal>cell-background?</literal>, einer Tabellenzelle</entry>
+            <entry><xref linkend="text-color"/></entry></row>
+          <row><entry><literal>position-point-shift</literal></entry>
+            <entry><literal>0pt</literal></entry>
+            <entry>stellt Text und Grafiken in der Zeile hoch, mit einem Wert unter 0 tief</entry>
+            <entry><xref linkend="text-shift"/></entry></row>
+          <row><entry><literal>score-spaces?</literal></entry>
+            <entry><literal>#t</literal></entry>
+            <entry>ob eine Linie am Text auch an den Leerzeichen entlangläuft</entry>
+            <entry><xref linkend="text-score"/></entry></row>
+          <row><entry><literal>field-width</literal></entry>
+            <entry><literal>0pt</literal></entry>
+            <entry>die Mindestbreite eines <literal>line-field</literal></entry>
+            <entry><xref linkend="text-field"/></entry></row>
+          <row><entry><literal>field-align</literal></entry>
+            <entry><literal>'start</literal></entry>
+            <entry>wo sein Inhalt darin steht</entry>
+            <entry><xref linkend="text-field"/></entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+
+  <section xml:id="ref-characteristics-paragraph">
+    <title>Gelesen: Absatz und Zeile</title>
+    <para>Bis auf zwei gelten alle für den Absatz, nicht für den Text
+      darin. <literal>input-whitespace-treatment</literal> gilt für jeden
+      einzelnen Text. <literal>lines</literal> gilt für beide: Am Absatz
+      entscheidet es, ob Zeilen umbrochen werden, an jedem Text, ob sein
+      Leerraum erhalten bleibt.</para>
+    <informaltable>
+      <tgroup cols="4">
+        <thead><row><entry>Merkmal</entry><entry>Beginnt mit</entry><entry>Was es bewirkt</entry><entry>Wo</entry></row></thead>
+        <tbody>
+          <row><entry><literal>start-indent</literal>, <literal>end-indent</literal></entry>
+            <entry><literal>0pt</literal></entry>
+            <entry>der Platz für Zeilen, Tabellen, Linien und abgesetzte Grafiken</entry>
+            <entry><xref linkend="text-indents"/></entry></row>
+          <row><entry><literal>first-line-start-indent</literal></entry>
+            <entry><literal>0pt</literal></entry>
+            <entry>wird in der ersten Zeile addiert</entry>
+            <entry><xref linkend="text-indents"/></entry></row>
+          <row><entry><literal>quadding</literal></entry>
+            <entry><literal>'start</literal></entry>
+            <entry><literal>'start</literal>, <literal>'end</literal>, <literal>'center</literal>, <literal>'justify</literal>; jeder andere Wert wie <literal>'start</literal></entry>
+            <entry><xref linkend="text-indents"/></entry></row>
+          <row><entry><literal>line-spacing</literal></entry>
+            <entry><literal>12pt</literal></entry>
+            <entry>die Höhe einer Zeile</entry>
+            <entry><xref linkend="text-spacing"/></entry></row>
+          <row><entry><literal>min-leading</literal></entry>
+            <entry><literal>#f</literal></entry>
+            <entry>ist es eine Länge, wächst die Zeile mit ihrem Text</entry>
+            <entry><xref linkend="text-spacing"/></entry></row>
+          <row><entry><literal>min-pre-line-spacing</literal></entry>
+            <entry><literal>#f</literal></entry>
+            <entry>der Raum über der Grundlinie; wird nicht gelesen, wenn <literal>min-post-line-spacing</literal> eine Länge ist</entry>
+            <entry><xref linkend="text-spacing"/></entry></row>
+          <row><entry><literal>min-post-line-spacing</literal></entry>
+            <entry><literal>#f</literal></entry>
+            <entry>der Mindestwert für den Raum unter der Grundlinie</entry>
+            <entry><xref linkend="text-spacing"/></entry></row>
+          <row><entry><literal>lines</literal></entry>
+            <entry><literal>'wrap</literal></entry>
+            <entry>ob Zeilen umbrochen werden und Zeilenenden erhalten bleiben; <literal>'asis-truncate</literal> wie <literal>'asis</literal></entry>
+            <entry><xref linkend="text-white"/></entry></row>
+          <row><entry><literal>input-whitespace-treatment</literal></entry>
+            <entry><literal>'collapse</literal></entry>
+            <entry><literal>'preserve</literal> erhält den Leerraum; <literal>'ignore</literal> wie <literal>'collapse</literal></entry>
+            <entry><xref linkend="text-white"/></entry></row>
+          <row><entry><literal>hyphenation-ladder-count</literal></entry>
+            <entry><literal>#f</literal></entry>
+            <entry>wie viele Zeilen hintereinander höchstens an einem weichen Trennzeichen enden</entry>
+            <entry><xref linkend="text-hyphenation"/></entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+
+  <section xml:id="ref-characteristics-page">
+    <title>Gelesen: Seite und Spalten</title>
+    <para>Diese Merkmale gelten für die Seitenfolge, außer den letzten beiden:
+      Sie gehören zu einer <literal>column-set-sequence</literal>.</para>
+    <informaltable>
+      <tgroup cols="4">
+        <thead><row><entry>Merkmal</entry><entry>Beginnt mit</entry><entry>Was es bewirkt</entry><entry>Wo</entry></row></thead>
+        <tbody>
+          <row><entry><literal>page-width</literal>, <literal>page-height</literal></entry>
+            <entry>595,276 pt; 841,89 pt (A4)</entry>
+            <entry>die Größe der Seite</entry>
+            <entry><xref linkend="pages-sequence"/></entry></row>
+          <row><entry><literal>left-margin</literal>, <literal>right-margin</literal>, <literal>top-margin</literal>, <literal>bottom-margin</literal></entry>
+            <entry><literal>72pt</literal></entry>
+            <entry>die Ränder um den Satzspiegel</entry>
+            <entry><xref linkend="pages-sequence"/></entry></row>
+          <row><entry><literal>header-margin</literal>, <literal>footer-margin</literal></entry>
+            <entry><literal>0pt</literal></entry>
+            <entry>der Abstand der Kopf- und der Fußzeile von der Kante der Seite; bei 0 pt stehen sie in der Mitte des Rands</entry>
+            <entry><xref linkend="pages-headers"/></entry></row>
+          <row><entry><literal>page-number-format</literal></entry>
+            <entry><literal>"1"</literal></entry>
+            <entry><literal>"1"</literal>, <literal>"i"</literal>, <literal>"I"</literal>, <literal>"a"</literal>, <literal>"A"</literal>; jeder andere Wert wie <literal>"1"</literal>. Wird an der Seitenfolge gelesen, nicht an dem Text, der die Nummer umgibt</entry>
+            <entry><xref linkend="pages-numbers"/></entry></row>
+          <row><entry><literal>initial-page-models</literal>, <literal>repeat-page-models</literal></entry>
+            <entry>leer</entry>
+            <entry>die Seitenmodelle einer <literal>page-sequence</literal></entry>
+            <entry><xref linkend="pages-models"/></entry></row>
+          <row><entry><literal>column-set-model</literal></entry>
+            <entry><literal>#f</literal></entry>
+            <entry>die Spalten einer <literal>column-set-sequence</literal>, die ein solches Modell braucht</entry>
+            <entry><xref linkend="pages-columns"/></entry></row>
+          <row><entry><literal>span</literal></entry>
+            <entry><literal>1</literal></entry>
+            <entry>über mehrere Spalten hinweg wird nichts gesetzt: Einen anderen Wert als 1 in einer <literal>column-set-sequence</literal> lehnt die Bibliothek ab; der Befehl läuft ohne Meldung weiter</entry>
+            <entry><xref linkend="pages-columns"/></entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+
+  <section xml:id="ref-characteristics-table">
+    <title>Gelesen: Tabellen, Linien und Grafiken</title>
+    <informaltable>
+      <tgroup cols="4">
+        <thead><row><entry>Merkmal</entry><entry>Beginnt mit</entry><entry>Was es bewirkt</entry><entry>Wo</entry></row></thead>
+        <tbody>
+          <row><entry><literal>display-alignment</literal></entry>
+            <entry><literal>'start</literal></entry>
+            <entry>wo eine Tabelle, eine Linie oder eine abgesetzte Grafik steht, die schmaler ist als ihr Platz: <literal>'start</literal>, <literal>'center</literal>, <literal>'end</literal></entry>
+            <entry><xref linkend="tables-widths"/></entry></row>
+          <row><entry><literal>line-thickness</literal></entry>
+            <entry><literal>1pt</literal></entry>
+            <entry>die Stärke von Linien und Rahmenlinien, nicht die einer Linie am Text</entry>
+            <entry><xref linkend="tables-rules"/></entry></row>
+          <row><entry><literal>line-dash</literal></entry>
+            <entry><literal>(list 0pt)</literal></entry>
+            <entry>das Strichmuster von Linien, Rahmenlinien und Linien am Text</entry>
+            <entry><xref linkend="text-score"/></entry></row>
+          <row><entry><literal>table-border</literal></entry>
+            <entry><literal>#f</literal></entry>
+            <entry>die Rahmenlinie einer Tabelle an den Seiten, für die nichts Eigenes angegeben ist</entry>
+            <entry><xref linkend="tables-borders"/></entry></row>
+          <row><entry><literal>cell-before-row-border</literal>, <literal>cell-after-row-border</literal>, <literal>cell-before-column-border</literal>, <literal>cell-after-column-border</literal></entry>
+            <entry><literal>#f</literal></entry>
+            <entry>die Rahmenlinien einer Zelle: ein Wahrheitswert oder ein Flow-Objekt <literal>table-border</literal></entry>
+            <entry><xref linkend="tables-borders"/></entry></row>
+          <row><entry><literal>border-present?</literal></entry>
+            <entry><literal>#t</literal></entry>
+            <entry>ob die Rahmenlinie, an der es steht, gezeichnet wird</entry>
+            <entry><xref linkend="tables-borders"/></entry></row>
+          <row><entry><literal>cell-before-row-margin</literal>, <literal>cell-after-row-margin</literal>, <literal>cell-before-column-margin</literal>, <literal>cell-after-column-margin</literal></entry>
+            <entry><literal>0pt</literal></entry>
+            <entry>der Raum zwischen der Kante einer Zelle und ihrem Inhalt</entry>
+            <entry><xref linkend="tables-margins"/></entry></row>
+          <row><entry><literal>cell-background?</literal></entry>
+            <entry><literal>#f</literal></entry>
+            <entry>ob die Zelle mit <literal>background-color</literal> gefüllt wird</entry>
+            <entry><xref linkend="tables-backgrounds"/></entry></row>
+          <row><entry><literal>cell-row-alignment</literal></entry>
+            <entry><literal>'start</literal></entry>
+            <entry>wo der Inhalt in einer Zelle steht, die höher ist als er: <literal>'start</literal>, <literal>'center</literal>, <literal>'end</literal></entry>
+            <entry><xref linkend="tables-margins"/></entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+
+  <section xml:id="ref-characteristics-only">
+    <title>Nur mit dem Anfangswert erlaubt</title>
+    <para><indexterm><primary>Seitenmodell</primary><secondary>was abgelehnt wird</secondary></indexterm>Diese
+      Merkmale gehören zum Seitenmodell. Jeder andere Wert wird als
+      <literal>notSupportedInPageModel</literal> gemeldet, wie
+      <literal>justify-spread?</literal> in
+      <xref linkend="ref-characteristics-values"/>.</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead><row><entry>Merkmal</entry><entry>Anfangswert</entry></row></thead>
+        <tbody>
+          <row><entry><literal>column-set-model-map</literal></entry>
+            <entry><literal>'()</literal></entry></row>
+          <row><entry><literal>force-last-page</literal>, <literal>force-first-page</literal>, <literal>justify-spread?</literal></entry>
+            <entry><literal>#f</literal></entry></row>
+          <row><entry><literal>blank-back-page-model</literal>, <literal>blank-front-page-model</literal></entry>
+            <entry><literal>#f</literal></entry></row>
+          <row><entry><literal>first-page-type</literal></entry>
+            <entry><literal>'parent</literal></entry></row>
+          <row><entry><literal>binding-edge</literal></entry>
+            <entry><literal>'left</literal></entry></row>
+          <row><entry><literal>page-category</literal></entry>
+            <entry>keiner: Jeder Wert ist ein Fehler</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+
+  <section xml:id="ref-characteristics-passed">
+    <title>Übergangen</title>
+    <para><indexterm><primary>Merkmal</primary><secondary>übergangenes</secondary></indexterm>Die
+      Engine nimmt diese Merkmale an, prüft, ob ihre Werte von der richtigen
+      Art sind, vererbt sie und liefert sie auf Anfrage mit
+      <literal>inherited-</literal>. Im PDF bewirken sie nichts, und es gibt
+      keine Meldung.</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead><row><entry>Betrifft</entry><entry>Übergangen</entry></row></thead>
+        <tbody>
+          <row><entry>Schrift und Zeichen</entry>
+            <entry><literal>font-name</literal>, <literal>font-structure</literal>, <literal>font-proportionate-width</literal>, <literal>kern?</literal>, <literal>kern-mode</literal>, <literal>ligature?</literal>, <literal>escapement-space-before</literal>, <literal>escapement-space-after</literal>, <literal>inline-space-space</literal>, <literal>glyph-alignment-mode</literal>, <literal>glyph-subst-method</literal>, <literal>glyph-reorder-method</literal></entry></row>
+          <row><entry>Sprache und Schreibrichtung</entry>
+            <entry><literal>language</literal>, <literal>country</literal>, <literal>writing-mode</literal>, <literal>filling-direction</literal>, <literal>implicit-bidi-method</literal></entry></row>
+          <row><entry>Silbentrennung</entry>
+            <entry><literal>hyphenate?</literal>, <literal>hyphenation-keep</literal>, <literal>hyphenation-method</literal>, <literal>hyphenation-remain-char-count</literal>, <literal>hyphenation-push-char-count</literal></entry></row>
+          <row><entry>Absatz und Zeile</entry>
+            <entry><literal>last-line-quadding</literal>, <literal>last-line-end-indent</literal>, <literal>last-line-justify-limit</literal>, <literal>justify-glyph-space-max-add</literal>, <literal>justify-glyph-space-max-remove</literal>, <literal>hanging-punct?</literal>, <literal>inhibit-line-breaks?</literal>, <literal>line-breaking-method</literal>, <literal>line-composition-method</literal>, <literal>widow-count</literal>, <literal>orphan-count</literal>, <literal>start-margin</literal>, <literal>end-margin</literal></entry></row>
+          <row><entry>Leerraum und nummerierte Zeilen</entry>
+            <entry><literal>expand-tabs?</literal>, <literal>ignore-record-end?</literal>, <literal>asis-wrap-indent</literal>, <literal>numbered-lines?</literal>, <literal>line-number-side</literal>, <literal>line-number-sep</literal>, <literal>line-repeat</literal>, <literal>float-out-line-numbers?</literal></entry></row>
+          <row><entry>Gezeichnete Linien</entry>
+            <entry><literal>line-cap</literal>, <literal>line-join</literal>, <literal>line-sep</literal></entry></row>
+          <row><entry>Füllzeichen</entry>
+            <entry><literal>align-leader?</literal>, <literal>truncate-leader?</literal>, <literal>min-leader-repeat</literal></entry></row>
+          <row><entry>Kasten</entry>
+            <entry><literal>box-type</literal>, <literal>box-border-alignment</literal>, <literal>box-corner-radius</literal>, <literal>box-open-end?</literal>, <literal>box-size-before</literal>, <literal>box-size-after</literal>, <literal>background-layer</literal>, <literal>background-tile</literal></entry></row>
+          <row><entry>Tabelle</entry>
+            <entry><literal>border-alignment</literal>, <literal>border-omit-at-break?</literal>, <literal>border-priority</literal>, <literal>cell-crossed</literal>, <literal>table-auto-width-method</literal>, <literal>table-corner-radius</literal>, <literal>table-part-omit-middle-header?</literal>, <literal>table-part-omit-middle-footer?</literal></entry></row>
+          <row><entry>Neben dem Text</entry>
+            <entry><literal>marginalia-side</literal>, <literal>marginalia-sep</literal>, <literal>marginalia-keep-with-previous?</literal>, <literal>float-out-marginalia?</literal>, <literal>sideline-side</literal>, <literal>sideline-sep</literal>, <literal>float-out-sidelines?</literal></entry></row>
+          <row><entry>Spalten, Ebenen, Gliederung und Modi</entry>
+            <entry><literal>span-weak?</literal>, <literal>layer</literal>, <literal>heading-level</literal>, <literal>principal-mode-simultaneous?</literal></entry></row>
+          <row><entry>Formeln und Gitter</entry>
+            <entry><literal>math-display-mode</literal>, <literal>numerator-align</literal>, <literal>denominator-align</literal>, <literal>script-pre-align</literal>, <literal>script-post-align</literal>, <literal>script-mid-sup-align</literal>, <literal>script-mid-sub-align</literal>, <literal>grid-position-cell-type</literal>, <literal>grid-row-alignment</literal>, <literal>grid-column-alignment</literal>, <literal>grid-equidistant-rows?</literal>, <literal>grid-equidistant-columns?</literal></entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Der zweite Absatz ist hier genauso gesetzt wie der erste, und der
+      Kasten ist weder gezeichnet noch gefüllt:</para>
+    <programlisting language="dsssl">(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    left-margin: 50pt right-margin: 50pt top-margin: 20pt bottom-margin: 20pt
+    quadding: 'justify
+    (make paragraph (literal text))
+    (make paragraph hyphenate?: #t language: "EN" kern?: #t
+      last-line-quadding: 'justify last-line-end-indent: 50pt
+      widow-count: 5 hanging-punct?: #t
+      (literal text))
+    (make box box-type: 'both line-thickness: 2pt
+      (make paragraph (literal "in a box")))))</programlisting>
+    <screen>  text 50.0-250.0 y 29.9 Arial 10: "Some words of a paragraph that is set in"
+  text 50.0-250.0 y 41.9 Arial 10: "lines because it is long enough for that, and"
+  text 50.0-86.7 y 53.9 Arial 10: "justified."
+  text 50.0-250.0 y 65.9 Arial 10: "Some words of a paragraph that is set in"
+  text 50.0-250.0 y 77.9 Arial 10: "lines because it is long enough for that, and"
+  text 50.0-86.7 y 89.9 Arial 10: "justified."
+  text 50.0-85.0 y 101.9 Arial 10: "in a box"</screen>
+  </section>
+
+  <section xml:id="ref-characteristics-arguments">
+    <title>Nicht geerbte Merkmale einer Flow-Objekt-Klasse</title>
+    <para><indexterm><primary>Flow-Objekt-Klasse</primary><secondary>nicht geerbtes Merkmal</secondary></indexterm>Diese
+      Merkmale werden nicht vererbt: Sie zählen nur für das Flow-Objekt, an
+      dem sie stehen. Welche Klasse welche hat, steht in
+      <xref linkend="ref-classes"/>; hier steht, was das PDF-Backend mit
+      ihnen macht. Abgesetzt sind <literal>paragraph</literal>,
+      <literal>display-group</literal>, <literal>table</literal>,
+      <literal>rule</literal>, <literal>box</literal>,
+      <literal>external-graphic</literal> und
+      <literal>column-set-sequence</literal>; ein
+      <literal>table-part</literal> und ein
+      <literal>paragraph-break</literal> nehmen dieselben Merkmale an und
+      übergehen sie alle.</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead><row><entry>Merkmal</entry><entry>Klasse</entry><entry>Was es bewirkt</entry></row></thead>
+        <tbody>
+          <row><entry><literal>space-before</literal>, <literal>space-after</literal></entry>
+            <entry>alle abgesetzten</entry>
+            <entry>eine Länge oder ein <literal>display-space</literal>, von dem der Sollwert und <literal>conditional?</literal> gelesen werden; Mindestwert, Höchstwert, Priorität und <literal>force?</literal> werden übergangen</entry></row>
+          <row><entry><literal>keep-with-next?</literal></entry>
+            <entry>alle abgesetzten</entry>
+            <entry>hält einen Absatz, eine Linie oder eine Grafik auf der Seite des nächsten Flow-Objekts; bei einer Gruppe oder einem Kasten nur Text, der unmittelbar darin steht, keinen Absatz; eine Tabelle gar nicht (<xref linkend="pages-breaks-keep"/>)</entry></row>
+          <row><entry><literal>break-before</literal>, <literal>break-after</literal></entry>
+            <entry>alle abgesetzten</entry>
+            <entry><literal>'page</literal> und <literal>'column</literal>; jedes andere Symbol bewirkt nichts, wird aber an einer <literal>column-set-sequence</literal> gemeldet; <literal>#f</literal> wird abgelehnt</entry></row>
+          <row><entry><literal>keep</literal>, <literal>keep-with-previous?</literal>, <literal>position-preference</literal>, <literal>may-violate-keep-before?</literal>, <literal>may-violate-keep-after?</literal></entry>
+            <entry>alle abgesetzten</entry>
+            <entry>übergangen; an einer <literal>column-set-sequence</literal> werden alle außer <literal>keep-with-previous?</literal> als nicht unterstützt gemeldet (<xref linkend="pages-outside"/>)</entry></row>
+          <row><entry><literal>coalesce-id</literal></entry>
+            <entry><literal>display-group</literal></entry>
+            <entry>übergangen</entry></row>
+          <row><entry><literal>display?</literal></entry>
+            <entry><literal>box</literal>, <literal>external-graphic</literal></entry>
+            <entry>ob es für sich steht oder in der Zeile</entry></row>
+          <row><entry><literal>entity-system-id</literal>, <literal>scale</literal>, <literal>max-width</literal>, <literal>max-height</literal></entry>
+            <entry><literal>external-graphic</literal></entry>
+            <entry>die Datei und ihre Größe</entry></row>
+          <row><entry><literal>notation-system-id</literal>, <literal>position-point-x</literal>, <literal>position-point-y</literal>, <literal>escapement-direction</literal></entry>
+            <entry><literal>external-graphic</literal></entry>
+            <entry>übergangen</entry></row>
+          <row><entry><literal>orientation</literal></entry>
+            <entry><literal>rule</literal></entry>
+            <entry>nur <literal>'horizontal</literal>, der Anfangswert, wird gezeichnet</entry></row>
+          <row><entry><literal>length</literal></entry>
+            <entry><literal>rule</literal></entry>
+            <entry>die Länge der Linie; ohne Angabe der ganze Platz</entry></row>
+          <row><entry><literal>length</literal></entry>
+            <entry><literal>leader</literal></entry>
+            <entry>übergangen</entry></row>
+          <row><entry><literal>type</literal></entry>
+            <entry><literal>score</literal></entry>
+            <entry>wo die Linie liegt</entry></row>
+          <row><entry><literal>destination</literal></entry>
+            <entry><literal>link</literal></entry>
+            <entry>wird geöffnet, wenn es eine <literal>sgml-document-address</literal> ist</entry></row>
+          <row><entry><literal>break-before-priority</literal>, <literal>break-after-priority</literal></entry>
+            <entry><literal>box</literal>, <literal>character</literal>, <literal>external-graphic</literal>, <literal>leader</literal>, <literal>line-field</literal>, <literal>rule</literal></entry>
+            <entry>übergangen</entry></row>
+          <row><entry><literal>left-header</literal>, <literal>center-header</literal>, <literal>right-header</literal>, <literal>left-footer</literal>, <literal>center-footer</literal>, <literal>right-footer</literal></entry>
+            <entry><literal>simple-page-sequence</literal></entry>
+            <entry>die Teile der Kopf- und der Fußzeile</entry></row>
+          <row><entry><literal>table-width</literal></entry>
+            <entry><literal>table</literal></entry>
+            <entry>die Breite der Tabelle; <literal>#f</literal> ergibt nicht die kleinste Breite, sondern den ganzen Platz</entry></row>
+          <row><entry><literal>before-row-border</literal>, <literal>after-row-border</literal>, <literal>before-column-border</literal>, <literal>after-column-border</literal></entry>
+            <entry><literal>table</literal></entry>
+            <entry>ihre Rahmenlinien</entry></row>
+          <row><entry><literal>column-number</literal>, <literal>n-columns-spanned</literal></entry>
+            <entry><literal>table-column</literal>, <literal>table-cell</literal></entry>
+            <entry>die Spalte und über wie viele Spalten sich das Flow-Objekt erstreckt</entry></row>
+          <row><entry><literal>width</literal></entry>
+            <entry><literal>table-column</literal></entry>
+            <entry>die Breite der Spalte</entry></row>
+          <row><entry><literal>n-rows-spanned</literal>, <literal>starts-row?</literal>, <literal>ends-row?</literal></entry>
+            <entry><literal>table-cell</literal></entry>
+            <entry>die Tabellenzeilen, über die sich die Zelle erstreckt, und Tabellenzeilen, die nur aus Zellen gebildet werden</entry></row>
+          <row><entry><literal>multi-modes</literal></entry>
+            <entry><literal>multi-mode</literal></entry>
+            <entry><literal>'(#f)</literal> wird übergangen; bei einer Liste, die einen Modus nennt, bricht das Programm ab (<xref linkend="ref-classes-stops"/>)</entry></row>
+          <row><entry><literal>char</literal>, <literal>glyph-id</literal></entry>
+            <entry><literal>character</literal></entry>
+            <entry>mitsamt dem Flow-Objekt übergangen: Ein <literal>character</literal> setzt nichts. Schreiben Sie <literal>literal</literal></entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Auch die übrigen nicht geerbten Merkmale von
+      <literal>character</literal> (<literal>space?</literal>,
+      <literal>record-end?</literal>, <literal>input-tab?</literal>,
+      <literal>input-whitespace?</literal>, <literal>punct?</literal>,
+      <literal>drop-after-line-break?</literal>,
+      <literal>drop-unless-before-line-break?</literal>,
+      <literal>script</literal>, <literal>math-class</literal>,
+      <literal>math-font-posture</literal>,
+      <literal>stretch-factor</literal>) und die von
+      <literal>grid</literal>, <literal>grid-cell</literal> und
+      <literal>radical</literal> bewirken nichts.</para>
+  </section>
+</appendix>

@@ -1,0 +1,26 @@
+pages 4
+font Arial
+page labels from page 1: i, beginning at 1
+page labels from page 2: 1, beginning at 2
+page 1: 200.0 x 100.0
+  text 20.0-111.7 y 29.9 Arial 10: "heading is on page ii"
+  text 20.0-95.0 y 41.9 Arial 10: "end is on page iii"
+  text 98.9-101.1 y 93.9 Arial 10: "i"
+page 2: 200.0 x 100.0
+  text 20.0-36.7 y 29.9 Arial 10: "one"
+  text 20.0-35.5 y 41.9 Arial 10: "two"
+  text 20.0-42.8 y 53.9 Arial 10: "three"
+  text 20.0-37.2 y 65.9 Arial 10: "four"
+  text 20.0-65.0 y 77.9 Arial 10: "A heading"
+  text 97.2-102.8 y 93.9 Arial 10: "2"
+page 3: 200.0 x 100.0
+  text 20.0-48.9 y 29.9 Arial 10: "its text"
+  text 20.0-112.9 y 41.9 Arial 10: "heading is on page 2"
+  text 20.0-36.7 y 53.9 Arial 10: "one"
+  text 20.0-35.5 y 65.9 Arial 10: "two"
+  text 20.0-42.8 y 77.9 Arial 10: "three"
+  text 97.2-102.8 y 93.9 Arial 10: "3"
+page 4: 200.0 x 100.0
+  text 20.0-82.3 y 29.9 Arial 10: "This is page 3"
+  text 20.0-65.0 y 41.9 Arial 10: "A heading"
+  text 97.2-102.8 y 93.9 Arial 10: "4"

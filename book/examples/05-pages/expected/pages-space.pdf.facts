@@ -1,0 +1,7 @@
+pages 2
+font Arial
+page 1: 300.0 x 160.0
+  text 40.0-177.3 y 49.9 Arial 10: "dropped at the top: 10pt before"
+  text 40.0-189.0 y 73.9 Arial 10: "12pt after and 8pt before are 12pt"
+page 2: 300.0 x 160.0
+  text 40.0-144.5 y 59.9 Arial 10: "10pt that stay at the top"

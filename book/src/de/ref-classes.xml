@@ -1,0 +1,189 @@
+<appendix xml:id="ref-classes">
+  <title>Flow-Objekt-Klassen</title>
+  <para><indexterm><primary>Flow-Objekt-Klasse</primary><secondary>vollständige Liste</secondary></indexterm>Die Engine kennt 38 Flow-Objekt-Klassen der Norm, und jede lässt sich
+    ohne Deklaration erzeugen. Was daraus wird, ist Sache des Backends.
+    Dieser Anhang enthält sie alle, zuerst für <option>-t pdf</option>: 21
+    werden ganz oder eingeschränkt gesetzt, von 15 erscheint nur der Inhalt
+    und von zweien nichts. Der letzte Abschnitt handelt von den
+    Text-Backends. Die Klassen, die dazzle-net zum Schreiben von Dateien
+    hinzufügt, stehen in <xref linkend="ref-extensions-classes"/>.</para>
+
+  <section xml:id="ref-classes-set">
+    <title>Klassen, die gesetzt werden</title>
+    <para><indexterm><primary>Merkmale abgesetzter Flow-Objekte</primary></indexterm>Die dritte Spalte nennt, was an einem Flow-Objekt der Klasse gelesen
+      wird: zuerst seine nicht geerbten Merkmale, dann die geerbten, die nur
+      diese Klasse betreffen. Mit den <emphasis>Merkmalen abgesetzter
+      Flow-Objekte</emphasis> sind <literal>space-before</literal>,
+      <literal>space-after</literal>, <literal>break-before</literal>,
+      <literal>break-after</literal> und
+      <literal>keep-with-next?</literal> gemeint
+      (<xref linkend="pages-breaks"/>). Die übrigen nicht geerbten Merkmale,
+      die die Norm für eine Klasse vorsieht, werden angenommen und
+      übergangen; sie sind in
+      <xref linkend="ref-characteristics-arguments"/> aufgelistet.</para>
+    <section xml:id="ref-classes-set-pages">
+      <title>Seiten und Gruppen</title>
+      <informaltable>
+        <tgroup cols="4">
+          <colspec colwidth="4*"/><colspec colwidth="5*"/><colspec colwidth="6*"/><colspec colwidth="3*"/>
+          <thead><row><entry>Klasse</entry><entry>Im PDF</entry><entry>Was gelesen wird</entry><entry>Wo</entry></row></thead>
+          <tbody>
+            <row><entry><literal>simple-page-sequence</literal></entry><entry>gesetzt</entry><entry><literal>left-header</literal>, <literal>center-header</literal>, <literal>right-header</literal>, <literal>left-footer</literal>, <literal>center-footer</literal>, <literal>right-footer</literal>; die Größe und die Ränder der Seite, <literal>page-number-format</literal></entry><entry><xref linkend="pages-sequence"/>, <xref linkend="pages-headers"/></entry></row>
+            <row><entry><literal>page-sequence</literal></entry><entry>gesetzt</entry><entry><literal>initial-page-models</literal>, <literal>repeat-page-models</literal>, <literal>page-number-format</literal></entry><entry><xref linkend="pages-models"/></entry></row>
+            <row><entry><literal>column-set-sequence</literal></entry><entry>gesetzt; nicht in einer Zelle, einer Kopfzeile, einer Fußzeile oder einem anderen Spaltensatz</entry><entry><literal>column-set-model</literal>; die Merkmale abgesetzter Flow-Objekte</entry><entry><xref linkend="pages-columns"/></entry></row>
+            <row><entry><literal>display-group</literal></entry><entry>gesetzt</entry><entry>die Merkmale abgesetzter Flow-Objekte</entry><entry><xref linkend="pages-groups"/></entry></row>
+            <row><entry><literal>box</literal></entry><entry>eingeschränkt: Der Inhalt wird gesetzt wie der einer abgesetzten Gruppe oder, mit <literal>display?: #f</literal>, wie der einer Sequenz; keine Rahmenlinie, kein Hintergrund</entry><entry><literal>display?</literal>; die Merkmale abgesetzter Flow-Objekte</entry><entry><xref linkend="pages-groups"/></entry></row>
+            <row><entry><literal>scroll</literal></entry><entry>eingeschränkt: Der Inhalt wird als Folge von Blöcken gesetzt</entry><entry>nichts</entry><entry><xref linkend="pages-groups"/></entry></row>
+          </tbody>
+        </tgroup>
+      </informaltable>
+    </section>
+    <section xml:id="ref-classes-set-text">
+      <title>Text</title>
+      <informaltable>
+        <tgroup cols="4">
+          <colspec colwidth="4*"/><colspec colwidth="5*"/><colspec colwidth="6*"/><colspec colwidth="3*"/>
+          <thead><row><entry>Klasse</entry><entry>Im PDF</entry><entry>Was gelesen wird</entry><entry>Wo</entry></row></thead>
+          <tbody>
+            <row><entry><literal>paragraph</literal></entry><entry>gesetzt</entry><entry>die Merkmale abgesetzter Flow-Objekte; alles, was das Kapitel dazu nennt</entry><entry><xref linkend="text"/></entry></row>
+            <row><entry><literal>paragraph-break</literal></entry><entry>gesetzt: Der Text geht in einer neuen Zeile weiter, mit <literal>first-line-start-indent</literal></entry><entry>keine nicht geerbten Merkmale</entry><entry><xref linkend="text-paragraph-break"/></entry></row>
+            <row><entry><literal>sequence</literal></entry><entry>gesetzt: Was sie angibt, gilt für ihren Inhalt</entry><entry>nur geerbte Merkmale</entry><entry><xref linkend="pages-groups"/></entry></row>
+            <row><entry><literal>line-field</literal></entry><entry>gesetzt</entry><entry><literal>field-width</literal>, <literal>field-align</literal></entry><entry><xref linkend="text-field"/></entry></row>
+            <row><entry><literal>leader</literal></entry><entry>gesetzt: immer so breit, wie die Zeile Platz hat; nur der erste Text darin ist das Muster</entry><entry>keine nicht geerbten Merkmale; <literal>length</literal> wird übergangen</entry><entry><xref linkend="text-leader"/></entry></row>
+            <row><entry><literal>score</literal></entry><entry>gesetzt; ein Zeichen als <literal>type</literal> ergibt eine Linie unter dem Text; ohne <literal>type</literal> nur der Inhalt</entry><entry><literal>type</literal>, <literal>score-spaces?</literal>, <literal>line-dash</literal>, <literal>color</literal></entry><entry><xref linkend="text-score"/></entry></row>
+            <row><entry><literal>link</literal></entry><entry>gesetzt, wenn die <literal>destination</literal> eine <literal>sgml-document-address</literal> ist; bei jeder anderen nur der Inhalt</entry><entry><literal>destination</literal></entry><entry><xref linkend="text-link"/></entry></row>
+          </tbody>
+        </tgroup>
+      </informaltable>
+    </section>
+    <section xml:id="ref-classes-set-tables">
+      <title>Tabellen, Linien und Grafiken</title>
+      <informaltable>
+        <tgroup cols="4">
+          <colspec colwidth="4*"/><colspec colwidth="5*"/><colspec colwidth="6*"/><colspec colwidth="3*"/>
+          <thead><row><entry>Klasse</entry><entry>Im PDF</entry><entry>Was gelesen wird</entry><entry>Wo</entry></row></thead>
+          <tbody>
+            <row><entry><literal>table</literal></entry><entry>gesetzt</entry><entry><literal>table-width</literal>, <literal>before-row-border</literal>, <literal>after-row-border</literal>, <literal>before-column-border</literal>, <literal>after-column-border</literal>; die Merkmale abgesetzter Flow-Objekte außer <literal>keep-with-next?</literal>; <literal>table-border</literal>, <literal>display-alignment</literal>, <literal>start-indent</literal>, <literal>end-indent</literal></entry><entry><xref linkend="tables-widths"/>, <xref linkend="tables-borders"/></entry></row>
+            <row><entry><literal>table-part</literal></entry><entry>eingeschränkt: Kopf und Fuß gehören zur ganzen Tabelle</entry><entry>keine nicht geerbten Merkmale</entry><entry><xref linkend="tables-parts"/></entry></row>
+            <row><entry><literal>table-column</literal></entry><entry>gesetzt</entry><entry><literal>column-number</literal>, <literal>width</literal>; bei <literal>n-columns-spanned</literal> über 1 keine Breite</entry><entry><xref linkend="tables-widths"/></entry></row>
+            <row><entry><literal>table-row</literal></entry><entry>gesetzt</entry><entry><literal>min-row-height</literal>, <literal>row-height</literal>; alles Geerbte gelangt zu ihren Zellen</entry><entry><xref linkend="tables-cells"/>, <xref linkend="tables-heights"/></entry></row>
+            <row><entry><literal>table-cell</literal></entry><entry>gesetzt</entry><entry><literal>column-number</literal>, <literal>n-columns-spanned</literal>, <literal>n-rows-spanned</literal>, <literal>starts-row?</literal>, <literal>ends-row?</literal>; ihre Ränder, Rahmenlinien, <literal>background-color</literal>, <literal>cell-background?</literal>, <literal>cell-row-alignment</literal>, <literal>min-row-height</literal>, <literal>row-height</literal></entry><entry><xref linkend="tables-cells"/></entry></row>
+            <row><entry><literal>table-border</literal></entry><entry>gesetzt, als Wert für eine Rahmenlinie; als eigenständiges Flow-Objekt nichts</entry><entry><literal>border-present?</literal>, <literal>line-thickness</literal>, <literal>line-dash</literal>, <literal>color</literal></entry><entry><xref linkend="tables-borders"/></entry></row>
+            <row><entry><literal>rule</literal></entry><entry>eingeschränkt: waagerechte Linien, als Block</entry><entry><literal>orientation</literal>, <literal>length</literal>; die Merkmale abgesetzter Flow-Objekte; <literal>line-thickness</literal>, <literal>line-dash</literal>, <literal>color</literal>, <literal>display-alignment</literal>, die Einzüge</entry><entry><xref linkend="tables-rules"/></entry></row>
+            <row><entry><literal>external-graphic</literal></entry><entry>gesetzt, bei den Formaten, die PDFsharp liest</entry><entry><literal>entity-system-id</literal>, <literal>display?</literal>, <literal>scale</literal>, <literal>max-width</literal>, <literal>max-height</literal>; die Merkmale abgesetzter Flow-Objekte, <literal>display-alignment</literal>, die Einzüge; in einer Zeile <literal>position-point-shift</literal>, <literal>grows-line?</literal></entry><entry><xref linkend="tables-graphics"/></entry></row>
+          </tbody>
+        </tgroup>
+      </informaltable>
+    </section>
+  </section>
+
+  <section xml:id="ref-classes-content">
+    <title>Klassen, von denen nur der Inhalt erscheint</title>
+    <para><indexterm><primary>Flow-Objekt-Klasse</primary><secondary>übergangene</secondary></indexterm><indexterm><primary>Marginalie</primary></indexterm><indexterm><primary>Randstrich</primary></indexterm><indexterm><primary>Formel</primary></indexterm><indexterm><primary>Gitter</primary></indexterm>Der Inhalt dieser Klassen wird dort gesetzt, wo sie stehen, wie der
+      einer <literal>sequence</literal>. Gemeldet wird davon nichts.</para>
+    <informaltable>
+      <tgroup cols="2">
+        <colspec colwidth="2*"/><colspec colwidth="3*"/>
+        <thead><row><entry>Klasse</entry><entry>Was fehlt</entry></row></thead>
+        <tbody>
+          <row><entry><literal>marginalia</literal></entry><entry>der Platz im Rand: Der Inhalt steht im Text</entry></row>
+          <row><entry><literal>sideline</literal></entry><entry>der Strich neben dem Text</entry></row>
+          <row><entry><literal>multi-mode</literal></entry><entry>die Modi, unter denen gewählt wird; bei einem Modus, der in <literal>multi-modes</literal> genannt ist, bricht das Programm ab (<xref linkend="ref-classes-stops"/>)</entry></row>
+          <row><entry><literal>math-sequence</literal>, <literal>unmath</literal></entry><entry>der Formelsatz</entry></row>
+          <row><entry><literal>superscript</literal>, <literal>subscript</literal></entry><entry>die Verschiebung und die kleinere Schrift; <literal>position-point-shift</literal> an einer <literal>sequence</literal> verschiebt den Text (<xref linkend="text-shift"/>)</entry></row>
+          <row><entry><literal>fraction</literal>, <literal>script</literal>, <literal>mark</literal>, <literal>fence</literal>, <literal>radical</literal>, <literal>math-operator</literal></entry><entry>alles außer dem Inhalt ohne Etikett; bei Inhalt mit einem Etikett bricht das Programm ab (<xref linkend="ref-classes-stops"/>)</entry></row>
+          <row><entry><literal>grid</literal>, <literal>grid-cell</literal></entry><entry>das Gitter: Die Zellen folgen in der Zeile aufeinander</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>Flow-Objekt-Klasse</primary><secondary>unbekannte</secondary></indexterm>Dasselbe geschieht mit einer Klasse, die die Engine nicht kennt. Auch
+      einige der Norm gehören dazu: <literal>embedded-text</literal>,
+      <literal>included-container-area</literal>,
+      <literal>side-by-side</literal>,
+      <literal>side-by-side-item</literal>,
+      <literal>aligned-column</literal>,
+      <literal>glyph-annotation</literal>,
+      <literal>multi-line-inline-note</literal>,
+      <literal>emphasizing-mark</literal> und <literal>anchor</literal>.
+      Auch ein falsch geschriebener Name ist eine solche Klasse und kein
+      Fehler. Das folgende Beispiel erzeugt von jeder ein Flow-Objekt, mit
+      <literal>b</literal> als Inhalt zwischen <literal>a</literal> und
+      <literal>c</literal>:</para>
+    <screen>@@lines 10-reference/ref-classes-as-sequence.pdf.facts 4 28@@</screen>
+    <para><indexterm><primary>Flow-Objekt</primary><secondary>ohne Inhalt</secondary></indexterm>Ein Flow-Objekt, dessen Klasse Inhalt aufnimmt und dem keiner gegeben
+      wird, enthält die Kinder des aktuellen Elements. Das gilt auch für
+      Klassen, die die Engine nicht kennt; ein
+      <literal>(make anchor)</literal>, in der Norm leer, wiederholt darum
+      den Text seines Elements. Das Dokument enthält hier den Text
+      <literal>child</literal>:</para>
+    <programlisting language="dsssl">@@flines 10-reference/ref-classes-content.dsl 12 17@@</programlisting>
+    <screen>@@lines 10-reference/ref-classes-content.pdf.facts 4 6@@</screen>
+  </section>
+
+  <section xml:id="ref-classes-nothing">
+    <title>Klassen, von denen nichts erscheint</title>
+    <para><indexterm><primary><literal>character</literal></primary></indexterm><indexterm><primary><literal>alignment-point</literal></primary></indexterm>Zwei Klassen hinterlassen keine Spur:
+      <literal>alignment-point</literal> und <literal>character</literal>.
+      Die zweite ist eine Falle, denn
+      <literal>(make character char: #\b)</literal> sieht so aus, als setzte
+      es einen Buchstaben. Dafür ist aber
+      <literal>(literal "b")</literal> da. Auch eine Linie, die nicht
+      waagerecht ist, und eine <literal>table-border</literal> für sich
+      allein sind nicht zu sehen:</para>
+    <programlisting language="dsssl">@@flines 10-reference/ref-classes-nothing.dsl 11 22@@</programlisting>
+    <screen>@@lines 10-reference/ref-classes-nothing.pdf.facts 4 8@@</screen>
+  </section>
+
+  <section xml:id="ref-classes-stops">
+    <title>Was das Programm beendet</title>
+    <para><indexterm><primary>Port</primary></indexterm><indexterm><primary><literal>label</literal></primary></indexterm>Einige Klassen haben Ports, also Stellen für einen Teil ihres Inhalts,
+      an die ein <literal>label</literal> diesen Teil schickt: der Kopf eines
+      Tabellenteils, der Zähler eines Bruchs. Ein Backend muss die Ports
+      anbieten; dieses bietet nur die von <literal>table-part</literal> an. Ein
+      Etikett, für das keine der umgebenden Klassen einen Port hat, etwa ein
+      falsch geschriebenes, ist kein Fehler: Sein Inhalt wird dort gesetzt,
+      wo er steht. Inhalt für einen Port dagegen, den dieses Backend nicht
+      anbietet, und ein <literal>multi-mode</literal>, das in
+      <literal>multi-modes</literal> einen Modus nennt, beenden den Lauf mit
+      einer .NET-Ausnahme und ohne PDF:</para>
+    <screen>@@lines 10-reference/ref-classes-ports.out 1 14@@</screen>
+    <para><indexterm><primary>Tabellenzelle</primary><secondary>außerhalb einer Tabelle</secondary></indexterm>Dasselbe tun eine Zelle und eine Spalte, die in keiner Tabelle stehen.
+      Eine Tabellenzeile außerhalb einer Tabelle wird gemeldet, und was in
+      ihr steht, wird gesetzt; ein Tabellenteil außerhalb einer Tabelle ist
+      eine Sequenz:</para>
+    <screen>@@exp 10-reference/ref-classes-outside.out@@</screen>
+    <para><indexterm><primary>Ausnahme</primary></indexterm>Auch bei einer <literal>external-graphic</literal> ohne Dateinamen
+      bricht das Programm ab (<xref linkend="tables-graphics-names"/>),
+      ebenso bei einer Tabelle, die in einer Zeile eines Tabellenkopfs steht
+      und selbst einen Kopf hat (<xref linkend="tables-nested"/>), bei einer
+      <literal>column-set-sequence</literal> an einer Stelle, an der keine
+      stehen darf (<xref linkend="pages-columns"/>), bei einer Seite ohne
+      Modell (<xref linkend="pages-models"/>) und bei einem Dokument, von dem
+      gar nichts gesetzt wird (<xref linkend="pages-sequence"/>).</para>
+  </section>
+
+  <section xml:id="ref-classes-text">
+    <title>In der Textausgabe</title>
+    <para><indexterm><primary>Textausgabe</primary><secondary>Flow-Objekt-Klassen der Norm</secondary></indexterm>Mit <option>-t sgml</option> und <option>-t xml</option> hat keine
+      Klasse der Norm eine Bedeutung. Alle 38 werden angenommen, und der Text
+      in ihnen wird hintereinander geschrieben. Was keinen Text hat, schreibt
+      nichts: <literal>paragraph-break</literal>, <literal>rule</literal>,
+      <literal>external-graphic</literal>, <literal>character</literal>,
+      <literal>alignment-point</literal>, <literal>table-column</literal>,
+      <literal>table-border</literal>, eine Seitennummer. Die einzige Spur
+      ist das Ende eines <literal>paragraph</literal>, ein Zeilenvorschub in
+      der Standardausgabe, der aus einer Datei weggelassen wird
+      (<xref linkend="generate-typeset"/>). In einer Datei, die eine
+      <literal>entity</literal> schreibt, hinterlässt das Stylesheet</para>
+    <programlisting language="dsssl">@@flines 10-reference/ref-classes-text.dsl 14 36@@</programlisting>
+    <para>den folgenden Text:</para>
+    <screen>@@lines 10-reference/ref-classes-text.out 2 9@@</screen>
+    <para><indexterm><primary>Textausgabe</primary><secondary>Tabellenkopf</secondary></indexterm>Jeder Teil der Kopf- und der Fußzeile einer
+      <literal>simple-page-sequence</literal> wird viermal ausgegeben, und
+      zwar vor dem Inhalt. Ports gibt es hier überhaupt keine: Ein Kopf oder
+      ein Fuß in einem <literal>table-part</literal> ist für ein PDF richtig,
+      hier aber bricht das Programm dabei ab, mit derselben Ausnahme wie bei
+      einem Zähler.</para>
+    <screen>@@lines 10-reference/ref-classes-ports.out 15 16@@</screen>
+  </section>
+</appendix>

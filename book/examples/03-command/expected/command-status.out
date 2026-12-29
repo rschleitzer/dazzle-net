@@ -1,0 +1,27 @@
+$ dazzle -t pdf -o command-one.pdf -d command-page.dsl command-note.sgml
+[exit 0]
+$ dazzle -t pdf -o command-two.pdf -d command-page.dsl command-wrong.sgml
+dazzle:command-wrong.sgml:7:19:E: element 'B' undefined
+dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined
+[exit 1]
+$ dazzle -t pdf -o command-three.pdf -d command-missing.dsl command-note.sgml
+dazzle:E: cannot open command-missing.dsl (File not found)
+[exit 0]
+$ dazzle -t pdf -o command-four.pdf -d command-text.dsl command-note.sgml
+[exit 0]
+$ dazzle -t text -d command-text.dsl command-note.sgml
+Error: Unknown output type: text
+[exit 0]
+$ dazzle -c command-missing.cat -d command-text.dsl command-note.sgml
+dazzle:E: cannot open command-missing.cat (File not found)
+dazzle:E: cannot open command-missing.cat (File not found)
+[exit 1]
+$ dazzle -t pdf -o command-five.pdf -d command-page.dsl command-missing.sgml
+dazzle:E: cannot open command-missing.sgml (File not found)
+Unhandled exception. System.InvalidOperationException: Cannot save a PDF document with no pages.
+[exit 134]
+$ dazzle -t pdf -o command-missing/six.pdf -d command-page.dsl command-note.sgml
+Unhandled exception. System.IO.DirectoryNotFoundException: Could not find a part of the path './command-missing/six.pdf'.
+[exit 134]
+command-one.pdf
+command-two.pdf

@@ -1,0 +1,21 @@
+== step2/Article.cs
+public class Article
+{
+    public string Title { get; set; } = "";
+    public decimal Price { get; set; }
+}
+== step2/Customer.cs
+// Somebody who has bought something at least once.
+public class Customer
+{
+    public string Name { get; set; } = "";
+    public DateOnly Since { get; set; }
+    public List<Order> Orders { get; set; } = [];
+}
+== step2/Order.cs
+// What a customer wants, and how many of it.
+public class Order
+{
+    public Article Article { get; set; } = new();
+    public int Quantity { get; set; }
+}

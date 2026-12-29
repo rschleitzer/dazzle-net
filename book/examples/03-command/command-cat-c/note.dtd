@@ -1,0 +1,3 @@
+<!ELEMENT note - - (p+)>
+<!ELEMENT p    - - (#PCDATA)>
+<!ENTITY  from "directory c">

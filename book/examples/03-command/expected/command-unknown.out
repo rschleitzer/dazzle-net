@@ -1,0 +1,5 @@
+$ dazzle -Q -d command-text.dsl command-note.sgml
+dazzle:E: cannot open -d (File not found)
+dazzle:command-note.sgml:1:2:E: DOCTYPE declaration not allowed in document instance
+$ dazzle -d command-text.dsl -Q command-note.sgml
+[exit 0]

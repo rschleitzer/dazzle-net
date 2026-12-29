@@ -1,0 +1,28 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-85.0 y 29.9 Arial 10: "one two"
+  line 50.0 30.9 - 85.0 30.9 width 0.732
+  text 50.0-85.0 y 41.9 Arial 10: "one two"
+  line 50.0 39.3 - 85.0 39.3 width 0.732
+  text 50.0-85.0 y 53.9 Arial 10: "one two"
+  line 50.0 45.3 - 85.0 45.3 width 0.732
+  text 50.0-85.0 y 65.9 Arial 10: "one two"
+  line 50.0 69.9 - 85.0 69.9 width 0.732
+  text 50.0-66.7 y 77.9 Arial 10: "one"
+  line 50.0 78.9 - 66.7 78.9 width 0.732
+  text 69.5-85.0 y 77.9 Arial 10: "two"
+  line 69.5 78.9 - 85.0 78.9 width 0.732
+  text 50.0-85.0 y 89.9 Arial 10: "one two"
+  line 50.0 90.9 - 85.0 90.9 width 0.732
+  text 50.0-85.0 y 101.9 Arial 10: "one two"
+  line 50.0 102.9 - 85.0 102.9 width 0.732 dash 3 2
+  text 50.0-85.0 y 113.9 Arial 10: "one two"
+  line 50.0 114.9 - 85.0 114.9 width 0.732
+  text 50.0-63.9 y 125.9 Arial 10: "on:"
+  line 66.7 126.9 - 126.7 126.9 width 0.732
+  text 50.0-63.9 y 137.9 Arial 10: "on:"
+  text 108.3-126.7 y 137.9 Arial 10: "field"
+  line 66.7 138.9 - 126.7 138.9 width 0.732
+  text 50.0-85.0 y 149.9 Arial 10: "on: field"
+  line 66.7 150.9 - 85.0 150.9 width 0.732

@@ -1,0 +1,7 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 62.0-250.0 y 29.9 Arial 10: "The first text of the paragraph is long"
+  text 50.0-166.2 y 41.9 Arial 10: "enough for two of its lines."
+  text 62.0-117.0 y 53.9 Arial 10: "The second."
+  text 50.0-136.2 y 65.9 Arial 10: "Another paragraph."

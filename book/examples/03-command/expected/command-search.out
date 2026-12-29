@@ -1,0 +1,9 @@
+dazzle:command-text.dsl:2:72:E: cannot find style-sheet.dtd; tried ?
+dazzle:command-text.dsl:2:72:E: DTD did not contain element declaration for document type name
+dazzle:command-text.dsl:3:12:E: element 'STYLE-SHEET' undefined
+dazzle:command-text.dsl:3:33:E: element 'STYLE-SPECIFICATION' undefined
+dazzle:command-text.dsl:3:59:E: element 'STYLE-SPECIFICATION-BODY' undefined
+[exit 0]
+[exit 0]
+Found.
+Two.

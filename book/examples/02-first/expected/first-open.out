@@ -1,0 +1,3 @@
+dazzle:first-open.sgml:12:5:E: element 'PARA' not allowed here
+dazzle:first-open.sgml:13:6:W: end tag for 'PARA' omitted, but end tag minimization is - (MINUS)
+[exit 1]

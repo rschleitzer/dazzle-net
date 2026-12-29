@@ -1,0 +1,12 @@
+pages 1
+font Arial
+font Arial,Bold
+font Times New Roman
+font Times New Roman,Italic
+page 1: 595.3 x 841.9
+  text 72.0-84.8 y 81.9 Arial 10: "x x"
+  text 87.6-118.1 y 81.9 Arial,Bold 10: "x x x x"
+  text 72.0-106.6 y 93.4 Times New Roman 12: "upright"
+  text 109.7-173.3 y 93.4 Times New Roman,Italic 12: "italic oblique"
+  text 176.3-236.9 y 93.4 Times New Roman 12: "back-slanted"
+  text 72.0-134.8 y 105.9 Arial 10: "another family"

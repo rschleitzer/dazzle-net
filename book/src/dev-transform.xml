@@ -1,0 +1,407 @@
+<chapter xml:id="dev-transform">
+  <title>The Text Backend</title>
+  <para><indexterm significance="preferred"><primary>text backend</primary></indexterm><indexterm><primary><classname>TransformFOTBuilder</classname></primary></indexterm><indexterm><primary><filename>src/lib/TransformFOTBuilder.cs</filename></primary></indexterm>The backend for <option>-t sgml</option> and
+    <option>-t xml</option> is one file,
+    <filename>src/lib/TransformFOTBuilder.cs</filename>, and the whole of
+    the library <literal>Dazzle.Core</literal>. It has a builder,
+    <classname>TransformFOTBuilder</classname>, and eight small classes
+    for the eight flow object classes. Unlike the PDF backend it keeps
+    nothing but a line end that is due: every call of the engine writes at
+    once. What it writes is
+    the subject of <xref linkend="generate"/>; this chapter says how, and
+    how a class is added.</para>
+
+  <section xml:id="dev-transform-calls">
+    <title>From the Flow Object to the File</title>
+    <para><indexterm><primary>extension flow object class</primary><secondary>calls of the engine</secondary></indexterm>For a flow object of an extension class the engine has no method
+      of its own. It calls one of three, with the object:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row>
+            <entry>the engine calls</entry>
+            <entry>for</entry>
+            <entry>and the builder calls</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry><methodname>extension</methodname></entry>
+            <entry>a class without content</entry>
+            <entry><methodname>atomic</methodname> of the object</entry>
+          </row>
+          <row>
+            <entry><methodname>startExtension</methodname></entry>
+            <entry>a class with content, before it</entry>
+            <entry><methodname>start</methodname> of the object</entry>
+          </row>
+          <row>
+            <entry><methodname>endExtension</methodname></entry>
+            <entry>the same, behind it</entry>
+            <entry><methodname>end</methodname> of the object</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>The object hands itself on to a public method of the builder:
+      <classname>EntityFlowObj</classname> to
+      <methodname>startEntity</methodname> and
+      <methodname>endEntity</methodname>,
+      <classname>EmptyElementFlowObj</classname> to
+      <methodname>emptyElement</methodname>, and so on. So the class of
+      the flow object knows its characteristics, and the builder knows
+      how to write.</para>
+    <para>Of the methods the engine has for the standard, the builder
+      overrides few. <methodname>characters</methodname> and
+      <methodname>charactersFromNode</methodname>, which only calls it,
+      escape and write; <methodname>formattingInstruction</methodname>
+      writes without a look. <methodname>endParagraph</methodname>
+      writes a line feed. Display groups, scrolls and sequences do
+      nothing but keep their pair of
+      <methodname>start</methodname> and <methodname>end</methodname>.
+      Every other flow object of the standard falls to the engine's own
+      methods, which write nothing, and only the text in it
+      arrives.</para>
+  </section>
+
+  <section xml:id="dev-transform-streams">
+    <title>The Streams</title>
+    <para><indexterm><primary>text backend</primary><secondary>its streams</secondary></indexterm>All writing goes through the field
+      <property>os_</property>, a character stream of the parser's
+      library. There are two kinds of it:</para>
+    <itemizedlist>
+      <listitem>
+        <para>At first it is the standard output, made by
+          <code>makeStdOut</code> in the constructor: an encoder over a
+          byte stream with a buffer of 8192 bytes. Characters are written
+          as they are. With <option>-t xml</option> the constructor
+          writes the XML declaration into it.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>line end</primary><secondary>in a file</secondary></indexterm>In an <literal>entity</literal> it is a
+          <code>RecordOutputCharStream</code> over an encoder over a
+          file. This one translates: a carriage return becomes a line
+          feed, and a line feed is dropped.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>stack</primary><secondary>of open files</secondary></indexterm><methodname>startEntity</methodname> keeps the stream it finds
+      in an <classname>OpenFile</classname> and pushes that on
+      <property>openFileStack_</property>;
+      <methodname>endEntity</methodname> pops it, flushes and closes the
+      file, and takes the old stream back. That is all there is to an
+      <literal>entity</literal> in an <literal>entity</literal>. A second
+      stack, <property>directoryStack_</property>, has the paths of the
+      directories, each already joined to the one below it, so
+      <methodname>startEntity</methodname> looks at the top one only. An
+      absolute path wins by the rules of <code>Path.Combine</code>.</para>
+    <para>A path that fails is written to the standard error directly and
+      not through the messenger of the engine. It has no place in the
+      stylesheet, and the exit status does not know of it.</para>
+  </section>
+
+  <section xml:id="dev-transform-state">
+    <title>The Line End That Is Held Back</title>
+    <para><indexterm><primary>line end</primary><secondary>held back</secondary></indexterm><indexterm><primary>text backend</primary><secondary>its state</secondary></indexterm>SGML ignores a line end right behind a start tag and right
+      before an end tag, so a program that writes SGML has to know where
+      in an element a line end stands. The builder has a small state for
+      it, <property>state_</property>, with three values:</para>
+    <variablelist>
+      <varlistentry>
+        <term><constant>stateStartOfElement</constant></term>
+        <listitem>
+          <para>a start tag has been written, and since then nothing that
+            sets the state anew; a formatting instruction and an entity
+            reference do not. In what is written this state differs from
+            <constant>stateMiddle</constant> in nothing.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>statePendingRe</constant></term>
+        <listitem>
+          <para>a line end is due and not yet written.
+            <methodname>characters</methodname> sets it for a carriage
+            return in the text; an end tag, an empty element and a
+            processing instruction set it behind themselves.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>stateMiddle</constant></term>
+        <listitem>
+          <para>neither.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Whatever is written next calls
+      <methodname>flushPendingRe</methodname> first, which writes the
+      carriage return that is due.
+      <methodname>characters</methodname> calls it once, before its loop,
+      and not again inside. Hence what a user sees as an odd rule: a line
+      end in the middle of a string comes out behind the string, and a
+      second one while the first is due becomes a character reference
+      through <methodname>flushPendingReCharRef</methodname>, which takes
+      the place of both. Six files show the cases, each line feed printed
+      as <literal>$</literal>:</para>
+    <programlisting language="dsssl">@@flines 21-dev/dev-transform-line-ends.dsl 10 29@@</programlisting>
+    <screen>@@exp 21-dev/dev-transform-line-ends.out@@</screen>
+    <para>The first is a line end at the end of one string: right. The
+      second and third are strings with line ends inside. The fourth has
+      the line end an end tag brings, and one behind a start tag, which
+      is held back like any other. The fifth has it before an end tag;
+      it is written there, where SGML ignores it. The sixth is the line
+      feed the file stream drops.</para>
+  </section>
+
+  <section xml:id="dev-transform-two">
+    <title>The Engine's Own Backends</title>
+    <para><indexterm><primary>engine</primary><secondary>its own backends</secondary></indexterm>The package OpenJade has a
+      <classname>TransformFOTBuilder</classname> too, in the namespace
+      <code>OpenJade.Jade</code>, and the one here began as a copy of it.
+      The two write alike. This one has the stack of directories and the
+      class <literal>directory</literal>, and it is in this repository,
+      where it can be changed. The tool uses this one only:
+      <methodname>DazzleApp.makeFOTBuilder</methodname> makes it, and
+      gives the engine its table.</para>
+    <para>The classes of the flow objects have the same names in both as
+      well, and they do not mix: the engine's
+      <classname>TransformExtensionFlowObj</classname> expects the
+      engine's builder. A program that uses both namespaces writes the
+      names with <literal>Dazzle.</literal> before them, as the example
+      below does.</para>
+    <para>The engine's <code>SgmlFOTBuilder</code> is something else. It
+      writes the tree of flow objects itself as an SGML document,
+      paragraphs, tables and all. No output type of the tool leads to it,
+      nor to those for RTF, TeX, MIF and HTML the package has.</para>
+    <para><indexterm><primary><literal>formatting-instruction</literal></primary></indexterm>One of the eight classes is known to the engine without a
+      table: <literal>formatting-instruction</literal>. Under a backend
+      that does not have it in its table, as the PDF backend, the engine
+      calls <methodname>formattingInstruction</methodname> all the same,
+      which does nothing there.</para>
+  </section>
+
+  <section xml:id="dev-transform-adding">
+    <title>Adding a Flow Object Class</title>
+    <para><indexterm><primary>extension flow object class</primary><secondary>adding one</secondary></indexterm>A class is an object with four or five short methods and an
+      entry in the table. The example is a comment,
+      <literal>(make comment data: "...")</literal>. Its flow object has
+      one characteristic and no content:</para>
+    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 32 54@@</programlisting>
+    <variablelist>
+      <varlistentry>
+        <term>the base class</term>
+        <listitem>
+          <para><classname>TransformExtensionFlowObj</classname> for a
+            class without content, with
+            <methodname>atomic</methodname>;
+            <classname>TransformCompoundExtensionFlowObj</classname> for
+            one with content, with <methodname>start</methodname> and
+            <methodname>end</methodname>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><methodname>hasNIC</methodname></term>
+        <listitem>
+          <para><indexterm><primary>non-inherited characteristic</primary></indexterm><indexterm><primary><methodname>hasNIC</methodname></primary></indexterm>answers whether a name is a non-inherited
+            characteristic of the class. The engine asks it for each
+            keyword of a <literal>make</literal>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><methodname>setNIC</methodname></term>
+        <listitem>
+          <para><indexterm><primary><methodname>setNIC</methodname></primary></indexterm>takes the value. It comes as an
+            <code>IExtensionFlowObjValue</code>, which converts itself:
+            <code>convertString</code>, <code>convertBoolean</code>,
+            <code>convertStringList</code> and
+            <code>convertStringPairList</code>. If the value is of
+            another type, the method reports it with the place in the
+            stylesheet and answers false. As a string
+            <literal>#f</literal> is the empty one and a symbol its
+            name, both without a message.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><methodname>copy</methodname></term>
+        <listitem>
+          <para>makes an object with the same values.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>In the repository the class goes to the end of
+      <filename>src/lib/TransformFOTBuilder.cs</filename>, its entry into
+      <methodname>GetExtensions</methodname>, and
+      <methodname>atomic</methodname> into a method of the builder, if it
+      has more to write than one string; what such a method keeps to is in
+      <xref linkend="dev-transform-pending"/> and
+      <xref linkend="dev-transform-cr"/>. The tool needs no change. The
+      class is then described in <xref linkend="ref-extensions"/> and
+      <xref linkend="generate"/>, with an example.</para>
+    <para><indexterm><primary>public identifier</primary></indexterm>A program can also add a class from outside, without a change of
+      the library, because the methods of the builder are public. The
+      example does that. It is an application of the engine like
+      <classname>DazzleApp</classname>, and its table is that of the
+      library with two entries more:</para>
+    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 8 30@@</programlisting>
+    <para>The second entry is an <literal>element</literal> that takes its
+      attributes. The builder can write them:
+      <classname>ElementNIC</classname> has a list for names and values in
+      turn, and <methodname>startElement</methodname> writes it, escaped.
+      Only <classname>ElementFlowObj</classname> and
+      <classname>EmptyElementFlowObj</classname> never fill it. This
+      class does, and is otherwise the same:</para>
+    <programlisting language="csharp">@@flines 21-dev/dev-transform-comment.cs 56 84@@</programlisting>
+    <programlisting language="dsssl">@@flines 21-dev/dev-transform-comment.dsl 5 19@@</programlisting>
+    <screen>@@exp 21-dev/dev-transform-comment.out@@</screen>
+  </section>
+
+  <section xml:id="dev-transform-unused">
+    <title>What Is There and Not Used</title>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>standard output</primary></indexterm>Nobody flushes the standard output. The builder has no
+          method for the end of the run, and
+          <methodname>DazzleApp.processGrove</methodname> finishes the
+          PDF builder only. What is left in the two buffers when the
+          process ends is lost: the last part of the output, or all of
+          it if it is shorter than a buffer.</para>
+      </listitem>
+      <listitem>
+        <para><property>options_</property> holds what
+          <classname>DazzleApp</classname> cuts from the output type
+          behind a hyphen, and nothing reads it.</para>
+      </listitem>
+      <listitem>
+        <para><property>preserveSdata_</property>, its stack and
+          <methodname>setPreserveSdata</methodname> are kept through
+          every flow object and asked by none. No entry of the table has
+          a setter that would call the method.</para>
+      </listitem>
+      <listitem>
+        <para>The option <option>-o</option> is not handed to this
+          backend.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="dev-transform-must">
+    <title>What Must Hold</title>
+
+    <section xml:id="dev-transform-copy">
+      <title>A Copy Has Every Value</title>
+      <para><indexterm><primary>copy of a flow object</primary></indexterm><indexterm><primary><methodname>copy</methodname></primary></indexterm>Each characteristic that <methodname>setNIC</methodname>
+        takes is copied by <methodname>copy</methodname>, a list as a new
+        list. The engine takes the object in the table as a pattern. It
+        sets the characteristics whose values are constants once, when
+        the stylesheet is read, and copies that object each time the
+        <literal>make</literal> is evaluated; values that have to be
+        computed are set on the copy.</para>
+      <para>So a characteristic that is forgotten in
+        <methodname>copy</methodname> works in a test where its value is
+        computed, <literal>(attribute-string "date")</literal>, and is
+        empty where it is a constant. A test has one of each, as
+        <literal>dev-transform-comment</literal> does: the attributes of
+        <literal>memo</literal> are computed, those of
+        <literal>mark</literal> are constant.</para>
+    </section>
+
+    <section xml:id="dev-transform-names">
+      <title>Every Characteristic Is Named Twice</title>
+      <para><indexterm><primary><methodname>hasNIC</methodname></primary></indexterm><indexterm><primary><methodname>setNIC</methodname></primary></indexterm>A name <methodname>setNIC</methodname> knows is one
+        <methodname>hasNIC</methodname> says yes to, and the other way
+        round. Where <methodname>hasNIC</methodname> says no, the value
+        is never handed over, and nobody is told: the engine passes over
+        a keyword it does not know. Where it says yes and
+        <methodname>setNIC</methodname> does nothing, the stylesheet has
+        a characteristic that is accepted and has no effect;
+        <literal>attributes:</literal> is one
+        (<literal>generate-attributes</literal>).</para>
+    </section>
+
+    <section xml:id="dev-transform-base">
+      <title>The Base Class Says Whether There Is Content</title>
+      <para>The engine asks the object in the table whether it is a
+        compound one, and that is decided by the base class alone. A
+        class derived from
+        <classname>TransformExtensionFlowObj</classname> that should
+        have content loses it without a word, as the content of an
+        <literal>empty-element</literal> is lost
+        (<literal>generate-silent</literal>).</para>
+    </section>
+
+    <section xml:id="dev-transform-pubid">
+      <title>A Public Identifier Stays</title>
+      <para><indexterm><primary>public identifier</primary></indexterm>The identifiers are compared character by character, and one
+        that matches none makes a class that writes nothing but its
+        content, without a message. An identifier that is changed breaks
+        every stylesheet that declares it, silently. The seven of James
+        Clark are those of Jade, so that its stylesheets run here; a
+        class of this project has <literal>Dazzle</literal> as its owner.
+        An entry without an identifier ends the search: what stands
+        behind it in the table is not found.</para>
+    </section>
+
+    <section xml:id="dev-transform-pending">
+      <title>What Writes, Writes the Line End That Is Due</title>
+      <para><indexterm><primary><methodname>flushPendingRe</methodname></primary></indexterm>A method of the builder that writes calls
+        <methodname>flushPendingRe</methodname> before its first
+        character, also when it opens or closes a file. The state belongs
+        to the builder and not to the file. A line end that is due when
+        a file is opened belongs to the outer one, and
+        <methodname>startEntity</methodname> writes it before it changes
+        the stream; <methodname>endEntity</methodname> writes that of the
+        inner file before it closes it. Without the call the line end
+        comes out later, in another file.
+        <methodname>endParagraph</methodname> is the exception: it
+        writes its line feed without the call, which shows on the
+        standard output only.
+        <literal>dev-transform-line-ends</literal> and
+        <literal>generate-paths</literal> hold the places.</para>
+    </section>
+
+    <section xml:id="dev-transform-cr">
+      <title>A Line End for a File Is a Carriage Return</title>
+      <para><indexterm><primary>line end</primary><secondary>in a file</secondary></indexterm>The stream of a file drops line feeds. A line end that is to
+        be seen in a file is written as <literal>\r</literal>. The line
+        feed behind a document type declaration and that of
+        <methodname>endParagraph</methodname> are seen on the standard
+        output only: in the output of
+        <literal>generate-classes</literal> the element stands on the
+        line of the declaration.</para>
+    </section>
+
+    <section xml:id="dev-transform-pairs">
+      <title>What Fails Is Pushed All the Same</title>
+      <para><indexterm><primary>stack</primary><secondary>and an error</secondary></indexterm><methodname>startEntity</methodname> and
+        <methodname>startDirectory</methodname> push on their stacks
+        whether the file or the directory could be made or not, because
+        the engine calls the method for the end in either case. An early
+        <literal>return</literal> before the push would make the end pop
+        what belongs to the outer object, and the rest of the run would
+        go to the wrong file or directory. What
+        <methodname>startEntity</methodname> does not do after a failure
+        is change the stream, so the content goes to where the output
+        went before (<literal>generate-lost</literal>).</para>
+    </section>
+
+    <section xml:id="dev-transform-flush">
+      <title>A File Is Flushed From the Outside In</title>
+      <para>There are three buffers between a character and the disk: of
+        the translating stream, of the encoder and of the file.
+        <methodname>endEntity</methodname> flushes the outermost, which
+        hands on to the next, and then closes the file, which empties its
+        own buffer only. Closing alone would lose what the two others
+        hold. The standard output is where nobody does this
+        (<literal>generate-output</literal>).</para>
+    </section>
+
+    <section xml:id="dev-transform-raw">
+      <title>Text Is Escaped, Instructions Are Not</title>
+      <para><indexterm><primary>escaping</primary></indexterm>Everything that is text goes through
+        <methodname>characters</methodname>, and
+        <methodname>formattingInstruction</methodname> changes nothing.
+        Generators of program code are built on the second half of this
+        rule: an escape or a line end that is added there appears in
+        every file they write. <literal>generate-shop-run</literal> holds
+        it, since its result is compiled.</para>
+    </section>
+  </section>
+</chapter>

@@ -1,0 +1,7 @@
+<!DOCTYPE note [
+<!ELEMENT note - - (p+)>
+<!ELEMENT p    - - (#PCDATA)>
+<!ENTITY  unit "<b>km</b>">
+]>
+<note><p>One &unit;.</p>
+<q>Two.</q></note>

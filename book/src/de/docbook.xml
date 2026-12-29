@@ -1,0 +1,229 @@
+<chapter xml:id="docbook">
+  <title>DocBook setzen</title>
+  <para><indexterm significance="preferred"><primary>DocBook</primary></indexterm>DocBook ist ein Dokumenttyp für Bücher und Artikel. Zwei Sammlungen von
+    DSSSL-Stylesheets dafür wurden mit dazzle-net ausprobiert: die von Norman
+    Walsh, deren letzte Version 1.79 ist, und die neueren von dazy, die
+    DocBook 5.2 lesen. Keine von beiden wird mit dazzle-net ausgeliefert.
+    Dieses Kapitel sagt, was jede von ihnen erzeugt, was dafür zu tun ist
+    und wann die Portierung nach Scaly das bessere Werkzeug ist.</para>
+  <informaltable>
+    <tgroup cols="4">
+      <colspec colwidth="1*"/><colspec colwidth="1*"/><colspec colwidth="1*"/><colspec colwidth="1*"/>
+      <thead>
+        <row><entry>Stylesheets</entry><entry>PDF</entry><entry>HTML</entry><entry>Mit der Bibliothek</entry></row>
+      </thead>
+      <tbody>
+        <row>
+          <entry>Walsh 1.79</entry>
+          <entry>unverändert</entry>
+          <entry>nein</entry>
+          <entry>nein</entry>
+        </row>
+        <row>
+          <entry>dazy, Version 17</entry>
+          <entry>mit zwei Änderungen und einem kurzen Stylesheet darüber</entry>
+          <entry>nein</entry>
+          <entry>nein</entry>
+        </row>
+      </tbody>
+    </tgroup>
+  </informaltable>
+  <para>Die Bibliothek scheidet aus, weil
+    <classname>DssslProcessor</classname> bei der ersten Meldung mit einer
+    Ausnahme endet (<xref linkend="library-errors"/>) und beide Sammlungen
+    Meldungen auslösen, die nicht schaden; außerdem fehlen ihr Prozeduren,
+    die beide brauchen (<xref linkend="library-builtins"/>). Ein Programm,
+    das DocBook setzt, ruft den Befehl auf.</para>
+
+  <section xml:id="docbook-walsh">
+    <title>Die Stylesheets von Norman Walsh</title>
+    <para><indexterm><primary>DocBook</primary><secondary>Stylesheets von Norman Walsh</secondary></indexterm>Das Stylesheet für den Druck aus der Version 1.79 funktioniert ohne
+      eine Änderung. Liegt das Verzeichnis der Stylesheets als
+      <filename role="made">docbook-dsssl</filename> neben dem Dokument, setzt
+      dieser Aufruf ein Buch in XML:</para>
+    <programlisting language="sh">export SP_ENCODING=utf-8
+dazzle -t pdf -o book.pdf -d docbook-dsssl/print/docbook.dsl xml.dcl book.xml</programlisting>
+    <para>Dabei ist <filename role="made">xml.dcl</filename> die Deklaration
+      für XML, die mit dazzle-net kommt (<xref linkend="command-xml"/>). So
+      gesetzt, ergibt <filename>docs/dazzle.xml</filename> fünfzehn Seiten
+      mit Inhaltsverzeichnis, nummerierten Kapiteln und Abschnitten,
+      Tabellen, Listen und Listings; ein kleineres Buch enthielt außerdem
+      Listen in Listen, eine Anmerkung, eine Abbildung samt
+      Abbildungsverzeichnis und Verweise. Die Portierung nach Scaly kommt auf
+      dieselbe Seitenzahl.</para>
+    <para>Womit zu rechnen ist:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>DocBook</primary><secondary>Dokumenttyp</secondary></indexterm>Das Dokument muss nach einer DTD gültig sein, die der Parser lesen
+          kann. Die Stylesheets sind älter als DocBook 5 und kennen die
+          Elemente nicht, die damit hinzugekommen sind.
+          <filename>docs/dazzle.xml</filename> ist DocBook 5 und liegt neben
+          einer DTD, <filename>docs/docbook.dtd</filename>.</para>
+      </listitem>
+      <listitem>
+        <para>Es kommen Meldungen über eine Datei
+          <filename role="made">iso8879/catalog</filename>, die sich nicht
+          öffnen lässt, und über Entitätsmengen namens
+          <literal>ISO 8879:1986//ENTITIES</literal>: Die Dateien mancher
+          Sprachen binden die Zeichenentitäten von SGML ein, die ein eigenes
+          Paket sind. Die Dateien für Englisch und Deutsch brauchen
+          keine.</para>
+      </listitem>
+      <listitem>
+        <para>Einige Meldungen <literal>notAString</literal> (keine
+          Zeichenkette) kommen von den Stylesheets selbst.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Fußnote</primary></indexterm>Der Text einer Fußnote steht nicht auf den Seiten, nur ihre
+          Nummer. Die Portierung nach Scaly lässt ihn, ebenso aufgerufen,
+          auch weg.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Seitennummer</primary><secondary>im Inhaltsverzeichnis</secondary></indexterm>Im Inhaltsverzeichnis sind die Seitennummern römisch. Es steht auf
+          Seiten, die i, ii, iii gezählt werden, und dazzle-net schreibt die
+          Nummer einer anderen Seite in der Zählart der Seite, die gerade
+          gesetzt wird (<xref linkend="pages-numbers-node"/>).</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Katalog</primary><secondary><literal>SGMLDECL</literal></secondary></indexterm>Ein Katalog mit einer Zeile <literal>SGMLDECL</literal> für die
+          Deklaration für XML darf nicht mit <option>-c</option> angegeben
+          werden: Er gilt auch für die Stylesheets, und die sind SGML. Der
+          Lauf meldet dann Fehler wie
+          <literal>element 'style-sheet' undefined</literal> (Element nicht
+          definiert) und schreibt kein PDF. Geben Sie stattdessen
+          <filename role="made">xml.dcl</filename> vor dem Dokument an.
+          <filename>docs/catalog</filename> ist ein solcher Katalog.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="docbook-dazy">
+    <title>Die Stylesheets von dazy</title>
+    <para><indexterm><primary>dazy</primary></indexterm><indexterm><primary>Ausstattung</primary></indexterm>dazy, ein Editor für Dokumente, hat eine Ausstattung für DocBook: den
+      Dokumenttyp als DTD, einen Katalog, die Deklaration für XML und
+      Stylesheets für den Druck und für HTML. Ein Skript aus seinen Quellen, <literal>https://github.com/rschleitzer/dazy</literal>, legt eine Kopie in ein Verzeichnis:</para>
+    <programlisting language="sh">python3 dazy/docbook/outfit.py docbook</programlisting>
+    <para>Die Stylesheets sind für die Portierung nach Scaly geschrieben.
+      Nimmt man sie, wie sie sind, setzt dazzle-net damit zwar eine Seite,
+      aber sie stimmt nicht: Den Listenpunkten fehlen die Zeichen, ein
+      Verweis ist leer, eine Fußnote steht mitten im Satz, Überschriften
+      sind kaum größer als der Text; und bei einer Tabelle mit einem
+      <literal>colspec</literal> endet der Lauf nicht und braucht immer mehr
+      Speicher. Vom folgenden Artikel, ohne seine beiden
+      <literal>colspec</literal> gesetzt,</para>
+    <programlisting language="xml">@@file 08-docbook/docbook-article.xml@@</programlisting>
+    <para>sieht der erste Satz so aus:</para>
+    <screen>@@wlines 08-docbook/docbook-alone.pdf.facts 11 11@@</screen>
+
+    <section xml:id="docbook-dazy-recipe">
+      <title>Womit sie funktionieren</title>
+      <para>Es gibt nur wenige Ursachen: Prozeduren, die die Stylesheets
+        aufrufen, fehlen in der Engine; eine, <literal>preced</literal>,
+        liefert etwas anderes, als die Norm sagt; die Form
+        <literal>(with-mode #f ...)</literal> wird nicht gelesen; und mit
+        einem Einzug, der als bloße Länge geschrieben ist, lässt sich nicht
+        rechnen. Gegen die erste und die letzte Ursache hilft ein
+        Stylesheet:</para>
+      <programlisting language="dsssl">@@file 08-docbook/docbook-supply.dsl@@</programlisting>
+      <para>Das Stylesheet, mit dem der Lauf gestartet wird, bindet dieses
+        und das der Ausstattung ein. Es ist auch die Stelle für alles, was Sie
+        anders haben wollen; schreiben Sie es dort als Definitionen:</para>
+      <programlisting language="dsssl">@@file 08-docbook/docbook-print.dsl@@</programlisting>
+      <para>Die beiden anderen Ursachen werden in der Kopie der Ausstattung
+        behoben, denn ein Stylesheet kann eine Prozedur der Engine nicht
+        ersetzen. Das ist der ganze Lauf:</para>
+      <programlisting language="sh">@@flines 08-docbook/docbook-print.cmd 3 11@@</programlisting>
+      <para>Die Variable <envar>DAZY_OUTFIT</envar> steht für den Pfad des
+        Skripts. In den Meldungen geht es um den Wert
+        <literal>#f</literal>, den die Engine bei zwei Merkmalen ablehnt,
+        obwohl er dort ohnehin der Anfangswert ist:</para>
+      <screen>@@exp 08-docbook/docbook-print.out@@</screen>
+      <para>Die Seite hat jetzt die Nummern, die Verweise, die Zeichen der
+        Listenpunkte und am Ende die Fußnote unter einer Linie. Ihre ersten
+        Textzeilen:</para>
+      <screen>@@wlines 08-docbook/docbook-article.pdf.facts 9 21@@</screen>
+    </section>
+
+    <section xml:id="docbook-dazy-book">
+      <title>Ein wirkliches Buch</title>
+      <para>Die Reihe der drei Bücher zum Scaly-Paket pdf, in DocBook 5.2,
+        wurde nach demselben Rezept vollständig gesetzt, auf 144 Seiten:
+        Titelseiten, Inhaltsverzeichnis, Tabellen über mehrere Seiten,
+        Listings, ein Stichwortverzeichnis in zwei Spalten. Folgendes war
+        nicht so, wie es sein sollte:</para>
+      <itemizedlist>
+        <listitem>
+          <para>Im Inhaltsverzeichnis steht bei jedem Teil, jedem Kapitel und
+            jedem Stichwortverzeichnis die Seite <literal>00</literal>. Diese
+            Elemente erzeugen ihre eigene Seitenfolge, und die Seite eines solchen Elements ist nicht bekannt (<xref linkend="pages-numbers-node"/>). Bei den Abschnitten
+            stehen die Seitennummern, in römischen Ziffern.</para>
+        </listitem>
+        <listitem>
+          <para>Die Seiten werden von der Titelseite an durchgezählt:
+            <literal>page-number-restart?</literal> bleibt ohne
+            Wirkung.</para>
+        </listitem>
+        <listitem>
+          <para>Der Kolumnentitel ist auf vielen Seiten abgeschnitten:
+            <quote>Chapter 1. T</quote>.</para>
+        </listitem>
+        <listitem>
+          <para>Ein langer Name in einer schmalen Tabellenspalte wird nicht
+            umbrochen und ragt in die nächste Zelle hinein.</para>
+        </listitem>
+        <listitem>
+          <para><indexterm><primary>Gliederung</primary></indexterm>Es gibt keine Links innerhalb des PDF und keine
+            Gliederung.</para>
+        </listitem>
+      </itemizedlist>
+      <para><indexterm><primary>Formel</primary></indexterm>Eine Formel in MathML mit einem Bruch, für sich allein
+        ausprobiert, beendet den Lauf mit einer Ausnahme und ohne PDF
+        (<xref linkend="ref-classes-stops"/>). Auf einem bestimmten Rechner
+        brauchte die Reihe zwischen 12 und 24 Sekunden; die Portierung nach
+        Scaly setzte sie dort, mit unveränderter Ausstattung, in weniger als
+        einer Sekunde, auf 141 Seiten.</para>
+    </section>
+  </section>
+
+  <section xml:id="docbook-html">
+    <title>HTML</title>
+    <para><indexterm significance="preferred"><primary>HTML</primary></indexterm><indexterm><primary>Attribut</primary><secondary>eines geschriebenen Elements</secondary></indexterm>Keine der beiden Sammlungen ergibt brauchbares HTML. Die Stylesheets
+      schreiben ein Element von HTML mit der Flow-Objekt-Klasse
+      <literal>element</literal> und seine Attribute mit
+      <literal>attributes:</literal>, und dieses Merkmal wird angenommen,
+      aber nicht geschrieben (<xref linkend="generate-attributes"/>). Nimmt man
+      statt des Stylesheets der Ausstattung für den Druck das für HTML und
+      dazu <option>-t sgml</option>, beginnt eine Seite so:</para>
+    <screen>@@lines 08-docbook/docbook-html.out 2 14@@</screen>
+    <para>Die Struktur und der Text sind da; aber kein Link hat eine Adresse,
+      und es gibt weder eine Stilvorlage noch eine Klasse. Noch zwei Dinge,
+      die die Ausstattung verlangt, fehlen: Der Ausgabetyp
+      <literal>sgml-html</literal>, der Zeilenenden so schreibt, wie HTML sie
+      verlangt, wird zwar angenommen, aber dazzle-net schreibt wie mit
+      <literal>sgml</literal>. Und die Flow-Objekt-Klasse
+      <literal>file-copy</literal>, die die Bilder kopiert, gibt es
+      nicht.</para>
+  </section>
+
+  <section xml:id="docbook-which">
+    <title>Welcher Weg der richtige ist</title>
+    <itemizedlist>
+      <listitem>
+        <para>Ein Dokument in DocBook 4 oder in dem Teil von DocBook 5, der
+          gleich geblieben ist, soll als PDF gesetzt werden, und .NET ist zur
+          Hand: die Stylesheets von Walsh mit dazzle-net.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>dazzle, die Portierung nach Scaly</primary><secondary>für DocBook</secondary></indexterm>Bücher in DocBook 5.2, HTML, Fußnoten am Fuß der Seite, Links und
+          eine Gliederung im PDF, Formeln: die Portierung nach Scaly. Die
+          Ausstattung ist für sie gemacht und braucht dort keine
+          Änderung.</para>
+      </listitem>
+      <listitem>
+        <para>Berichte oder Briefe, die ein Programm erzeugt: ein kleiner
+          eigener Dokumenttyp und ein Stylesheet dafür, wie in den anderen
+          Kapiteln, und nicht DocBook.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+</chapter>

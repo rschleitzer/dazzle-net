@@ -1,0 +1,6 @@
+pages 1
+font Arial
+page 1: 300.0 x 600.0
+  text 20.0-89.5 y 29.9 Arial 10: "sequence: child"
+  text 20.0-76.7 y 41.9 Arial 10: "anchor: child"
+  text 20.0-53.3 y 53.9 Arial 10: "anchor:"

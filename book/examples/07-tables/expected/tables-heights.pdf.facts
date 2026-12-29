@@ -1,0 +1,17 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-104.5 y 59.9 Arial 10: "at least 20pt"
+  line 50.0 50.0 - 250.0 50.0 width 1
+  text 50.0-55.6 y 79.9 Arial 10: "1"
+  text 50.0-55.6 y 91.9 Arial 10: "2"
+  text 50.0-55.6 y 103.9 Arial 10: "3"
+  line 50.0 70.0 - 250.0 70.0 width 1
+  text 50.0-55.6 y 115.9 Arial 10: "4"
+  text 50.0-55.6 y 127.9 Arial 10: "5"
+  text 50.0-55.6 y 139.9 Arial 10: "6"
+  line 50.0 106.0 - 250.0 106.0 width 1
+  text 50.0-96.7 y 135.9 Arial 10: "a cell asks"
+  line 50.0 126.0 - 250.0 126.0 width 1
+  text 50.0-65.5 y 175.9 Arial 10: "last"
+  line 50.0 166.0 - 250.0 166.0 width 1

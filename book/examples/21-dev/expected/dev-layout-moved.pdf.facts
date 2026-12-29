@@ -1,0 +1,17 @@
+pages 4
+font Arial
+page 1: 200.0 x 100.0
+  text 20.0-55.0 y 29.9 Arial 10: "In place"
+  text 20.0-48.9 y 47.9 Arial 10: "its text"
+  text 20.0-42.8 y 59.9 Arial 10: "three"
+page 2: 200.0 x 100.0
+  text 20.0-50.0 y 29.9 Arial 10: "Moved"
+  text 20.0-48.9 y 41.9 Arial 10: "its text"
+page 3: 200.0 x 100.0
+  text 20.0-36.7 y 29.9 Arial 10: "one"
+  text 20.0-35.5 y 41.9 Arial 10: "two"
+  text 20.0-38.9 y 53.9 Arial 10: "kept"
+  text 20.0-38.9 y 65.9 Arial 10: "kept"
+  text 20.0-38.9 y 77.9 Arial 10: "kept"
+page 4: 200.0 x 100.0
+  text 20.0-55.6 y 29.9 Arial 10: "the next"

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE set PUBLIC "-//dazy//DTD DocBook V5.2.1-Based Variant dazy V1.0//EN"
+  "docbook/dazy.dtd" [
+  <!ENTITY install-what SYSTEM "chapters/de/install-what.xml">
+  <!ENTITY install-tool SYSTEM "chapters/de/install-tool.xml">
+  <!ENTITY install-project SYSTEM "chapters/de/install-project.xml">
+  <!ENTITY install-fonts SYSTEM "chapters/de/install-fonts.xml">
+
+  <!ENTITY first SYSTEM "chapters/de/first.xml">
+  <!ENTITY command SYSTEM "chapters/de/command.xml">
+  <!ENTITY generate SYSTEM "chapters/de/generate.xml">
+  <!ENTITY pages SYSTEM "chapters/de/pages.xml">
+  <!ENTITY text SYSTEM "chapters/de/text.xml">
+  <!ENTITY tables SYSTEM "chapters/de/tables.xml">
+  <!ENTITY docbook SYSTEM "chapters/de/docbook.xml">
+  <!ENTITY library SYSTEM "chapters/de/library.xml">
+  <!ENTITY ref-classes SYSTEM "chapters/de/ref-classes.xml">
+  <!ENTITY ref-characteristics SYSTEM "chapters/de/ref-characteristics.xml">
+  <!ENTITY ref-extensions SYSTEM "chapters/de/ref-extensions.xml">
+  <!ENTITY not-here SYSTEM "chapters/de/not-here.xml">
+
+  <!ENTITY dev-overview SYSTEM "chapters/de/dev-overview.xml">
+  <!ENTITY dev-engine SYSTEM "chapters/de/dev-engine.xml">
+  <!ENTITY dev-transform SYSTEM "chapters/de/dev-transform.xml">
+  <!ENTITY dev-layout SYSTEM "chapters/de/dev-layout.xml">
+  <!ENTITY dev-write SYSTEM "chapters/de/dev-write.xml">
+  <!ENTITY dev-packages SYSTEM "chapters/de/dev-packages.xml">
+  <!ENTITY dev-change SYSTEM "chapters/de/dev-change.xml">
+  <!ENTITY dev-books SYSTEM "chapters/de/dev-books.xml">
+]>
+<set xmlns="http://docbook.org/ns/docbook" version="5.2" xml:lang="de" xml:id="dazzle-net">
+  <info>
+    <title>Das dazzle-net-Buch</title>
+    <subtitle>DSSSL-Stylesheets unter .NET ausführen</subtitle>
+    <releaseinfo>Für Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 und Dazzle 0.1.1</releaseinfo>
+    <abstract>
+      <para>dazzle-net führt DSSSL-Stylesheets unter .NET aus: Es liest
+        ein SGML- oder XML-Dokument und ein Stylesheet und schreibt
+        Textdateien oder ein PDF, von der Kommandozeile aus mit dem Befehl
+        <command>dazzle</command> und aus einem C#-Programm heraus mit
+        einer Bibliothek. Dies sind die drei Bücher dazu.
+        <citetitle>Installation</citetitle> bringt den Befehl auf einen
+        Rechner und die Bibliothek in ein Projekt. Das
+        <citetitle>Benutzerhandbuch</citetitle> beginnt beim ersten
+        Stylesheet, reicht bis zu Seiten mit Tabellen, Spalten und Links
+        und führt jede Flow-Objekt-Klasse und jedes Merkmal auf. Das
+        <citetitle>Entwicklerhandbuch</citetitle> sagt, wie das Programm
+        gebaut ist und was gelten muss, wenn es geändert wird.</para>
+      <para>Die drei sind ein einziges DocBook-Dokument, eine Reihe von
+        Büchern. Jeder Befehl, jedes Stylesheet und jedes Programm, das
+        sie zeigen, wurde ausgeführt, und was dabei ausgegeben und als PDF
+        geschrieben wurde, wird bei jeder Änderung erneut
+        verglichen.</para>
+    </abstract>
+  </info>
+
+  <book xml:id="book-install">
+    <info>
+      <title>Installation</title>
+      <subtitle>Der Befehl und die Bibliothek</subtitle>
+      <releaseinfo>Für Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 und Dazzle 0.1.1</releaseinfo>
+      <abstract>
+        <para>Was es gibt und was dafür nötig ist: der Befehl
+          <command>dazzle</command> als .NET-Werkzeug und aus den Quellen
+          gebaut, die Bibliothek in einem eigenen Projekt, welche Versionen
+          zusammengehören und in welchen Schriften ein PDF auf den
+          einzelnen Systemen gesetzt wird.</para>
+        <para>Dies ist das erste der drei Bücher des
+          <citetitle>dazzle-net-Buchs</citetitle>. Wie man den Befehl und
+          die Bibliothek benutzt, ist Thema des
+          <citetitle>Benutzerhandbuchs</citetitle>; wie sie gebaut sind,
+          steht im <citetitle>Entwicklerhandbuch</citetitle>.</para>
+      </abstract>
+    </info>
+
+    &install-what;
+    &install-tool;
+    &install-project;
+    &install-fonts;
+
+    <index xml:id="index-install"/>
+  </book>
+
+  <book xml:id="book-user">
+    <info>
+      <title>Benutzerhandbuch</title>
+      <subtitle>Text und Seiten aus Dokumenten und Stylesheets</subtitle>
+      <releaseinfo>Für Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 und Dazzle 0.1.1</releaseinfo>
+      <abstract>
+        <para>Die Anleitung zu dazzle-net: das erste Stylesheet, der
+          Befehl und seine Optionen, Textdateien, die aus einem Dokument
+          geschrieben werden, Seiten, Absätze, Tabellen, Dokumente in
+          DocBook und die Bibliothek, aufgerufen aus C#. Die Anhänge führen
+          jede Flow-Objekt-Klasse, jedes Merkmal und jede Erweiterung auf
+          und sagen, was damit geschieht; am Ende steht, was nicht
+          enthalten ist.</para>
+        <para>Dies ist das zweite der drei Bücher des
+          <citetitle>dazzle-net-Buchs</citetitle>. Wie man zu dem Befehl
+          und der Bibliothek kommt, ist Thema von
+          <citetitle>Installation</citetitle>; wie sie gebaut sind, steht
+          im <citetitle>Entwicklerhandbuch</citetitle>.</para>
+      </abstract>
+    </info>
+
+    &first;
+    &command;
+    &generate;
+    &pages;
+    &text;
+    &tables;
+    &docbook;
+    &library;
+    &ref-classes;
+    &ref-characteristics;
+    &ref-extensions;
+    &not-here;
+
+    <index xml:id="index"/>
+  </book>
+
+  <book xml:id="book-developer">
+    <info>
+      <title>Entwicklerhandbuch</title>
+      <subtitle>Wie das Programm gebaut ist, für alle, die es ändern</subtitle>
+      <releaseinfo>Für Dazzle.Cli 0.2.0, Dazzle.Pdf 0.14.0 und Dazzle 0.1.1</releaseinfo>
+      <abstract>
+        <para>Wie dazzle-net gebaut ist: seine Projekte und die Engine
+          darunter, wie aus Flow-Objekten Textdateien werden, wie Seiten
+          umbrochen und in ein PDF geschrieben werden, die Pakete, eine
+          Änderung und was nach ihr fällig ist, und diese Bücher. Jedes
+          Kapitel sagt, wozu der Baustein da ist, den es beschreibt, wie
+          dessen Teile zusammenarbeiten und was darin gelten
+          muss.</para>
+        <para>Dies ist das dritte der drei Bücher des
+          <citetitle>dazzle-net-Buchs</citetitle>. Wie man zu dem Befehl
+          und der Bibliothek kommt, ist Thema von
+          <citetitle>Installation</citetitle>; wie man sie benutzt, steht
+          im <citetitle>Benutzerhandbuch</citetitle>.</para>
+      </abstract>
+    </info>
+
+    &dev-overview;
+    &dev-engine;
+    &dev-transform;
+    &dev-layout;
+    &dev-write;
+    &dev-packages;
+    &dev-change;
+    &dev-books;
+
+    <index xml:id="index-developer"/>
+  </book>
+</set>

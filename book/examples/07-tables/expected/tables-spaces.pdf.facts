@@ -1,0 +1,10 @@
+pages 2
+font Arial
+page 1: 200.0 x 100.0
+  text 20.0-48.3 y 29.9 Arial 10: "before"
+  text 20.0-25.6 y 51.9 Arial 10: "a"
+  text 20.0-25.6 y 63.9 Arial 10: "b"
+page 2: 200.0 x 100.0
+  text 20.0-60.6 y 29.9 Arial 10: "a caption"
+  text 20.0-25.0 y 41.9 Arial 10: "c"
+  text 20.0-25.6 y 53.9 Arial 10: "d"

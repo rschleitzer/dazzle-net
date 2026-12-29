@@ -1,0 +1,42 @@
+pages 1
+font Arial
+font Arial,Bold
+font Courier New
+font Times New Roman
+font Times New Roman,Bold
+font Times New Roman,Italic
+page 1: 595.3 x 841.9
+  text 240.0-355.3 y 83.8 Arial,Bold 11.87: "Tides at the Harbour"
+  text 271.3-324.0 y 120.2 Arial 11.87: "A. Keeper"
+  text 70.9-352.5 y 139.3 Times New Roman 10.5: "High water comes twice a dayAnd a little later every day., as says."
+  text 70.9-109.1 y 169.5 Arial,Bold 11.87: "1. Why"
+  text 87.7-104.0 y 188.7 Times New Roman 10.5: "The"
+  text 106.6-129.9 y 188.7 Times New Roman,Italic 10.5: "moon"
+  text 132.6-201.6 y 188.7 Times New Roman 10.5: "draws the water."
+  text 87.7-176.9 y 202.4 Times New Roman 10.5: "So does the sun, less."
+  text 70.9-116.3 y 232.5 Arial,Bold 11.87: "2. When"
+  text 70.9-118.1 y 251.7 Times New Roman 10.5: "See , or the"
+  text 120.7-145.2 y 251.7 Times New Roman 10.5 #003f8c: "office"
+  text 145.2-147.8 y 251.7 Times New Roman 10.5: "."
+  text 70.9-117.8 y 275.9 Times New Roman 10.5: "High water"
+  text 73.9-90.2 y 297.8 Times New Roman,Bold 10.5: "day"
+  text 300.6-326.3 y 297.8 Times New Roman,Bold 10.5: "hours"
+  line 70.9 303.0 - 297.6 303.0 width 0.5
+  line 297.6 283.4 - 297.6 303.0 width 0.5
+  line 297.6 303.0 - 524.4 303.0 width 0.5
+  line 524.4 283.4 - 524.4 303.0 width 0.5
+  line 70.9 283.4 - 524.4 283.4 width 0.5
+  line 70.9 283.4 - 70.9 303.0 width 0.5
+  line 524.4 283.4 - 524.4 303.0 width 0.5
+  text 73.9-108.9 y 317.4 Times New Roman 10.5: "Monday"
+  text 300.6-363.6 y 317.4 Times New Roman 10.5: "4:10 and 16:32"
+  line 70.9 322.7 - 297.6 322.7 width 0.5
+  line 297.6 303.0 - 297.6 322.7 width 0.5
+  line 297.6 322.7 - 524.4 322.7 width 0.5
+  line 524.4 303.0 - 524.4 322.7 width 0.5
+  line 70.9 303.0 - 70.9 322.7 width 0.5
+  line 524.4 303.0 - 524.4 322.7 width 0.5
+  line 70.9 322.7 - 524.4 322.7 width 0.5
+  text 70.9-201.3 y 342.6 Courier New 9.45: "next = last + 12h 25min"
+  text 295.3-300.0 y 800.2 Times New Roman 9.45: "1"
+  link 120.7 240.3 24.5 x 13.7 opens https://example.org/tides

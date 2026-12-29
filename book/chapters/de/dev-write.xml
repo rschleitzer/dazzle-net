@@ -1,0 +1,484 @@
+<chapter xml:id="dev-write">
+  <title>Wie das PDF geschrieben wird</title>
+  <para><indexterm significance="preferred"><primary><classname>PdfRenderer</classname></primary></indexterm><indexterm><primary>PDFsharp</primary></indexterm>Am Ende des Umbruchs stehen Seiten voller Zeichenoperationen. Drei
+    kleine Dateien machen daraus ein PDF:
+    <filename>src/pdf/PdfRenderer.cs</filename> setzt jede Operation in
+    einen Aufruf von PDFsharp um,
+    <filename>src/pdf/PdfFontCache.cs</filename> bewahrt die Schriften auf
+    und misst mit ihnen, auch für den Umbruch, und
+    <filename>src/pdf/MacFontResolver.cs</filename> findet Schriftdateien.
+    Der Aufbau der Datei, die Teilschriften und die Komprimierung sind
+    Sache von PDFsharp. Dieses Kapitel sagt, wo die Arbeit der drei Dateien
+    aufhört und die von PDFsharp anfängt.</para>
+
+  <section xml:id="dev-write-render">
+    <title>Ein Aufruf von Anfang bis Ende</title>
+    <para><indexterm><primary><methodname>PdfRenderer.Render</methodname></primary></indexterm><methodname>PdfRenderer.Render</methodname> bekommt die
+      Seitenfolgen und einen Stream. Die Methode tut der Reihe nach
+      Folgendes:</para>
+    <orderedlist>
+      <listitem>
+        <para>Sie sorgt dafür, dass PDFsharp eine Quelle für Schriften
+          hat.</para>
+      </listitem>
+      <listitem>
+        <para>Sie erzeugt einen einzigen
+          <classname>PdfFontCache</classname> und eine einzige Tabelle der
+          Bildgrößen; jeder Lauf des Umbruchs bekommt beide.</para>
+      </listitem>
+      <listitem>
+        <para>Sie führt den Umbruch zum ersten Mal aus, probiert Höhen für
+          die ausgeglichenen Spaltensätze und führt ihn zum letzten Mal
+          aus (<xref linkend="dev-layout-passes"/>).</para>
+      </listitem>
+      <listitem>
+        <para>Sie übernimmt <property>Locations</property> aus dem letzten
+          Lauf.</para>
+      </listitem>
+      <listitem>
+        <para>Sie ruft <methodname>Write</methodname> mit den Seiten des
+          letzten Laufs auf.</para>
+      </listitem>
+    </orderedlist>
+    <para><methodname>Write</methodname> erzeugt ein Dokument, fügt für
+      jede Seite eine in der richtigen Größe hinzu, zeichnet deren
+      Operationen in der Reihenfolge der Liste, fügt die
+      Seitenbezeichnungen hinzu und speichert. Was in der Liste weiter
+      hinten steht, verdeckt, was weiter vorn steht; eine andere Ordnung
+      gibt es nicht.</para>
+  </section>
+
+  <section xml:id="dev-write-operations">
+    <title>Von Operationen zu Aufrufen</title>
+    <para><indexterm><primary>Zeichenoperation</primary></indexterm>Die Zeichenfläche von PDFsharp zählt wie der Umbruch in Punkt, von
+      der linken oberen Ecke aus und mit y nach unten. Koordinaten werden
+      deshalb unverändert weitergegeben.</para>
+    <variablelist>
+      <varlistentry>
+        <term><constant>Text</constant></term>
+        <listitem>
+          <para><indexterm><primary>Laufweite</primary></indexterm><indexterm><primary>Leerraum</primary></indexterm><code>DrawString</code>, linksbündig auf der Grundlinie, ein
+            Aufruf für jedes Wort. Eine Laufweite kennt PDFsharp nicht: Ist
+            <property>Spacing</property> angegeben, so wird jedes Zeichen
+            einzeln gezeichnet, und das nächste steht um dessen Breite und
+            den zusätzlichen Abstand weiter rechts. Leerzeichen zwischen
+            Wörtern werden nicht gezeichnet, und die Datei enthält sie
+            nicht; ein Programm, das den Text herausholt, erkennt sie an
+            den Lücken. Nur die Leerzeichen im Muster eines Füllzeichens
+            und geschützte Leerzeichen, die ja Teil eines Worts sind,
+            werden mitgezeichnet.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Line</constant></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary>Strichmuster</primary></indexterm><code>DrawLine</code> mit einem Stift, den
+            <methodname>Pen</methodname> erzeugt. Eine Linie ohne Stärke
+            wird weggelassen: Im PDF wäre sie nicht etwa unsichtbar,
+            sondern die dünnste Linie, die das Gerät zeichnen
+            kann.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Rect</constant></term>
+        <listitem>
+          <para><code>DrawRectangle</code>, gefüllt, ohne Linie
+            darum herum.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Image</constant></term>
+        <listitem>
+          <para><code>DrawImage</code> in der Größe, die der Umbruch
+            ermittelt hat. Eine Datei wird dafür je Dokument einmal
+            geöffnet, gleich wie oft sie gezeichnet wird, und steht einmal
+            im PDF.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Link</constant></term>
+        <listitem>
+          <para><indexterm><primary>Link</primary><secondary>als Annotation</secondary></indexterm>eine Annotation auf der Seite, mit der Adresse und einem Rahmen
+            der Breite null. Annotationen werden nicht auf die
+            Zeichenfläche gezeichnet, sondern gehören zur Seite des PDF,
+            und deren y läuft nach oben: Hier, und nur hier, wird die
+            Position umgerechnet.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><constant>Mark</constant></term>
+        <listitem>
+          <para>nichts. Die Orte der Elemente gehen an den Aufrufer, nicht
+            in die Datei: Benannte Sprungziele und eine Gliederung gibt es
+            nicht.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+  </section>
+
+  <section xml:id="dev-write-fonts">
+    <title>Schriften</title>
+    <para><indexterm><primary><classname>PdfFontCache</classname></primary></indexterm><indexterm><primary>Schrift</primary></indexterm><methodname>PdfFontCache.Font</methodname> liefert die Schrift zu
+      den übergebenen Merkmalen, und zwar ein einziges Objekt für jede
+      Verbindung von Familie, Größe, Schriftstärke und Schriftlage. Von den
+      neun Schriftstärken sind nur vier fett, nach
+      <property>IsBold</property> in
+      <filename>src/pdf/PdfCharacteristics.cs</filename>, und
+      <property>IsItalic</property> kennt zwei Schriftlagen; jeder andere
+      Wert gilt als normal oder aufrecht. Alle Schriften werden mit der
+      Unicode-Kodierung von PDFsharp verlangt. Die Datei enthält daher
+      Glyphennummern aus zwei Bytes, eine Tabelle, die von ihnen zu den
+      Zeichen zurückführt, und die benutzten Glyphen, eingebettet.</para>
+    <para>Hat PDFsharp keine solche Familie, so löst es eine Ausnahme aus,
+      und die sechs anderen aus <property>Fallbacks</property> werden der
+      Reihe nach versucht. Ist keine davon da, so wird aus der ersten
+      Ausnahme eine <classname>DssslProcessingException</classname> mit dem
+      Namen der Familie. Keine Meldung sagt, welche Familie am Ende in der
+      Datei steht (<xref linkend="install-fonts-fallback"/>). Ein Zeichen, das die
+      Schrift nicht hat, wird nicht in einer anderen gesucht: Gezeichnet
+      wird die Glyphe, die die Schrift für fehlende Zeichen hat, in deren
+      Breite.</para>
+
+    <section xml:id="dev-write-resolver">
+      <title>Woher die Dateien kommen</title>
+      <para><indexterm significance="preferred"><primary>Font-Resolver</primary></indexterm><indexterm><primary><classname>MacFontResolver</classname></primary></indexterm><methodname>EnsureFontResolver</methodname> wird je Prozess einmal
+        tätig. Hat das Programm in PDFsharp einen eigenen Font-Resolver
+        eingetragen, so tut die Methode nichts. Unter Windows weist sie
+        PDFsharp an, die installierten Schriften zu verwenden. Auf jedem
+        anderen System trägt sie <classname>MacFontResolver</classname>
+        ein, gleich welches System das ist.</para>
+      <para>Dieser Font-Resolver kennt vier Verzeichnisse von macOS und
+        sucht darin eine Datei mit der Endung <literal>.ttf</literal>, die
+        nach der Familie benannt ist, gefolgt von
+        <literal>Bold</literal>, <literal>Italic</literal> oder beidem.
+        Gibt es keine, so nimmt er die Datei, die nur den Namen der Familie
+        trägt, und überlässt es PDFsharp, die Schrift fett zu machen und
+        schräg zu stellen. Gibt es auch diese nicht, nimmt er Arial. Da er
+        immer eine Antwort hat, kommt die Liste von
+        <classname>PdfFontCache</classname> auf einem Mac nie zum
+        Zug:</para>
+      <programlisting language="dsssl">(define (line family weight posture text)
+  (make paragraph
+    font-family-name: family font-weight: weight font-posture: posture
+    (literal text)))
+
+(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    left-margin: 20pt right-margin: 20pt top-margin: 20pt bottom-margin: 20pt
+    (line "Arial" 'medium 'upright "Arial")
+    (line "Helvetica" 'medium 'upright "Helvetica")
+    (line "Nowhere Sans" 'bold 'upright "Nowhere Sans, bold")
+    (line "Impact" 'bold 'italic "Impact, bold and italic")
+    (line "Arial" 'light 'back-slanted-oblique "light and slanted back")))</programlisting>
+      <screen>font Arial
+font Arial,Bold
+font Impact
+page 1: 300.0 x 200.0
+  text 20.0-40.0 y 29.9 Arial 10: "Arial"
+  text 20.0-61.1 y 41.9 Arial 10: "Helvetica"
+  text 20.0-115.5 y 53.9 Arial,Bold 10: "Nowhere Sans, bold"
+  text 20.0-115.3 y 65.9 Impact slanted stroked 10: "Impact, bold and italic"
+  text 20.0-116.7 y 77.9 Arial 10: "light and slanted back"</screen>
+      <para>Helvetica wird nach der Tabelle
+        <property>Aliases</property> zu Arial. Impact hat nur eine Datei;
+        die Schrift ist darum <quote>stroked</quote>, also fett durch eine
+        Linie um ihre Buchstaben, und <quote>slanted</quote>, schräg
+        gestellt. Was das für Benutzer bedeutet und wie ein Programm eigene
+        Schriften mitbringt, steht in
+        <xref linkend="install-fonts"/>.</para>
+    </section>
+
+    <section xml:id="dev-write-measures">
+      <title>Messen</title>
+      <para><indexterm significance="preferred"><primary>Breite eines Texts</primary></indexterm><indexterm><primary>Zeilenabstand</primary><secondary>einer Schrift</secondary></indexterm><methodname>Width</methodname> fragt PDFsharp für jeden Text in
+        jeder Schrift einmal und behält die Antwort; eine Unterschneidung
+        ist darin nicht enthalten, und beim Zeichnen des Texts gibt es
+        auch keine. Die Höhe einer Zeile und die Unterlänge sind der
+        Zeilenabstand und die Unterlänge, die in der Familie der Schrift
+        angegeben sind, auf die Schriftgröße umgerechnet:
+        <methodname>LineHeight</methodname> und
+        <methodname>Descent</methodname>.
+        <methodname>Ascent</methodname> ist vorhanden, wird aber von
+        niemandem verwendet, denn der Raum über einer Grundlinie ist
+        einfach das, was von der Höhe übrig bleibt.</para>
+      <para><indexterm><primary>Linie am Text</primary></indexterm><methodname>ScoreMetrics</methodname> bestimmt die Lage der Linien
+        am Text aus den Angaben der Schrift selbst: die Unterstreichung und
+        ihre Stärke, die Linie durch den Text und für eine Linie über dem
+        Text die Höhe eines Großbuchstabens und die doppelte Stärke. Steht
+        eine dieser Angaben in der Schrift auf null, so tritt ein Anteil
+        der Schriftgröße an ihre Stelle.</para>
+    </section>
+  </section>
+
+  <section xml:id="dev-write-images">
+    <title>Bilder</title>
+    <para><indexterm><primary>Bild</primary></indexterm><indexterm><primary>externe Grafik</primary></indexterm>Der Umbruch braucht die Größe eines Bildes, das Schreiben braucht
+      das Bild. Nach der Größe wird über eine Funktion gefragt, die
+      <methodname>Render</methodname> jedem Umbruch übergibt: Sie öffnet
+      die Datei, vermerkt Breite und Höhe in Punkt, die sich aus den Pixeln
+      und der Auflösung ergeben, und schließt die Datei wieder. Nach jedem
+      Pfad wird nur einmal gefragt. Die Antwort kann
+      <literal>null</literal> sein: Die Datei ist nicht da, oder PDFsharp
+      kann sie nicht lesen. Dann liefert
+      <methodname>GraphicSize</methodname> keine Größe; die Grafik nimmt
+      keinen Platz ein und steht nicht in der Datei. Keine Meldung weist
+      darauf hin.</para>
+    <programlisting language="dsssl">(define (image file)
+  (make external-graphic display?: #t entity-system-id: file max-width: 60pt))
+
+(root
+  (make simple-page-sequence font-family-name: "Arial"
+    page-width: 200pt page-height: 200pt
+    left-margin: 20pt right-margin: 20pt top-margin: 20pt bottom-margin: 20pt
+    (make external-graphic display?: #t entity-system-id: "dev-write-image.png")
+    (image "dev-write-image.png")
+    (image "dev-write-broken.png")
+    (image "dev-write-nowhere.png")
+    (image "dev-write-fonts.pdf")
+    (make paragraph (literal "below"))))</programlisting>
+    <screen>page 1: 200.0 x 200.0
+  image 20.0 20.0 9.6 x 4.8 (40 x 20 pixels)
+  image 20.0 24.8 60.0 x 30.0 (40 x 20 pixels)
+  text 24.0-28.0 y 60.8 Arial 2: "Arial"
+  text 24.0-32.2 y 63.2 Arial 2: "Helvetica"
+  text 24.0-43.1 y 65.6 Arial,Bold 2: "Nowhere Sans, bold"
+  text 24.0-43.1 y 68.0 Impact slanted stroked 2: "Impact, bold and italic"
+  text 24.0-43.3 y 70.4 Arial 2: "light and slanted back"
+  text 20.0-46.1 y 104.7 Arial 10: "below"</screen>
+    <para>Die beschädigte und die fehlende Datei hinterlassen keine Lücke.
+      Die letzte Datei ist ein PDF: PDFsharp nimmt dessen erste Seite als
+      Bild, und ihr Text bleibt Text. Ein Pfad, der nicht absolut ist, gilt
+      vom aktuellen Verzeichnis des Programms aus, nicht von dort, wo das
+      Stylesheet oder das Dokument liegt
+      (<methodname>ResolveImagePath</methodname>).</para>
+  </section>
+
+  <section xml:id="dev-write-labels">
+    <title>Seitenbezeichnungen</title>
+    <para><indexterm><primary>Seitenbezeichnung</primary></indexterm>Hat irgendeine Seite eine andere Zählart als
+      <literal>"1"</literal>, so teilt <methodname>PageLabels</methodname>
+      dem PDF-Reader mit, wie die Seiten heißen: Bei der ersten Seite und
+      überall, wo die Zählart wechselt, steht ein Eintrag mit der Zählart
+      und der Nummer, ab der weitergezählt wird. Das ist die Nummer der
+      Seite im ganzen Dokument, denn diese zeigen auch die Kopf- und
+      Fußzeilen. PDFsharp hat dafür keinen Aufruf; deshalb werden die
+      Einträge aus seinen Arrays und Dictionarys zusammengesetzt und in den
+      Katalog der Datei eingehängt.</para>
+  </section>
+
+  <section xml:id="dev-write-locations">
+    <title>Die Orte der Elemente</title>
+    <para><indexterm><primary>Ort eines Elements</primary></indexterm><indexterm><primary><classname>PdfElementLocation</classname></primary></indexterm>Eine <classname>PdfElementLocation</classname>, definiert in
+      <filename>src/pdf/PdfDocument.cs</filename>, besteht aus einer Seite,
+      ab 1 gezählt, und einem Punkt, von der linken oberen Ecke der Seite
+      aus gemessen. <property>PdfRenderer.Locations</property> enthält einen
+      solchen Ort für jedes Element, das eine Marke hinterlassen hat, unter
+      dem Namen, den der Builder für die Marke gebildet hat.
+      <methodname>PdfFOTBuilder.Render</methodname> behält die Orte der
+      Elemente, die eine ID haben, und benennt sie nach der ID; diese Orte
+      liefert <methodname>GeneratePdfWithLocations</methodname>. Der Punkt
+      stammt aus dem letzten Lauf und gibt daher an, wo das Element in der
+      Datei steht.</para>
+  </section>
+
+  <section xml:id="dev-write-file">
+    <title>Was in der Datei von PDFsharp stammt</title>
+    <para><indexterm><primary>dieselben Bytes</primary></indexterm><indexterm><primary>Metadaten des PDF</primary></indexterm>Die Datei ist ein PDF 1.7. Außer dem Gezeichneten enthält sie
+      Angaben, die dieses Programm nicht macht und die sich auch durch kein
+      Stylesheet abschalten lassen: das Datum, den Namen PDFsharp als
+      Ersteller und als Erzeuger, dasselbe noch einmal als XML-Metadaten
+      mit leeren Feldern für Titel und Autor, und eine Kennung. Einen
+      Titel, eine Sprache und eine Struktur für Screenreader gibt es
+      nicht.</para>
+    <para>Dasselbe Dokument ergibt bei jedem Lauf dieselben Seiten, aber
+      nicht dieselben Bytes.
+      <filename>book/examples/21-dev/dev-write-twice.cs</filename> schreibt
+      ein Dokument zweimal und nimmt nacheinander alles heraus, worin sich
+      die beiden Dateien unterscheiden:</para>
+    <screen>as long: True, the same: False
+without the date: not the same
+without the number of the file: not the same
+without the prefix of a font: not the same
+without the numbers in the metadata: the same</screen>
+    <para>Das Präfix besteht aus den sechs Buchstaben vor dem Namen einer
+      eingebetteten Schrift; sie werden jedes Mal zufällig gezogen. Sind
+      alle vier Dinge herausgenommen, so sind die beiden Dateien Byte für
+      Byte gleich: Der Inhalt der Seiten, die Reihenfolge der Objekte und
+      die Teilschriften sind immer gleich. Auf einem anderen Rechner können
+      sie anders ausfallen, weil dort andere Schriftdateien liegen können.
+      Deshalb lässt sich hier nichts durch einen Vergleich von Bytes
+      testen; die Beispiele vergleichen, was
+      <filename>book/tools/pdfcheck.py</filename> aus der Datei herausliest
+      (<xref linkend="dev-books-examples"/>).</para>
+  </section>
+
+  <section xml:id="dev-write-state">
+    <title>Was zwischen zwei Dokumenten erhalten bleibt</title>
+    <para><indexterm><primary>statischer Zustand</primary></indexterm><indexterm><primary>Thread</primary></indexterm>Schriften, Breiten und Bildgrößen werden für einen einzigen Aufruf
+      von <methodname>Render</methodname> aufbewahrt und mit ihm verworfen.
+      Auch ein Server, der lange läuft, behält also nichts von den
+      Dokumenten, die er geschrieben hat. Zweierlei bleibt für den ganzen
+      Prozess erhalten: die globalen Schrifteinstellungen von PDFsharp mit
+      den Schriftdaten, die es gelesen hat, und
+      <property>resolverChecked_</property>; diese Variable sagt, dass
+      <methodname>EnsureFontResolver</methodname> gelaufen ist.</para>
+    <para>Mehrere Threads können gleichzeitig Dokumente schreiben: 64
+      Umwandlungen, je acht gleichzeitig und viele Male wiederholt,
+      ergaben ausnahmslos vollständige Dateien. Eine Lücke ist im Code zu
+      erkennen: <property>resolverChecked_</property> wird wahr, bevor der
+      Font-Resolver eingetragen ist. Ein zweiter Thread, der genau
+      dazwischen kommt, hält die Sache für erledigt und verlangt von
+      PDFsharp eine Schrift, obwohl noch kein Font-Resolver da ist. Ein
+      Programm, das gleich mit vielen Threads beginnt, trägt selbst einen
+      Font-Resolver ein oder schreibt zuerst ein einzelnes
+      Dokument.</para>
+  </section>
+
+  <section xml:id="dev-write-must">
+    <title>Was gelten muss</title>
+    <para>Wie in <xref linkend="dev-layout-must"/> sind die genannten
+      Beispiele diejenigen, deren Ergebnis sich änderte, wenn die Regel
+      verletzt wurde; gibt es keines, so steht das dabei.</para>
+
+    <section xml:id="dev-write-as-measured">
+      <title>Ein Text wird so breit gezeichnet, wie er gemessen wurde</title>
+      <para><indexterm><primary>Breite eines Texts</primary></indexterm>Der Umbruch entscheidet, wo das nächste Wort steht, und nichts
+        berichtigt das hinterher. Was einen Text breiter oder schmaler
+        macht, steht deshalb an zwei Stellen: in der Breite des Atoms, in
+        <methodname>TextAtoms</methodname>, und beim Zeichnen, in
+        <methodname>Write</methodname>. Ein Beispiel ist die Laufweite:
+        Beim Messen zählt sie einmal für jedes Zeichen, auch für das
+        letzte, und beim Zeichnen kommt sie hinter jedem Zeichen hinzu.
+        Fehlt eines von beiden, so laufen Wörter ineinander oder stehen zu
+        weit auseinander:
+        <filename>book/examples/06-text/text-letters.cmd</filename>. Für
+        Unterschneidung oder Ligaturen, falls sie einmal gewünscht werden,
+        gilt dasselbe.</para>
+    </section>
+
+    <section xml:id="dev-write-resolver-first">
+      <title>Der Font-Resolver des Programms geht vor</title>
+      <para><indexterm><primary>Font-Resolver</primary></indexterm>PDFsharp hat für den ganzen Prozess einen einzigen Font-Resolver,
+        und der gehört dem Programm, das die Bibliothek verwendet.
+        <methodname>EnsureFontResolver</methodname> trägt nur dann einen
+        ein, wenn noch keiner da ist, und sieht nach, bevor die erste
+        Schrift erzeugt wird. Eine Bibliothek, die ihn ersetzte, nähme
+        allem anderen, was das Programm mit PDFsharp tut, die Schriften
+        weg, und unter Linux, wo <classname>MacFontResolver</classname>
+        nichts findet, stünde das Programm ganz ohne Schriften da. Das
+        Beispiel
+        <filename>book/examples/01-install/install-fonts-resolver.cs</filename>
+        sichert die Regel.</para>
+    </section>
+
+    <section xml:id="dev-write-simulated">
+      <title>Eine Datei, die für eine andere einspringt, sagt, was ihr fehlt</title>
+      <para>Nimmt <classname>MacFontResolver</classname> für den fetten
+        oder kursiven Schnitt einer Familie deren einfache Datei, so gibt
+        er mit ihr weiter, ob fett und ob kursiv verlangt war, und PDFsharp
+        zeichnet den Unterschied. Ohne diese Angaben sähe der fette Text einer solchen
+        Familie aus wie der übrige, und kein Fehler wiese darauf hin. Das
+        Beispiel
+        <filename>book/examples/21-dev/dev-write-fonts.cmd</filename>
+        sichert die Regel.</para>
+    </section>
+
+    <section xml:id="dev-write-dashes">
+      <title>Ein Strichmuster hat eine gerade Anzahl von Längen und zählt in Stiftbreiten</title>
+      <para><indexterm><primary>Strichmuster</primary></indexterm>Der Umbruch gibt Striche in Punkt an. PDFsharp erwartet sie als
+        Vielfache der Stiftbreite; <methodname>Pen</methodname> teilt sie
+        also durch diese, und den Versatz ebenso. Ein Muster aus einer
+        oder drei Längen wiederholt sich so, dass Striche und Lücken die
+        Plätze tauschen; PDFsharp würde eine eigene Lücke hinzufügen,
+        darum wird das Muster zweimal geschrieben. Ein Muster nur aus
+        Nullen gilt als durchgezogene Linie. Das Beispiel
+        <filename>book/examples/21-dev/dev-write-links.cmd</filename>
+        sichert die Regel; seine erste Linie hat das Muster 6, und
+        geschrieben wird 6 6:</para>
+      <screen>  text 20.0-52.2 y 29.9 Arial 10: "onetwo"
+  line 20.0 33.0 - 120.0 33.0 width 2 dash 6 6
+  line 20.0 41.0 - 120.0 41.0 width 2 dash 6 2 from 3
+  link 20.0 20.0 16.7 x 12.0 opens https://example.org/
+  link 36.7 20.0 15.6 x 12.0 opens https://example.org/</screen>
+    </section>
+
+    <section xml:id="dev-write-link-object">
+      <title>Einen Link erkennt man an seinem Objekt, nicht an seiner Adresse</title>
+      <para><indexterm><primary>Link</primary><secondary>zwei nebeneinander</secondary></indexterm>Der Builder erzeugt für jedes Link-Flow-Objekt einen
+        <classname>PdfLink</classname>, und
+        <methodname>SetAtoms</methodname> vergleicht die Objekte. Zwei
+        Links nebeneinander mit derselben Adresse, etwa zwei Verweise auf
+        dasselbe Kapitel, sind zwei Rechtecke, wie in der Ausgabe oben.
+        Vergliche man die Adressen, so wäre es nur eines. Wird ein
+        <classname>PdfCharacteristics</classname> kopiert, so bleibt der
+        Verweis auf das Objekt derselbe, und das muss so sein: Würde der
+        Link mitkopiert, so endete er bei jedem Wechsel der Schrift. Das
+        Beispiel
+        <filename>book/examples/21-dev/dev-write-links.cmd</filename>
+        sichert die Regel.</para>
+    </section>
+
+    <section xml:id="dev-write-turned-once">
+      <title>Nur für Annotationen wird y umgerechnet</title>
+      <para>Alles, was über die Zeichenfläche geht, behält das y des
+        Umbruchs. Was an der Zeichenfläche vorbei in die Seite des PDF
+        gelangt, zählt von der Unterkante aus und gibt die untere Ecke
+        seines Rechtecks an: die Höhe der Seite weniger y weniger die Höhe
+        des Rechtecks. Mit einem Formularfeld oder einem Sprungziel
+        verhielte es sich wie mit dem Link. Das Beispiel
+        <filename>book/examples/06-text/text-link.cmd</filename> sichert
+        die Regel.</para>
+    </section>
+
+    <section xml:id="dev-write-label-number">
+      <title>Eine Seitenbezeichnung zählt ab der gedruckten Nummer weiter</title>
+      <para>Die Nummer in einem Eintrag der Seitenbezeichnungen ist
+        <property>Number</property> der Seite, nicht 1. Sonst bezeichnet
+        der PDF-Reader eine Seite mit 1, in deren Fußzeile 2 steht. Das
+        Beispiel
+        <filename>book/examples/05-pages/pages-numbers.cmd</filename>
+        sichert die Regel. Falls die Seitennummern einmal in einer
+        Seitenfolge neu beginnen sollen, ändern sich die Nummer im Eintrag
+        und die gedruckte zusammen.</para>
+    </section>
+
+    <section xml:id="dev-write-stream">
+      <title>Der Stream gehört dem Aufrufer</title>
+      <para><indexterm><primary>Stream</primary></indexterm>In den Stream wird geschrieben, und er bleibt offen;
+        <methodname>GeneratePdfBytes</methodname> selbst liest ihn danach.
+        Er muss seine Position angeben und zurückgehen können, weil
+        PDFsharp das verlangt. Ein Stream, der nur vorwärts geht, etwa ein
+        komprimierender oder die Antwort eines Webservers, führt zu einer
+        <code>NotSupportedException</code>: Ein Programm mit einem solchen
+        Stream lässt sich die Bytes geben und kopiert sie. Das Beispiel
+        <filename>book/examples/21-dev/dev-write-streams.cs</filename>
+        sichert die Regel; es versucht es erst mit einem solchen Stream und
+        dann mit einem, der zurückgehen kann:</para>
+      <screen>not supported
+written, and still open: True</screen>
+    </section>
+
+    <section xml:id="dev-write-no-page">
+      <title>Ein Dokument ohne Seite ist ein Fehler, und nicht unserer</title>
+      <para><indexterm><primary>leeres Dokument</primary></indexterm>Eine Seitenfolge, die nichts zeigt, ergibt keine Seite, und
+        PDFsharp lehnt es ab, ein Dokument ohne Seiten zu speichern. Weder
+        <methodname>Render</methodname> noch seine Aufrufer prüfen das. Die
+        Ausnahme stammt von PDFsharp und ist keine
+        <classname>DssslProcessingException</classname>; das Werkzeug
+        bricht mit einer Aufrufliste ab und hinterlässt die leere Datei,
+        die es angelegt hatte:</para>
+      <programlisting language="sh">{ dazzle -t pdf -o dev-write-empty.pdf -d dev-write-empty.dsl \
+  "$DAZZLE_SGML/xml.dcl" dev-layout.xml 2&gt; dev-write-empty.log; } 2&gt; /dev/null
+echo "[exit $?]"
+head -1 dev-write-empty.log
+wc -c &lt; dev-write-empty.pdf | tr -d ' '</programlisting>
+      <screen>[exit 134]
+Unhandled exception. System.InvalidOperationException: Cannot save a PDF document with no pages.
+0</screen>
+      <para>Anders ist es bei einem Dokument ganz ohne Seitenfolge:
+        <methodname>PdfFOTBuilder.Finish</methodname> kehrt zurück, bevor
+        etwas geschrieben wird.</para>
+    </section>
+  </section>
+</chapter>

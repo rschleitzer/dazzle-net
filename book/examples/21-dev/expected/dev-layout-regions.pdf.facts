@@ -1,0 +1,13 @@
+pages 3
+font Arial
+page 1: 200.0 x 100.0
+  text 20.0-163.4 y 35.9 Arial 10: "one two three four five six seven"
+  text 20.0-179.5 y 47.9 Arial 10: "eight nine ten eleven twelve thirteen"
+page 2: 200.0 x 100.0
+  text 20.0-170.1 y 29.9 Arial 10: "fourteen fifteen sixteen seventeen"
+  text 20.0-58.4 y 41.9 Arial 10: "eighteen"
+  text 20.0-58.4 y 53.9 Arial 10: "nineteen"
+  text 20.0-55.0 y 65.9 Arial 10: "one two"
+  text 20.0-62.8 y 77.9 Arial 10: "three four"
+page 3: 200.0 x 100.0
+  text 20.0-50.6 y 29.9 Arial 10: "five six"

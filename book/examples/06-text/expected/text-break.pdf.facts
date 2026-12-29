@@ -1,0 +1,16 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-247.9 y 29.9 Arial 10: "At a space, and in a compound word after its"
+  text 50.0-88.9 y 41.9 Arial 10: "hy-phen."
+  text 50.0-234.0 y 59.9 Arial 10: "Not after the hyphen of a number such as"
+  text 50.0-143.9 y 71.9 Arial 10: "2026-12, or -t, or a/b."
+  text 50.0-230.6 y 89.9 Arial 10: "A no-break space holds the two words of"
+  text 50.0-128.4 y 101.9 Arial 10: "page\u00a012 together."
+  text 50.0-159.5 y 119.9 Arial 10: "A zero width space parts"
+  text 50.0-150.5 y 131.9 Arial 10: "/usr/share/dictionaries/"
+  text 50.0-180.6 y 143.9 Arial 10: "american/english.words here."
+  text 50.0-62.2 y 161.9 Arial 10: "An"
+  text 50.0-143.3 y 173.9 Arial 10: "Incomprehensibilities"
+  text 50.0-71.7 y 185.9 Arial 10: "word"
+  text 50.0-143.3 y 203.9 Arial 10: "Incomprehensibilities"

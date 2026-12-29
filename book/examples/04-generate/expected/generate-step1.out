@@ -1,0 +1,19 @@
+== step1/Article.cs
+public class Article
+{
+    public string Title { get; set; }
+    public string Price { get; set; }
+}
+== step1/Customer.cs
+public class Customer
+{
+    public string Name { get; set; }
+    public string Since { get; set; }
+    public string Orders { get; set; }
+}
+== step1/Order.cs
+public class Order
+{
+    public string Article { get; set; }
+    public string Quantity { get; set; }
+}

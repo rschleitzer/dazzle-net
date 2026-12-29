@@ -1,0 +1,11 @@
+dazzle:command-alone.sgml:2:48:W: cannot generate system identifier for public text -//Example//DTD Note//EN
+dazzle:command-alone.sgml:2:48:E: reference to entity NOTE for which no system identifier could be generated
+dazzle:command-alone.sgml:2:48: (invalid message)
+dazzle:command-alone.sgml:2:48:E: DTD did not contain element declaration for document type name
+dazzle:command-alone.sgml:3:5:E: element 'NOTE' undefined
+dazzle:command-alone.sgml:3:8:E: element 'P' undefined
+dazzle:command-alone.sgml:3:21:W: cannot generate system identifier for general entity from
+dazzle:command-alone.sgml:3:21:E: entity 'from' not defined
+dazzle:command-alone.sgml:3:25:E: reference to entity from for which no system identifier could be generated
+dazzle:command-alone.sgml:3:21: (invalid message)
+[exit 1]

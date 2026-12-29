@@ -1,0 +1,9 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-102.8 y 59.9 Arial 10: "first, header"
+  text 50.0-118.9 y 71.9 Arial 10: "second, header"
+  text 50.0-93.3 y 83.9 Arial 10: "first, body"
+  text 50.0-109.5 y 95.9 Arial 10: "second, body"
+  text 50.0-97.2 y 107.9 Arial 10: "first, footer"
+  text 50.0-113.4 y 119.9 Arial 10: "second, footer"

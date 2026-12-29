@@ -1,0 +1,8 @@
+pages 1
+font Arial
+page 1: 200.0 x 100.0
+  text 20.0-52.2 y 29.9 Arial 10: "onetwo"
+  line 20.0 33.0 - 120.0 33.0 width 2 dash 6 6
+  line 20.0 41.0 - 120.0 41.0 width 2 dash 6 2 from 3
+  link 20.0 20.0 16.7 x 12.0 opens https://example.org/
+  link 36.7 20.0 15.6 x 12.0 opens https://example.org/

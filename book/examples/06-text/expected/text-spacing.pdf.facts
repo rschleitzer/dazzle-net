@@ -1,0 +1,19 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-151.2 y 31.9 Arial 10: "a line in 10pt, and then"
+  text 50.0-110.0 y 43.8 Arial 20: "a word"
+  text 112.8-142.8 y 43.8 Arial 10: "in 20pt"
+  text 50.0-125.0 y 59.9 Arial 10: "a last line in 10pt"
+  text 50.0-151.2 y 93.9 Arial 10: "a line in 10pt, and then"
+  text 50.0-110.0 y 114.8 Arial 20: "a word"
+  text 112.8-142.8 y 114.8 Arial 10: "in 20pt"
+  text 50.0-125.0 y 130.9 Arial 10: "a last line in 10pt"
+  text 50.0-151.2 y 161.0 Arial 10: "a line in 10pt, and then"
+  text 50.0-110.0 y 175.0 Arial 20: "a word"
+  text 112.8-142.8 y 175.0 Arial 10: "in 20pt"
+  text 50.0-125.0 y 189.0 Arial 10: "a last line in 10pt"
+  text 50.0-151.2 y 224.0 Arial 10: "a line in 10pt, and then"
+  text 50.0-110.0 y 238.0 Arial 20: "a word"
+  text 112.8-142.8 y 238.0 Arial 10: "in 20pt"
+  text 50.0-125.0 y 252.0 Arial 10: "a last line in 10pt"

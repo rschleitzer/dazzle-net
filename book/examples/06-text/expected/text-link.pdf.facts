@@ -1,0 +1,13 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-67.8 y 29.9 Arial 10: "See"
+  text 70.6-236.2 y 29.9 Arial 10 #0000bf: "a place on the net, on two lines of the"
+  line 70.6 30.9 - 236.2 30.9 width 0.732 #0000bf
+  text 50.0-72.2 y 41.9 Arial 10 #0000bf: "page"
+  line 50.0 42.9 - 72.2 42.9 width 0.732 #0000bf
+  text 72.2-75.0 y 41.9 Arial 10: "."
+  text 50.0-156.2 y 53.9 Arial 10: "a place in the document"
+  text 50.0-87.8 y 65.9 Arial 10: "no place"
+  link 70.6 20.0 165.7 x 12.0 opens https://example.org/
+  link 50.0 32.0 22.2 x 12.0 opens https://example.org/

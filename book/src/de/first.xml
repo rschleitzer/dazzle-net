@@ -1,0 +1,218 @@
+<chapter xml:id="first">
+  <title>Ein erster Lauf</title>
+  <para>Dieses Kapitel geht einmal durch alles, was ein Lauf braucht: ein
+    kleines Dokument, ein Stylesheet, das daraus ein PDF setzt, und ein
+    zweites Stylesheet, das aus demselben Dokument eine Textdatei schreibt.
+    Danach nimmt es ein Stylesheet auseinander, für alle, die noch keines
+    gesehen haben. Am Ende stehen vier Fehler und das, was das Programm dazu
+    meldet.</para>
+  <para>Der Befehl <command>dazzle</command> liegt im Suchpfad, wie in
+    <xref linkend="install-tool"/> beschrieben. Die folgenden Dateien liegen
+    alle in einem Verzeichnis, und dort werden auch die Befehle
+    eingegeben.</para>
+
+  <section xml:id="first-document">
+    <title>Das Dokument</title>
+    <para><indexterm><primary>Dokument</primary><secondary>ein erstes</secondary></indexterm><indexterm significance="preferred"><primary>Dokumenttypdeklaration</primary></indexterm>Das Dokument ist ein Memo, die Datei
+      <filename role="made">first-memo.sgml</filename>:</para>
+    <programlisting language="sgml">@@file 02-first/first-memo.sgml@@</programlisting>
+    <para>Die Zeilen zwischen den eckigen Klammern sind die
+      Dokumenttypdeklaration. Sie legen fest, welche Elemente es gibt und was
+      jedes enthalten darf: Ein Memo besteht aus einem Titel und mindestens
+      einem Absatz, ein Absatz aus Text, in dem Hervorhebungen stehen
+      können. Die beiden Bindestriche besagen, dass weder das Start-Tag noch
+      das End-Tag fehlen darf. Bei einem größeren Dokument stehen diese
+      Zeilen in einer eigenen Datei, der DTD.</para>
+    <para><indexterm significance="preferred"><primary>XML</primary></indexterm><indexterm><primary>Zeilenende</primary><secondary>in einem SGML-Dokument</secondary></indexterm><indexterm significance="preferred"><primary>SGML</primary></indexterm>Das Memo ist SGML. Ein XML-Dokument sieht fast genauso aus und
+      wird auf dieselbe Weise verarbeitet; auf der Kommandozeile steht dann
+      nur eine Datei mehr: <xref linkend="command-xml"/>. In einem
+      SGML-Dokument, aus dem ein PDF werden soll, schreibt man einen Absatz
+      am besten in eine einzige Zeile, wie hier: Das PDF-Backend setzt für
+      das Zeilenende nichts, und die Wörter davor und dahinter laufen
+      zusammen.</para>
+  </section>
+
+  <section xml:id="first-pdf">
+    <title>Das PDF</title>
+    <para><indexterm><primary>Stylesheet</primary><secondary>ein erstes</secondary></indexterm><indexterm><primary>PDF</primary><secondary>ein erstes</secondary></indexterm>Das Stylesheet <filename role="made">first-memo.dsl</filename>
+      bestimmt, wie jedes Element des Memos gesetzt wird:</para>
+    <programlisting language="dsssl">@@file 02-first/first-memo.dsl@@</programlisting>
+    <para>Der Befehl nennt die Art der Ausgabe, die Datei, die geschrieben
+      werden soll, das Stylesheet und das Dokument:</para>
+    <programlisting language="sh">dazzle -t pdf -o first-memo.pdf -d first-memo.dsl first-memo.sgml</programlisting>
+    <para>Er gibt nichts aus. So sieht ein Lauf aus, der gelungen ist. Die
+      Datei <filename role="made">first-memo.pdf</filename> hat eine Seite
+      von 148 mal 105 Millimetern, auf der dieser Text steht. Zu jedem Stück
+      sind seine Position in Punkt, von der linken und der oberen Kante der
+      Seite aus, seine Schrift und seine Größe angegeben:</para>
+    <screen>@@wlines 02-first/first-memo.pdf.facts 5 12@@</screen>
+    <para><indexterm><primary><filename role="made">output.pdf</filename></primary></indexterm><indexterm><primary>Linux</primary></indexterm>Die senkrechte Position ist die der Linie, auf der die Buchstaben
+      stehen. Ohne <option>-o</option> hieße die Datei
+      <filename role="made">output.pdf</filename>. Unter Linux findet das
+      Programm keine Schriften, solange man ihm keine gibt, und der Lauf
+      bricht mit einer Ausnahme ab:
+      <xref linkend="install-fonts-linux"/>.</para>
+  </section>
+
+  <section xml:id="first-stylesheet">
+    <title>Woraus ein Stylesheet besteht</title>
+    <para><indexterm significance="preferred"><primary>style-specification</primary></indexterm><indexterm><primary>Stylesheet</primary><secondary>sein Gerüst</secondary></indexterm>Auch ein Stylesheet ist ein SGML-Dokument. Seine erste Zeile nennt
+      den Dokumenttyp, dessen DTD mit dem Programm kommt. Die Tags um den
+      Text, <literal>style-sheet</literal>,
+      <literal>style-specification</literal> und
+      <literal>style-specification-body</literal>, sind in jedem kleinen
+      Stylesheet dieselben. Eine Datei, die nur die Ausdrücke enthält und
+      der die erste Zeile fehlt, wird abgelehnt. Weil das Stylesheet SGML
+      ist, wird ein <literal>&lt;</literal> oder ein
+      <literal>&amp;</literal> unmittelbar vor einem Buchstaben auch in
+      seinem Text als Markup gelesen.</para>
+    <para><indexterm><primary>Ausdruck</primary></indexterm><indexterm><primary>DSSSL</primary></indexterm>Zwischen den Tags steht die Sprache DSSSL, die ihre Form von
+      Scheme hat. Fast alles ist ein Ausdruck in runden Klammern: Zuerst
+      steht, was zu tun ist, dann, womit es zu tun ist.
+      <literal>(* 1.5 body-size)</literal> multipliziert. Ein Semikolon
+      beginnt einen Kommentar, der am Ende der Zeile endet. Auf die
+      Reihenfolge der Regeln kommt es hier nicht an.</para>
+    <variablelist>
+      <varlistentry>
+        <term>Eine Definition</term>
+        <listitem>
+          <para><indexterm><primary>Definition</primary></indexterm><indexterm><primary><literal>define</literal></primary></indexterm><indexterm><primary>Länge</primary><secondary>Einheiten</secondary></indexterm><literal>(define body-size 11pt)</literal> gibt einem Wert einen
+            Namen. Hinter einer Länge steht ihre Einheit:
+            <literal>pt</literal>, <literal>mm</literal>,
+            <literal>cm</literal>, <literal>in</literal>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Eine Regel</term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary>Regel</primary></indexterm><indexterm><primary>Konstruktionsregel</primary><see>Regel</see></indexterm><literal>(element para ...)</literal> bestimmt, was aus jedem
+            <literal>para</literal> des Dokuments wird. Das Programm
+            beginnt an der Wurzel des Dokuments und sucht zu jedem Element,
+            auf das es trifft, die Regel. Ein Element ohne Regel ist kein
+            Fehler: Sein Inhalt wird verarbeitet, als gäbe es das Element
+            nicht.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Ein Flow-Objekt</term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary>Flow-Objekt</primary></indexterm><indexterm significance="preferred"><primary>Flow-Objekt-Klasse</primary></indexterm><literal>(make paragraph ...)</literal> erzeugt ein Flow-Objekt,
+            ein Stück des Ergebnisses. Das Wort hinter
+            <literal>make</literal> ist seine Klasse:
+            <literal>simple-page-sequence</literal> ist eine Folge von
+            Seiten, <literal>paragraph</literal> ein Block aus Zeilen,
+            <literal>sequence</literal> nur eine Hülle um ihren
+            Inhalt.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Ein Merkmal</term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary>Merkmal</primary></indexterm><indexterm><primary>Vererbung</primary></indexterm>Ein Name, der mit einem Doppelpunkt endet, und ein Wert dahinter
+            bestimmen eine Eigenschaft des Flow-Objekts. Die meisten
+            Merkmale werden vererbt: Die Schriftfamilie steht bei der
+            Seitenfolge und gilt für den ganzen Text darin, bis weiter innen
+            etwas anderes angegeben ist, wie beim Titel mit
+            <literal>font-size:</literal>. Ein Wert mit einem Apostroph
+            davor, <literal>'bold</literal>, ist eines der Wörter aus einer
+            festen Liste.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Der Inhalt</term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>process-children</literal></primary></indexterm><indexterm significance="preferred"><primary><literal>literal</literal></primary></indexterm>Was auf die Merkmale folgt, ist der Inhalt.
+            <literal>(process-children)</literal> steht für den Inhalt des
+            Elements, jeden Teil nach seiner eigenen Regel.
+            <literal>(literal "...")</literal> ist Text des Stylesheets,
+            <literal>(attribute-string "date")</literal> der Wert eines
+            Attributs und <literal>(page-number-sosofo)</literal>  die Nummer
+            der Seite. Alles, was für Inhalt steht, ob ein Flow-Objekt oder
+            viele,
+            heißt in DSSSL Sosofo, eine Spezifikation einer Folge von
+            Flow-Objekten (specification of a sequence of flow
+            objects).</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Alle Flow-Objekt-Klassen, die das PDF-Backend setzt, stehen in
+      <xref linkend="ref-classes"/>, alle Merkmale in
+      <xref linkend="ref-characteristics"/>.</para>
+  </section>
+
+  <section xml:id="first-text">
+    <title>Dasselbe Dokument als Text</title>
+    <para><indexterm><primary><literal>entity</literal></primary></indexterm><indexterm><primary>Textdatei</primary></indexterm>Ohne <option>-t pdf</option> schreibt das Programm Text. Dann sind
+      die Flow-Objekte nicht Seiten und Absätze, sondern Dateien und
+      Textstücke. Das Stylesheet
+      <filename role="made">first-text.dsl</filename> macht aus dem Memo
+      eine Datei mit reinem Text:</para>
+    <programlisting language="dsssl">@@file 02-first/first-text.dsl@@</programlisting>
+    <para>Die Klasse <literal>entity</literal> ist eine Datei, die
+      geschrieben wird. Sie gehört nicht zur Norm, deshalb deklariert das
+      Stylesheet sie, und zwar unter dem Namen, unter dem das Programm sie
+      kennt. <literal>system-id:</literal> gibt den Namen der Datei an.
+      Alles, was darin erzeugt wird, kommt in die Datei.</para>
+    <programlisting language="sh">dazzle -d first-text.dsl first-memo.sgml</programlisting>
+    <para>Die Datei <filename role="made">first-text.txt</filename> enthält
+      danach:</para>
+    <screen>@@lines 02-first/first-text.out 2 5@@</screen>
+    <para>Ein Stylesheet kann beliebig viele Dateien schreiben, auch in
+      Verzeichnisse, die es selbst anlegt: <xref linkend="generate"/>. Text,
+      der außerhalb einer <literal>entity</literal> erzeugt wird, geht auf
+      die Standardausgabe, und dort geht sein Ende verloren
+      (<xref linkend="command-output"/>); ein Stylesheet für Text beginnt
+      deshalb mit einer <literal>entity</literal>.</para>
+  </section>
+
+  <section xml:id="first-mistakes">
+    <title>Vier Fehler</title>
+    <para><indexterm><primary>Meldung</primary><secondary>eine erste</secondary></indexterm><indexterm><primary>Fehler</primary><secondary>im Dokument</secondary></indexterm>Der erste Fehler steckt im Dokument. In
+      <filename role="made">first-open.sgml</filename> fehlt das End-Tag des
+      ersten Absatzes:</para>
+    <screen>@@wexp 02-first/first-open.out@@</screen>
+    <para>Eine Meldung nennt das Programm, die Datei, die Zeile und die
+      Spalte; <literal>E</literal> steht für einen Fehler,
+      <literal>W</literal> für eine Warnung. Angegeben ist die Stelle, an
+      der der Parser den Fehler bemerkt hat: Im ersten Absatz beginnt ein
+      zweiter. Er beginnt in Zeile 11 der Datei; die Zeile in einer Meldung
+      ist meist um eins zu hoch (<xref linkend="command-messages"/>). Die
+      letzte Zeile stammt nicht vom Programm; sie zeigt den
+      Beendigungsstatus, hier 1. Das PDF wird trotzdem geschrieben.</para>
+    <para><indexterm><primary>Fehler</primary><secondary>im Stylesheet</secondary></indexterm><indexterm><primary>Zeilennummer einer Meldung</primary></indexterm><indexterm><primary>notAString (Meldung)</primary></indexterm>Der zweite Fehler steckt im Stylesheet. In
+      <filename role="made">first-name.dsl</filename> endet die Regel für
+      <literal>para</literal> mit einem Namen, den niemand definiert
+      hat:</para>
+    <programlisting language="dsssl">@@flines 02-first/first-name.dsl 22 26@@</programlisting>
+    <screen>@@wlines 02-first/first-name.out 1 3@@</screen>
+    <para>Eine solche Meldung ist schwerer zu lesen.
+      <literal>notAString</literal> besagt, dass eine Zeichenkette verlangt
+      war und etwas anderes kam: Ein nicht definierter Name wird nicht als
+      solcher gemeldet, sondern steht für eine Prozedur, und
+      <literal>literal</literal> nimmt keine Prozedur an. Die Meldung kommt
+      zweimal, weil es zwei Absätze gibt. Die Zeilennummer 34 gehört
+      zum Ende des Stylesheet-Texts, nicht zum Fehler, der in Zeile 26
+      steht: Wenn ein Ausdruck erst beim Auswerten scheitert, nennt die
+      Meldung zwar die Datei, aber die Zeile hilft nicht weiter. Der
+      Beendigungsstatus ist 0. Die Regel wird übergangen, und die Absätze
+      werden verarbeitet, als hätten sie keine:</para>
+    <screen>@@lines 02-first/first-name.out 4 6@@</screen>
+    <para><indexterm><primary>Merkmal</primary><secondary>falsch geschriebenes</secondary></indexterm>Zum dritten Fehler sagt das Programm gar nichts. Steht
+      <literal>font-wieght:</literal> statt
+      <literal>font-weight:</literal> da, gibt der Lauf keine Meldung aus,
+      der Beendigungsstatus ist 0, und der Titel ist nicht fett. Der Name
+      eines Merkmals, das es nicht gibt, wird übergangen. Ist etwas so
+      gesetzt, als hätten Sie es nicht verlangt, prüfen Sie zuerst die
+      Schreibweise.</para>
+    <para><indexterm><primary>Stylesheet</primary><secondary>ohne Seitenfolge</secondary></indexterm>Beim vierten Fehler passen zwei Dinge nicht zusammen:
+      <option>-t pdf</option> und
+      <filename role="made">first-text.dsl</filename>, ein Stylesheet, das
+      keine Seitenfolge erzeugt. Es wird kein PDF geschrieben, und keine
+      Meldung weist darauf hin. Alles, was in einem PDF gesetzt wird, steht in einer
+      <literal>simple-page-sequence</literal> oder einer
+      <literal>page-sequence</literal>: <xref linkend="pages"/>.</para>
+    <para>Mehr über Meldungen steht in <xref linkend="command-messages"/>,
+      mehr über den Beendigungsstatus in
+      <xref linkend="command-status"/>.</para>
+  </section>
+</chapter>

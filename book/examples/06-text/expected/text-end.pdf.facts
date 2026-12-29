@@ -1,0 +1,11 @@
+pages 3
+font Arial
+page 1: 300.0 x 90.0
+  text 50.0-66.7 y 30.0 Arial 10: "one"
+  text 50.0-65.5 y 48.0 Arial 10: "two"
+  text 50.0-72.8 y 66.0 Arial 10: "three"
+page 2: 300.0 x 90.0
+  text 50.0-66.7 y 35.9 Arial 10: "one"
+  text 50.0-65.5 y 53.9 Arial 10: "two"
+page 3: 300.0 x 90.0
+  text 50.0-72.8 y 35.9 Arial 10: "three"

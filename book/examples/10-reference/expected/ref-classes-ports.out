@@ -1,0 +1,16 @@
+fraction: status 134
+Unhandled exception. System.NullReferenceException
+script: status 134
+Unhandled exception. System.NullReferenceException
+mark: status 134
+Unhandled exception. System.NullReferenceException
+fence: status 134
+Unhandled exception. System.NullReferenceException
+radical: status 134
+Unhandled exception. System.NullReferenceException
+math-operator: status 134
+Unhandled exception. System.NullReferenceException
+multi-mode: status 134
+Unhandled exception. System.ArgumentOutOfRangeException
+table, -t sgml: status 134
+Unhandled exception. System.NullReferenceException

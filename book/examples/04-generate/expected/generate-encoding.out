@@ -1,0 +1,8 @@
+== no encoding named
+dazzle:generate-encoding.xml:3:6:E: non-SGML character 128
+dazzle:generate-encoding.xml:3:7:E: non-SGML character 147
+c3 a9 e2 80 93
+== read as UTF-8
+c3 a9 e2 80 93
+== written as ISO 8859-1
+e9

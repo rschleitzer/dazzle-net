@@ -1,0 +1,15 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-55.6 y 59.9 Arial 10: "a"
+  text 147.2-152.8 y 59.9 Arial 10: "b"
+  text 245.0-250.0 y 59.9 Arial 10: "c"
+  text 50.0-55.6 y 71.9 Arial 10: "a"
+  text 147.2-152.8 y 71.9 Arial 10: "b"
+  text 245.0-250.0 y 71.9 Arial 10: "c"
+  text 111.1-116.7 y 83.9 Arial 10: "a"
+  text 177.8-183.3 y 83.9 Arial 10: "b"
+  text 245.0-250.0 y 83.9 Arial 10: "c"
+  text 111.1-116.7 y 95.9 Arial 10: "a"
+  text 177.8-183.3 y 95.9 Arial 10: "b"
+  text 245.0-250.0 y 95.9 Arial 10: "c"

@@ -1,0 +1,12 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  line 50.0 50.5 - 250.0 50.5 width 1
+  line 50.0 62.0 - 90.0 62.0 width 2
+  line 210.0 73.5 - 250.0 73.5 width 1
+  line 70.0 84.5 - 220.0 84.5 width 1 dash 4 2
+  line 50.0 95.5 - 350.0 95.5 width 1
+  text 70.0-86.7 y 115.9 Arial 10: "one"
+  line 70.0 118.5 - 110.0 118.5 width 1
+  text 70.0-85.5 y 128.9 Arial 10: "two"
+  text 50.0-61.1 y 140.9 Arial 10: "ab"

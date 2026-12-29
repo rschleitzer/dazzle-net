@@ -1,0 +1,5 @@
+dazzle:ref-characteristics-refused.dsl:15:58:E: Invalid value for characteristic quadding
+dazzle:ref-characteristics-refused.dsl:15:58:E: Invalid value for characteristic start-indent
+dazzle:ref-characteristics-refused.dsl:15:58:E: Invalid value for characteristic break-before
+dazzle:ref-characteristics-refused.dsl:15:58:E: notSupportedInPageModel: justify-spread? other than its initial value
+[exit 0]

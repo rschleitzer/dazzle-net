@@ -1,0 +1,10 @@
+<!ELEMENT model  (record+)>
+<!ATTLIST model  name  CDATA #REQUIRED>
+<!ELEMENT record (doc?, field+)>
+<!ATTLIST record name  ID    #REQUIRED>
+<!ELEMENT doc    (#PCDATA)>
+<!ELEMENT field  EMPTY>
+<!ATTLIST field  name  CDATA #REQUIRED
+                 type  (text | number | money | date | ref) "text"
+                 of    IDREF #IMPLIED
+                 many  (yes | no) "no">

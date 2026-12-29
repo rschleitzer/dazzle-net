@@ -1,0 +1,383 @@
+<appendix xml:id="ref-extensions">
+  <title>Extensions</title>
+  <para><indexterm><primary>extension</primary></indexterm>DSSSL lets a program have flow object classes and characteristics
+    the standard does not know, each named by a public identifier.
+    dazzle-net has eight such classes, all for writing files, and
+    nineteen characteristics, all for the PDF. This appendix has every
+    one with its declaration; the chapters show most of them at
+    work.</para>
+
+  <section xml:id="ref-extensions-declaring">
+    <title>Declaring One</title>
+    <para><indexterm><primary>public identifier</primary><secondary>of an extension</secondary></indexterm><indexterm><primary>declaration</primary></indexterm><indexterm><primary><literal>declare-characteristic</literal></primary></indexterm><indexterm><primary><literal>declare-flow-object-class</literal></primary></indexterm>An extension has to be declared in the stylesheet before it does
+      anything. A declaration ties a name of the stylesheet to a public
+      identifier: <literal>declare-flow-object-class</literal> takes the
+      two, <literal>declare-characteristic</literal> takes a third thing,
+      the initial value. The backend that writes the output has a table of
+      the identifiers it knows, and the engine looks the declared one up
+      there, letter by letter. The name is the stylesheet's own affair:
+      any will do that is not one of the standard's own, and the one at the end of the identifier is only the
+      usual one.</para>
+    <programlisting language="dsssl">@@flines 10-reference/ref-extensions-declare.dsl 5 21@@</programlisting>
+    <screen>@@wexp 10-reference/ref-extensions-declare.out@@</screen>
+    <screen>@@lines 10-reference/ref-extensions-declare.pdf.facts 4 9@@</screen>
+    <para>The second and the third line are spaced, the third by the other
+      name. The rest is what goes wrong:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>public identifier</primary><secondary>misspelt</secondary></indexterm>A misspelt identifier is no error. The characteristic is then
+          one the program does not have: it may be specified, takes any
+          value, and does nothing. If an extension has no effect, its
+          identifier is the first thing to look at.</para>
+      </listitem>
+      <listitem>
+        <para>The same holds for a characteristic that is not declared at all, and in Jade for those listed here: a stylesheet that declares them runs there without them.</para>
+      </listitem>
+      <listitem>
+        <para>A value of the wrong kind, here a string for a length, is
+          reported if the characteristic is known, and is not
+          used.</para>
+      </listitem>
+      <listitem>
+        <para>Of a flow object class that is not known, for its identifier
+          or for want of a declaration, the content is set as that of a
+          <literal>sequence</literal>. The characteristics of the class
+          are passed over. An inherited one specified on it, a
+          <literal>font-size</literal> say, holds only until the next
+          flow object ends, whether that is in it or behind it.</para>
+      </listitem>
+      <listitem>
+        <para>A <literal>declare-characteristic</literal> without an
+          initial value makes the engine lose the rest of the stylesheet,
+          without a message.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>characteristic</primary><secondary>extension</secondary></indexterm>Every extension characteristic but <literal>column-set</literal>
+      is inherited: specified on a flow object, it holds for all that is
+      in it. The initial value of the declaration holds for the whole
+      document, so a declaration with another one than those shown here
+      is a way to set a value everywhere; for
+      <literal>column-set</literal> it does nothing. In the value of a characteristic
+      <literal>inherited-</literal> before the declared name gives the
+      value from outside, as for those of the standard.</para>
+    <para>The two tables are separate. With <option>-t sgml</option> and
+      <option>-t xml</option> the characteristics do nothing, and with
+      <option>-t pdf</option> the classes are unknown ones. A stylesheet
+      may declare both and be used for either. But a class without
+      content, <literal>entity-ref</literal>,
+      <literal>empty-element</literal>, <literal>document-type</literal>
+      or <literal>processing-instruction</literal>, then sets what any
+      flow object without content does, the children of the current
+      element.</para>
+  </section>
+
+  <section xml:id="ref-extensions-classes">
+    <title>Flow Object Classes</title>
+    <para><indexterm><primary>flow object class</primary><secondary>extension</secondary></indexterm>These are for <option>-t sgml</option> and <option>-t
+      xml</option>. All but <literal>directory</literal> have the public
+      identifiers they have in Jade, whose stylesheets need no change. How
+      they are used is in <xref linkend="generate"/>. The characteristics
+      named here are not inherited, and their values are
+      strings.</para>
+    <programlisting language="dsssl">@@flines 10-reference/ref-extensions-classes.dsl 5 20@@</programlisting>
+    <variablelist>
+      <varlistentry>
+        <term><literal>directory</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>directory</literal></primary></indexterm>makes the directory <literal>path</literal>, with those
+            above it, and holds what is written into it: the
+            <literal>system-id</literal> of an <literal>entity</literal>
+            and the <literal>path</literal> of a
+            <literal>directory</literal> in it are taken from there.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>entity</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>entity</literal></primary></indexterm>writes its content into the file
+            <literal>system-id</literal>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>entity-ref</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>entity-ref</literal></primary></indexterm>writes a reference to the entity <literal>name</literal>.
+            It has no content.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>element</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>element</literal></primary></indexterm>writes its content between the start tag and the end tag of
+            an element named <literal>gi</literal>. It takes
+            <literal>attributes</literal> too, a list, but writes none of
+            them.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>empty-element</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>empty-element</literal></primary></indexterm>writes the one tag of an empty element named
+            <literal>gi</literal>, with a slash at its end for
+            <option>-t xml</option>. Of its <literal>attributes</literal>
+            nothing is written either.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>document-type</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>document-type</literal></primary></indexterm>writes a document type declaration with
+            <literal>name</literal>, <literal>public-id</literal> and
+            <literal>system-id</literal>, of which the last two may be
+            left out.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>processing-instruction</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>processing-instruction</literal></primary></indexterm>writes a processing instruction with the text
+            <literal>data</literal>, closed as SGML or as XML has
+            it.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>formatting-instruction</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>formatting-instruction</literal></primary></indexterm>writes the text <literal>data</literal> as it is, its
+            markup characters too. With <option>-t pdf</option> it sets
+            nothing.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>All of them in one file, written with <option>-t
+      xml</option>:</para>
+    <programlisting language="dsssl">@@flines 10-reference/ref-extensions-classes.dsl 22 31@@</programlisting>
+    <screen>@@exp 10-reference/ref-extensions-classes.out@@</screen>
+  </section>
+
+  <section xml:id="ref-extensions-characteristics">
+    <title>Characteristics</title>
+    <para>These are for <option>-t pdf</option>. After the kind of the
+      value stands the initial value that belongs into the declaration,
+      then the flow object that looks at the characteristic.</para>
+
+    <section xml:id="ref-extensions-text">
+      <title>Text and Lines</title>
+      <para>What these do is shown in <xref linkend="text-letters"/> and <xref linkend="text-spacing-font"/>.</para>
+      <programlisting language="dsssl">@@flines 10-reference/ref-extensions-list.dsl 5 12@@</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>letter-spacing</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>letter-spacing</literal></primary></indexterm>a length, 0pt; looked at by the text. The space added behind every character, a space and the last character too. A negative length narrows the text.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>text-line-height</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>text-line-height</literal></primary></indexterm>a length, 0pt; looked at by the text. The height this text needs in a line, instead of the height its font says; 0pt is that of the font. It counts where <literal>min-leading</literal> is a length or <literal>line-height-factor</literal> is not 0.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>text-descent</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>text-descent</literal></primary></indexterm>a length, 0pt; looked at by the text. How far this text needs to reach below the baseline, instead of what its font says; 0pt is that of the font.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>line-height-factor</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>line-height-factor</literal></primary></indexterm>a whole number, 0; looked at by the paragraph. In thousandths: every line is as high as its own text needs, times this, and what is more than the text needs is below the baseline. <literal>line-spacing</literal>, <literal>min-leading</literal>, <literal>min-pre-line-spacing</literal> and <literal>min-post-line-spacing</literal> then do not count. 0 turns it off.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+    </section>
+
+    <section xml:id="ref-extensions-justify">
+      <title>Justified Lines</title>
+      <para>These let a justified line take one more word and narrow its spaces for it (<xref linkend="text-squeeze"/>). They count only with <literal>quadding: 'justify</literal>.</para>
+      <programlisting language="dsssl">@@flines 10-reference/ref-extensions-list.dsl 13 18@@</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>justify-squeeze</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>justify-squeeze</literal></primary></indexterm>a whole number, 0; looked at by the paragraph. How much of its width each space may give, in thousandths. With 0 no line is squeezed, whatever the other two say.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>justify-squeeze-word</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>justify-squeeze-word</literal></primary></indexterm>a whole number, 0; looked at by the paragraph. The line gives in all no more than so many thousandths of the word that does not fit, measured with the space before it. 0 is no such bound.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>justify-squeeze-hyphen</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>justify-squeeze-hyphen</literal></primary></indexterm>a whole number, 0; looked at by the paragraph. At a soft hyphen the line gives no more than so many thousandths of the syllable before the hyphen, from the second syllable of a word on. 0 is no such bound.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+    </section>
+
+    <section xml:id="ref-extensions-hyphenation">
+      <title>Hyphenation</title>
+      <para>A line ends within a word only at a soft hyphen, and these say when it may (<xref linkend="text-hyphenation"/>). <literal>hyphenation-ladder-count</literal>, which belongs to them, is a characteristic of the standard and is not declared.</para>
+      <programlisting language="dsssl">@@flines 10-reference/ref-extensions-list.dsl 19 28@@</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>hyphenation-zone</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-zone</literal></primary></indexterm>a length, 0pt; looked at by the paragraph. A word is parted only where more room than this is left on the line, from the place where the word would begin. 0pt is no such bound.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>hyphenation-zone-space?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-zone-space?</literal></primary></indexterm>a boolean, <literal>#f</literal>; looked at by the paragraph. With <literal>#t</literal> the room of <literal>hyphenation-zone</literal> begins at the end of the word before, so that the space counts to it.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>hyphenation-zone-indent?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-zone-indent?</literal></primary></indexterm>a boolean, <literal>#f</literal>; looked at by the paragraph. With <literal>#t</literal> the indent of the line, that of a first line with it, is added to that room.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>hyphenation-stretch</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-stretch</literal></primary></indexterm>a whole number, 0; looked at by the paragraph. In a justified paragraph, and in place of the zone: a word is parted only where the line without it would widen each space by more than so many thousandths of a space. 0 is no such bound.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>hyphenation-next-char?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-next-char?</literal></primary></indexterm>a boolean, <literal>#f</literal>; looked at by the paragraph. With <literal>#t</literal> a word is parted only where the character behind the soft hyphen, set in the place of the hyphen, would fit on the line as well.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+      <para>The two that change the room, each without and with it. The
+        lines are 95pt wide; <quote>a word</quote> and the space behind it
+        leave 62.2pt, and 65pt with the space. The last two paragraphs are
+        indented by 5pt, which leaves 57.2pt. A word that begins a line is
+        parted in any case:</para>
+      <programlisting language="dsssl">@@flines 10-reference/ref-extensions-list.dsl 60 65@@</programlisting>
+      <screen>@@lines 10-reference/ref-extensions-list.pdf.facts 13 21@@</screen>
+    </section>
+
+    <section xml:id="ref-extensions-graphic">
+      <title>A Graphic in a Line</title>
+      <para>How a graphic stands in a line is in <xref linkend="tables-graphics-inline"/>.</para>
+      <programlisting language="dsssl">@@flines 10-reference/ref-extensions-list.dsl 29 30@@</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>grows-line?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>grows-line?</literal></primary></indexterm>a boolean, <literal>#t</literal>; looked at by an <literal>external-graphic</literal> that is not displayed. Whether the graphic makes its line higher where it does not fit into it. With <literal>#f</literal> the line stays as its text makes it, and the graphic reaches beyond it.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+    </section>
+
+    <section xml:id="ref-extensions-rows">
+      <title>Table Rows</title>
+      <para>The standard has no height for a table row (<xref linkend="tables-heights"/>).</para>
+      <programlisting language="dsssl">@@flines 10-reference/ref-extensions-list.dsl 31 34@@</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>min-row-height</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>min-row-height</literal></primary></indexterm>a length, 0pt; looked at by the cells of the row. The row is at least this high. A table in a cell inherits the height (<xref linkend="tables-nested"/>).</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>row-height</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>row-height</literal></primary></indexterm>a length, 0pt; looked at by the cells of the row. The row is exactly this high, and <literal>min-row-height</literal> does not count; what is higher in it runs out at its lower edge. 0pt is as high as the cells ask.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+    </section>
+
+    <section xml:id="ref-extensions-deprecated">
+      <title>Deprecated: Columns and First Page Margins</title>
+      <para><indexterm><primary>deprecated characteristic</primary></indexterm>These four are older than the page models and are deprecated: a
+        <literal>column-set-sequence</literal> and a
+        <literal>page-sequence</literal> do what they do in the terms of
+        the standard (<xref linkend="pages-columns"/>,
+        <xref linkend="pages-models"/>). They still work; a new stylesheet
+        does not use them.</para>
+      <programlisting language="dsssl">@@flines 10-reference/ref-extensions-list.dsl 35 42@@</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>column-set</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>column-set</literal></primary></indexterm>a string, <literal>""</literal>; looked at by the <literal>display-group</literal> it is specified on, not by the groups in it. The columns the group sets its content in, as numbers of points: where the first column begins, from the left edge of the body, and its width, then for every further column the gap before it and its width. One column alone narrows the text. A string that is not pairs of numbers, or has a column without a width, makes no columns, and nor does a group in a column set, a table cell, a header or a footer.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>balance-columns?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>balance-columns?</literal></primary></indexterm>a boolean, <literal>#f</literal>; looked at by the same <literal>display-group</literal>. With <literal>#t</literal> the columns on the last page of the set are made about equally long, as <literal>balance?</literal> of a column-set model does.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>first-page-top-margin</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>first-page-top-margin</literal></primary></indexterm>a length, 0pt; looked at by the <literal>simple-page-sequence</literal>. The top margin of the first page of the sequence; 0pt is as on the others. The header keeps the place <literal>top-margin</literal> gives it.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>first-page-bottom-margin</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>first-page-bottom-margin</literal></primary></indexterm>a length, 0pt; looked at by the <literal>simple-page-sequence</literal>. The same for the bottom margin and the footer.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+      <para>A first page that begins 50pt lower than the others, five
+        lines in two columns, and one column with an offset:</para>
+      <programlisting language="dsssl">@@flines 10-reference/ref-extensions-list.dsl 49 59@@</programlisting>
+      <screen>@@lines 10-reference/ref-extensions-list.pdf.facts 1 11@@</screen>
+    </section>
+  </section>
+
+  <section xml:id="ref-extensions-procedures">
+    <title>Procedures</title>
+    <para><indexterm><primary>external procedure</primary></indexterm><indexterm><primary><literal>external-procedure</literal></primary></indexterm>A procedure beyond the standard is not declared but asked for:
+      <literal>(external-procedure "...")</literal> gives the procedure
+      with that public identifier, and <literal>#f</literal> for one the
+      engine does not have. It has five, each under
+      <literal>UNREGISTERED::James Clark//Procedure::</literal> and its
+      name:</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>if-first-page</literal>, <literal>if-front-page</literal></term>
+        <listitem>
+          <para>choose between two sosofos in a header or a footer
+            (<xref linkend="pages-headers"/>).</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>all-element-number</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>all-element-number</literal></primary></indexterm>the number of the current element among all elements of the
+            document, counted from 1.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>read-entity</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>read-entity</literal></primary></indexterm>the text of a file, named by its argument, as a string.
+            Only the command has it: called from a program with the
+            library, it gives nothing.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>debug</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>debug</literal></primary></indexterm>gives back its argument. In Jade it also prints it; here it
+            prints nothing.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+  </section>
+</appendix>

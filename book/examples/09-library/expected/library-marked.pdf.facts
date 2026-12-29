@@ -1,0 +1,7 @@
+pages 1
+font Arial
+page 1: 419.5 x 297.6
+  text 56.7-135.3 y 67.7 Arial 14: "Dear reader,"
+  text 56.7-233.4 y 90.4 Arial 11: "the café in the Straße is open again."
+  text 56.7-148.4 y 112.4 Arial 11: "Yours — the baker"
+  rect 46.7 78.7 3.0 x 14.0 #b22222

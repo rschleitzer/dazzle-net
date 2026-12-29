@@ -1,0 +1,8 @@
+asked for Helvetica
+asked for Arial
+asked for Helvetica
+asked for Liberation Sans
+asked for DejaVu Sans
+asked for Noto Sans
+asked for Times New Roman
+DssslProcessingException: No font for the family "Helvetica": No appropriate font found for family name 'Helvetica'.

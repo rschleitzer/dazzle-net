@@ -1,0 +1,9 @@
+pages 1
+font Georgia
+font Georgia,Bold
+font Verdana
+page 1: 595.3 x 841.9
+  text 72.0-123.6 y 81.8 Georgia 10: "House Serif"
+  text 72.0-132.5 y 93.8 Georgia,Bold 10: "House Serif"
+  text 72.0-123.6 y 105.8 Georgia slanted 10: "House Serif"
+  text 72.0-124.3 y 117.9 Verdana 10: "Garamond"

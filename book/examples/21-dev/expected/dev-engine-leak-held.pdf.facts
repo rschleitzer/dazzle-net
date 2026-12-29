@@ -1,0 +1,6 @@
+pages 2
+font Arial
+page 1: 595.3 x 841.9
+  text 72.0-109.7 y 79.8 Arial 20: "Title"
+page 2: 595.3 x 841.9
+  text 72.0-91.4 y 81.9 Arial 10: "Text"

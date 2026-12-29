@@ -1,0 +1,1264 @@
+<chapter xml:id="dev-layout">
+  <title>Wie die Seiten gesetzt werden</title>
+  <para><indexterm significance="preferred"><primary>Umbruch</primary></indexterm><indexterm><primary><classname>PdfLayout</classname></primary></indexterm>Wenn die Engine fertig ist, gibt es einen Baum von Knoten und noch
+    keine Seite. Die Seiten erzeugt <classname>PdfLayout</classname> in
+    <filename>src/pdf/PdfLayout.cs</filename>: Die Klasse durchläuft den
+    Baum einmal von vorn nach hinten und hinterlässt eine Liste von
+    Seiten, jede mit den Linien, Texten und Bildern, die zu zeichnen sind,
+    und mit deren Positionen. Sie zeichnet nichts und kennt PDFsharp nur
+    durch dessen Typen für eine Schrift und eine Farbe. Dieses Kapitel folgt
+    diesem Durchlauf; was aus dem Ergebnis wird, steht in
+    <xref linkend="dev-write"/>.</para>
+
+  <section xml:id="dev-layout-way">
+    <title>Der Weg eines Absatzes</title>
+    <para><indexterm><primary>Umbruch</primary></indexterm><indexterm><primary>Absatz</primary></indexterm>Die Datei besteht aus einer einzigen Klasse. Deren Teile stehen in
+      dieser Reihenfolge: Ergebnisse, Zustand, Seiten, Fluss, Atome, Zeilen,
+      Kopf- und Fußzeilen, Tabellen, Seitennummern, jeder unter einer
+      Kommentarzeile mit seinem Namen. Am leichtesten liest man sie entlang
+      der Aufrufe, die ein Absatz auslöst:</para>
+    <orderedlist>
+      <listitem>
+        <para><methodname>Run</methodname> nimmt eine Seitenfolge und ruft
+          <methodname>FlowChildren</methodname> auf, das wiederum für jeden
+          Knoten <methodname>FlowNode</methodname> aufruft
+          (<xref linkend="dev-layout-flow"/>).</para>
+      </listitem>
+      <listitem>
+        <para>Bei einem Absatz führt das zu
+          <methodname>FlowBlock</methodname>.
+          <methodname>BlockStart</methodname> kümmert sich um Umbruch und
+          Abstand vor dem Absatz, und für das, was im Absatz steht, wird
+          erneut <methodname>FlowChildren</methodname> aufgerufen.</para>
+      </listitem>
+      <listitem>
+        <para><methodname>TextAtoms</methodname> zerlegt den Text des
+          Absatzes in Wörter und Leerzeichen mit ihren Breiten, die
+          sogenannten Atome (<xref linkend="dev-layout-atoms"/>).</para>
+      </listitem>
+      <listitem>
+        <para><methodname>FlushLines</methodname> entscheidet, welche Atome
+          eine Zeile bilden (<xref linkend="dev-layout-lines"/>), und
+          <methodname>SetLine</methodname>, wie hoch diese ist
+          (<xref linkend="dev-layout-line"/>).</para>
+      </listitem>
+      <listitem>
+        <para><methodname>MakeRoom</methodname> findet für die Zeile ihren
+          Platz, wenn nötig auf einer neuen Seite
+          (<xref linkend="dev-layout-room"/>), und
+          <methodname>SetAtoms</methodname> schreibt auf, was dort zu
+          zeichnen ist.</para>
+      </listitem>
+      <listitem>
+        <para><methodname>BlockEnd</methodname> vermerkt den Abstand hinter
+          dem Absatz. Ist die Seite voll oder die Seitenfolge zu Ende, so
+          nimmt <methodname>EmitPage</methodname> die Seite in die Liste der
+          fertigen Seiten auf (<xref linkend="dev-layout-pages"/>).</para>
+      </listitem>
+    </orderedlist>
+  </section>
+
+  <section xml:id="dev-layout-results">
+    <title>Was herauskommt</title>
+    <para><indexterm significance="preferred"><primary>Zeichenoperation</primary></indexterm><indexterm><primary><classname>Page</classname></primary></indexterm>Eine <classname>Page</classname> hat ihre Größe, ihre Nummer, die
+      Zählart, in der diese Nummer geschrieben wird, und
+      <property>Ops</property>, eine Liste von Zeichenoperationen in der
+      Reihenfolge, in der sie gezeichnet werden. Eine
+      <classname>Op</classname> gehört zu einer von sechs Arten:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row>
+            <entry>Art</entry>
+            <entry>wo und wie groß</entry>
+            <entry>was sie sonst enthält</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry><constant>Text</constant></entry>
+            <entry>der Anfang des Texts auf seiner Grundlinie</entry>
+            <entry>Text, Schrift, Farbe, Laufweite</entry>
+          </row>
+          <row>
+            <entry><constant>Line</constant></entry>
+            <entry>von einem Punkt zu einem anderen, eine Stärke</entry>
+            <entry>Farbe, Strichmuster: Linien, Rahmenlinien und Linien am
+              Text</entry>
+          </row>
+          <row>
+            <entry><constant>Rect</constant></entry>
+            <entry>linke obere Ecke, Breite, Höhe</entry>
+            <entry>Farbe: Hintergründe</entry>
+          </row>
+          <row>
+            <entry><constant>Image</constant></entry>
+            <entry>linke obere Ecke, Breite, Höhe</entry>
+            <entry>der Pfad der Datei</entry>
+          </row>
+          <row>
+            <entry><constant>Link</constant></entry>
+            <entry>linke obere Ecke, Breite, Höhe</entry>
+            <entry>die Adresse, in <property>Text</property></entry>
+          </row>
+          <row>
+            <entry><constant>Mark</constant></entry>
+            <entry>ein Punkt</entry>
+            <entry>der Name eines Elements, das hier beginnt; gezeichnet
+              wird nichts</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>Längeneinheiten</primary></indexterm>Längen sind in Punkt angegeben, als <classname>double</classname>;
+      <methodname>Pt</methodname> rechnet die Tausendstelpunkt um, die in den
+      Knoten stehen (<xref linkend="dev-overview-units"/>). x läuft nach
+      rechts und y nach <emphasis>unten</emphasis>, beide von der linken
+      oberen Ecke der Seite aus. Eine Zeichenoperation weiß nichts von dem
+      Absatz, aus dem sie stammt. Gerade deshalb kostet es so wenig, sie
+      zu verschieben: <methodname>Shift</methodname> addiert etwas zu ihren
+      Koordinaten, und eine Überschrift, eine Zelle oder eine Fußzeile, die
+      an einer Stelle gesetzt wurde und an einer anderen stehen soll, ist
+      nichts als eine verschobene Folge von Zeichenoperationen.</para>
+    <para>Außer den Seiten hinterlässt ein Durchgang seinem Aufrufer
+      dreierlei: <property>ElementPages</property>, die Seite, auf der
+      jedes markierte Element beginnt;
+      <property>ElementLocations</property>, dasselbe samt dem Punkt; und
+      <property>ColumnSetEnds</property>, die Stellen, an denen die
+      Spaltensätze geendet haben.</para>
+  </section>
+
+  <section xml:id="dev-layout-area">
+    <title>Die Fläche, die gerade gefüllt wird</title>
+    <para><indexterm significance="preferred"><primary><classname>Area</classname></primary></indexterm>Fast der ganze Zustand steckt in einem einzigen Objekt,
+      <property>area_</property>, einer Instanz der Klasse
+      <classname>Area</classname>: Es ist das Rechteck, in das Blöcke von
+      oben nach unten gesetzt werden. Das kann der Satzspiegel der Seite
+      sein oder eine Spalte davon, eine Tabellenzelle, eine Kopfzeile oder
+      eine Fußzeile. Seine Felder:</para>
+    <variablelist>
+      <varlistentry>
+        <term><property>X</property>, <property>Width</property>, <property>Top</property>, <property>Bottom</property></term>
+        <listitem>
+          <para>die Kanten der Fläche.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>Y</property></term>
+        <listitem>
+          <para>wie weit die Fläche gefüllt ist: wo der nächste Block
+            beginnen würde.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>PendingConditional</property>, <property>PendingFixed</property></term>
+        <listitem>
+          <para><indexterm><primary>ausstehender Abstand</primary></indexterm>der Abstand zwischen abgesetzten Flow-Objekten, der seit dem
+            letzten Block verlangt wurde, getrennt nach dem, der am Anfang
+            einer Fläche entfällt, und dem, der dort bleibt. In
+            <property>Y</property> ist er noch nicht enthalten, denn erst
+            mit dem nächsten Block entscheidet sich, ob er überhaupt
+            gesetzt wird.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>AtTop</property></term>
+        <listitem>
+          <para>In der Fläche steht bisher nichts.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>KeepAt</property>, <property>KeepY</property></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary>Zusammenhalt</primary></indexterm>die Folge von Zeichenoperationen, die beim nächsten Block
+            bleiben muss: die Nummer ihrer ersten Operation und das y, bei
+            dem sie beginnt. Gibt es keine solche Folge, ist
+            <property>KeepAt</property> gleich -1. Die Folge reicht bis zum
+            Ende von <property>Ops</property>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>Marks</property></term>
+        <listitem>
+          <para>die Elemente, die seit dem letzten gesetzten Block begonnen
+            haben und auf den nächsten warten.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>NoBreak</property></term>
+        <listitem>
+          <para>in einer Zelle, einer Kopfzeile und einer Fußzeile wahr:
+            Hier wird keine Seite geöffnet, umbrochen oder beendet, und
+            <property>Bottom</property> ist so weit weg, wie eine Zahl nur
+            sein kann.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>Align</property></term>
+        <listitem>
+          <para>die Ausrichtung eines Teils einer Kopf- oder Fußzeile.
+            Dieser Wert tritt an die Stelle eines
+            <literal>quadding</literal> mit dem Wert
+            <literal>'start</literal>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><property>BackgroundOps</property>, <property>BackgroundAt</property></term>
+        <listitem>
+          <para>an welche Stelle unter den Zeichenoperationen der nächste
+            Hintergrund einer Zelle kommt
+            (<xref linkend="dev-layout-backgrounds"/>).</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Neben der Fläche stehen die Seitenfolge, die gerade gesetzt wird
+      (<property>seq_</property>), die Nummer der Seite
+      (<property>pageNo_</property>), die durch alle Seitenfolgen
+      weiterzählt, die Angabe, ob überhaupt eine Seite offen ist
+      (<property>pageOpen_</property>), und der Spaltensatz, falls einer
+      offen ist (<property>columns_</property>). Eine Seite wird erst
+      geöffnet, wenn etwas auf sie gesetzt wird. Deshalb erzeugt ein
+      Seitenumbruch nie eine leere Seite, und eine Seitenfolge, in der
+      nichts zu zeigen ist, erzeugt gar keine. Die Ausnahme ist ein
+      Spaltenumbruch in einem Spaltensatz
+      (<xref linkend="dev-layout-columns"/>).</para>
+    <para><property>fixedOps_</property> gibt an, aus wie vielen
+      Zeichenoperationen am Anfang der Seite nichts herausgenommen werden
+      darf. Jede Stelle, die dieses Feld belegt, belegt auch
+      <property>KeepAt</property> mit -1; zurzeit entscheidet es also
+      nichts.</para>
+  </section>
+
+  <section xml:id="dev-layout-flow">
+    <title>Der Durchlauf durch die Knoten</title>
+    <para><indexterm><primary>Durchlauf durch die Knoten</primary></indexterm><indexterm><primary><methodname>FlowNode</methodname></primary></indexterm><methodname>Run</methodname> nimmt eine
+      <classname>PdfPageSequence</classname> nach der anderen und ruft für
+      ihren Inhalt <methodname>FlowChildren</methodname> auf.
+      <methodname>FlowNode</methodname> teilt die Knoten in zwei
+      Sorten ein:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm significance="preferred"><primary>Atom</primary></indexterm>Was in der Zeile steht, wird zu <emphasis>Atomen</emphasis>, die
+          an die Liste <property>atoms_</property> angehängt werden: Wörter,
+          Leerzeichen, Füllzeichen, Bilder, Marken. Auf die Seite
+          gestellt wird dabei noch nichts. Eine
+          <classname>PdfSequence</classname> reicht nur ihre Kinder weiter.
+          Für einen Link und eine Linie am Text gibt es keinen
+          Knoten: Sie stehen in den Merkmalen des Texts
+          (<xref linkend="dev-engine-tree"/>).</para>
+      </listitem>
+      <listitem>
+        <para>Ein Block beendet zuerst mit
+          <methodname>FlushLines</methodname> die Zeilen vor ihm und geht
+          dann an <methodname>FlowBlock</methodname>. Diese Methode ruft
+          <methodname>BlockStart</methodname> auf, setzt den Block und ruft
+          <methodname>BlockEnd</methodname> auf. Die beiden kümmern sich um
+          Umbrüche und Abstände, und zwar für alle Arten von Blöcken gleich;
+          nur ein <classname>PdfScroll</classname> hat weder das eine noch
+          das andere.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Text braucht also keinen Absatz um sich: Steht er lose zwischen
+      zwei Blöcken, so wird er in Zeilen gesetzt, für die die Merkmale
+      seines ersten Worts gelten. Und ein Block innerhalb eines Absatzes
+      teilt diesen: Zuerst wird der Text davor gesetzt, dann der Block, dann
+      der Text dahinter, als weitere Zeilen desselben Absatzes.</para>
+    <para><indexterm><primary><methodname>FlowChildren</methodname></primary></indexterm>Absätze, Gruppen und Zellen enthalten einander, aber es gibt nur
+      eine Liste von Atomen. Darum hält
+      <methodname>FlowChildren</methodname> zu Beginn fest, wo die Liste
+      gerade endet (<property>paraBase_</property>), dazu die Merkmale des
+      Absatzes, ob seine nächste Zeile die erste ist und ob er mit dem
+      nächsten Block zusammengehalten wird. Dann setzt die Methode die
+      Kinder, bildet Zeilen aus dem, was diese an Atomen übrig gelassen
+      haben, und stellt die vier Werte wieder her, die sie vorgefunden hat.
+      Die Atome unterhalb von <property>paraBase_</property> gehören
+      jemand anderem.</para>
+    <para>Eine Linie, die nicht waagerecht ist, wird übergangen. Ein Knoten
+      ohne eigenen Zweig in <methodname>FlowNode</methodname> gilt als Block:
+      Er beendet die Zeile vor ihm. Hat auch
+      <methodname>FlowBlock</methodname> keinen Zweig für ihn, so werden,
+      wenn er ein Container ist, seine Kinder gesetzt, sonst nichts.</para>
+    <para><indexterm><primary>Knoten</primary></indexterm><indexterm><primary>Atom</primary><secondary>eine neue Art</secondary></indexterm>Eine neue Art von Block braucht deshalb einen Zweig in
+      <methodname>FlowBlock</methodname> und eine Methode, die den Block auf
+      die Seite stellt. Eine neue Art von Inhalt in der Zeile braucht
+      mehr: einen Zweig in <methodname>FlowNode</methodname>, der ihr Atom
+      anhängt. Ist dieses Atom selbst von neuer Art, so muss diese Art
+      außerdem an vier Stellen vorkommen: in
+      <methodname>FlushLines</methodname> unter denen, die zu sehen sind;
+      in <methodname>LineWidth</methodname>; in
+      <methodname>SetLine</methodname>, falls sie die Zeile höher macht; und
+      in <methodname>SetAtoms</methodname>, das x um genau so viel
+      weiterrücken muss, wie <methodname>LineWidth</methodname> gezählt
+      hat.</para>
+  </section>
+
+  <section xml:id="dev-layout-room">
+    <title>Platz schaffen</title>
+    <para><indexterm significance="preferred"><primary><methodname>MakeRoom</methodname></primary></indexterm><indexterm><primary>Seitenumbruch</primary></indexterm>Eine Textzeile, eine Linie, eine Grafik und eine Gruppe von
+      Tabellenzeilen kommen alle auf dieselbe Weise auf die Seite: Zuerst
+      wird ihre Höhe ermittelt, dann wird
+      <methodname>MakeRoom</methodname> mit dieser Höhe aufgerufen, dann
+      werden die Zeichenoperationen bei <property>Y</property> hinzugefügt,
+      und <property>Y</property> rückt um die Höhe nach unten.
+      <methodname>MakeRoom</methodname> ist die einzige Stelle, die
+      entscheidet, ob etwas noch passt, außer bei Gruppen von
+      Tabellenzeilen, für die das früher feststehen muss. Die Methode geht
+      in dieser Reihenfolge vor:</para>
+    <orderedlist>
+      <listitem>
+        <para>Sie öffnet eine Seite, wenn keine offen ist.</para>
+      </listitem>
+      <listitem>
+        <para>Sie ruft <methodname>NewPage</methodname> auf, wenn der
+          ausstehende Abstand und die Höhe zusammen über
+          <property>Bottom</property> hinausgehen und in der Fläche schon
+          etwas steht; in einem Spaltensatz, der weiter unten beginnt, auch
+          mehrmals (<xref linkend="dev-layout-low-set"/>).</para>
+      </listitem>
+      <listitem>
+        <para>Sie rechnet den ausstehenden Abstand in
+          <property>Y</property> ein. Am Anfang einer Fläche ist das nur der
+          feste Abstand, sonst der größere von beiden.</para>
+      </listitem>
+      <listitem>
+        <para>Soll der Block mit dem nächsten zusammengehalten werden, so
+          lässt sie hier eine zusammengehaltene Folge beginnen oder setzt
+          die vorhandene fort; andernfalls beendet sie diese.</para>
+      </listitem>
+      <listitem>
+        <para>Sie legt die wartenden Marken an den Punkt, an dem der Block
+          beginnt.</para>
+      </listitem>
+    </orderedlist>
+    <para><indexterm significance="preferred"><primary>Abstand davor und danach</primary></indexterm>Dass von zwei Abständen, die aufeinandertreffen, der größere gilt,
+      ergibt sich nebenbei: <methodname>AddPending</methodname> behält den
+      Höchstwert, und so ist es gleichgültig, wie viele Gruppen zwischen
+      zwei Blöcken enden und beginnen. Ein negativer Abstand gelangt
+      nie in die Felder, weil diese bei null beginnen.</para>
+    <para><indexterm><primary><methodname>NewPage</methodname></primary></indexterm><indexterm><primary>Überschrift</primary></indexterm><methodname>NewPage</methodname> macht in der nächsten Spalte eines
+      offenen Spaltensatzes weiter oder schließt die Seite ab und öffnet die
+      nächste. Vorher trennt die Methode die zusammengehaltene Folge vom
+      Ende der Zeichenoperationen ab, und danach verschiebt sie die Folge an
+      die neue Stelle und hängt sie dort an. Erst dann folgt der Block des
+      Aufrufers. Die Folge bleibt entweder als Ganzes bei ihm oder gar
+      nicht: Ist sie so hoch wie die halbe Fläche oder höher oder beginnt
+      sie am Anfang der Fläche, so bleibt sie, wo sie ist, und der
+      Seitenumbruch liegt hinter ihr.</para>
+    <programlisting language="dsssl">(define (heading text)
+  (make paragraph keep-with-next?: #t space-after: 6pt (literal text)))
+(define (kept text) (make paragraph keep-with-next?: #t (literal text)))
+
+(root
+  (page
+    (make sequence
+      (heading "In place") (line "its text")
+      (line "three")
+      (heading "Moved") (line "its text")
+      (make paragraph break-before: 'page (literal "one")) (line "two")
+      (kept "kept") (kept "kept") (kept "kept")
+      (line "the next"))))</programlisting>
+    <screen>page 1: 200.0 x 100.0
+  text 20.0-55.0 y 29.9 Arial 10: "In place"
+  text 20.0-48.9 y 47.9 Arial 10: "its text"
+  text 20.0-42.8 y 59.9 Arial 10: "three"
+page 2: 200.0 x 100.0
+  text 20.0-50.0 y 29.9 Arial 10: "Moved"
+  text 20.0-48.9 y 41.9 Arial 10: "its text"
+page 3: 200.0 x 100.0
+  text 20.0-36.7 y 29.9 Arial 10: "one"
+  text 20.0-35.5 y 41.9 Arial 10: "two"
+  text 20.0-38.9 y 53.9 Arial 10: "kept"
+  text 20.0-38.9 y 65.9 Arial 10: "kept"
+  text 20.0-38.9 y 77.9 Arial 10: "kept"
+page 4: 200.0 x 100.0
+  text 20.0-55.6 y 29.9 Arial 10: "the next"</screen>
+    <para><indexterm><primary>Abstand davor und danach</primary><secondary>hinter einer verschobenen Überschrift</secondary></indexterm>Das Beispiel zeigt auch einen Verlust. Hinter der ersten
+      Überschrift steht ihr Abstand von 6 Punkt, hinter der verschobenen
+      fehlt er: <methodname>OpenPage</methodname> und
+      <methodname>NextColumn</methodname> löschen den ausstehenden bedingten
+      Abstand, der hier aber nicht am Anfang der Seite stand, sondern
+      zwischen der Überschrift und ihrem Text. Abstand mit
+      <literal>conditional?: #f</literal> bleibt.</para>
+    <para>Das <literal>keep-with-next?</literal> eines Absatzes gelangt über
+      <property>paraKeep_</property> zu dessen Zeilen, das einer Linie und
+      einer Grafik geht unmittelbar an <methodname>MakeRoom</methodname>.
+      Eine Gruppe gibt ihres nur an Text weiter, der lose in ihr steht, das
+      einer Tabelle wird nicht gelesen, und
+      <property>KeepWithPrevious</property> wird vom Builder zwar belegt,
+      aber nie abgefragt.</para>
+  </section>
+
+  <section xml:id="dev-layout-pages">
+    <title>Eine Seite öffnen und beenden</title>
+    <para><indexterm><primary><methodname>OpenPage</methodname></primary></indexterm><indexterm><primary>Seitenmodell</primary></indexterm><methodname>OpenPage</methodname> zählt die Seite und gibt der Fläche
+      die Kanten des Satzspiegels. Diese stammen aus vier Eigenschaften,
+      <property>PageTop</property>, <property>PageBottom</property>,
+      <property>PageX</property> und
+      <property>PageWidthOfBody</property>, und jede davon fragt zuerst
+      <property>Model</property> ab. In einer
+      <literal>page-sequence</literal> ist dies das Seitenmodell der
+      Seite: erst die Anfangsmodelle, eines nach dem anderen, dann reihum
+      die Wiederholungsmodelle; eine Seite ohne Modell führt zu einer
+      <classname>DssslProcessingException</classname>. Ein Modell zählt y
+      von der Unterkante aus nach oben; die Eigenschaften kehren das um und
+      ziehen ab, was die Kopf- und die Fußzeile der Region brauchen. In einer
+      <literal>simple-page-sequence</literal> gibt es kein Modell, und es
+      gelten die Ränder, auf der ersten Seite die der Erweiterungsmerkmale,
+      soweit sie angegeben sind.</para>
+    <para>Alle vier werden bei jeder Abfrage neu berechnet, und zwar für die
+      Seite, die gerade gefüllt wird, <property>seqPage_</property>.
+      <methodname>EmitPage</methodname> zählt dieses Feld weiter; was man
+      von einer Seite wissen muss, fragt man also ab, bevor sie
+      abgeschlossen wird.</para>
+    <para><indexterm><primary><methodname>EmitPage</methodname></primary></indexterm><indexterm><primary>Kopf- und Fußzeile</primary></indexterm><methodname>EmitPage</methodname> erzeugt aus den
+      Zeichenoperationen der Fläche eine <classname>Page</classname>, hängt
+      die der Kopf- und der Fußzeile an und hält für jede Marke auf der Seite
+      fest, wo ihr Element beginnt. Kopf- und Fußzeilen werden für jede
+      Seite neu gesetzt, von <methodname>SetPart</methodname>: Diese Methode setzt
+      eine eigene Fläche ein, die bei y 0 beginnt, füllt sie mit den Knoten,
+      setzt die alte Fläche wieder ein und liefert die Zeichenoperationen
+      samt der Höhe, und der Aufrufer verschiebt sie an ihre Stelle. In
+      einer einfachen Seitenfolge geschieht das für bis zu sechs Teile, aus
+      den Fächern von <property>HeaderFooter</property>, die zu der Seite
+      gehören (erste oder andere, Vorder- oder Rückseite). Ein Teil, für den
+      kein eigener Abstand angegeben ist, steht in der Mitte des
+      Seitenrands, aber nie jenseits der Kante der Seite. Bei einem
+      Seitenmodell sind es zwei Teile, die Kopfzeile oben in der Region und
+      die Fußzeile an deren unterem Ende. Die Marken in diesen Teilen werden
+      weggelassen; ein Element, das nur in einer Kopfzeile steht, hat also
+      keinen Ort. Hat die Kopfzeile eines Modells keine
+      <literal>height</literal>, so wird die Höhe ermittelt, indem die
+      Kopfzeile ein weiteres Mal gesetzt wird:
+      <methodname>ModelPartHeight</methodname>.</para>
+  </section>
+
+  <section xml:id="dev-layout-columns">
+    <title>Spaltensätze</title>
+    <para><indexterm significance="preferred"><primary>Spaltensatz</primary></indexterm><indexterm><primary><methodname>FlowColumnSet</methodname></primary></indexterm>Eine abgesetzte Gruppe mit Spalten geht an
+      <methodname>FlowColumnSet</methodname>, gleich ob die Spalten aus
+      einer <literal>column-set-sequence</literal> oder aus dem
+      Erweiterungsmerkmal <literal>column-set</literal> stammen. Eine zweite
+      Fläche gibt es nicht: <methodname>EnterColumn</methodname> verlegt die
+      Kanten von <property>area_</property> auf eine einzelne Spalte, mit
+      <property>Y</property> am Anfang des Spaltensatzes, und der Inhalt
+      wird gesetzt, als wäre das die Seite. Die Zeichenoperationen aller
+      Spalten einer Seite kommen in dieselbe Liste.</para>
+    <para><methodname>NextColumn</methodname> hält fest, wie weit die Spalte
+      gefüllt war, die verlassen wird, und geht in die nächste. Nach der
+      letzten liefert die Methode den Wahrheitswert falsch: Dann geht
+      <methodname>NewPage</methodname> zu einer neuen Seite über, auf der
+      <methodname>OpenPage</methodname> den Anfang des Spaltensatzes an die
+      Oberkante des Satzspiegels legt und in die erste Spalte geht. Am Ende
+      bekommt die Fläche ihre Breite zurück, und <property>Y</property>
+      rückt unter die längste Spalte der Seite, auf der der Spaltensatz
+      endet.</para>
+    <para><indexterm><primary>Spaltenumbruch</primary></indexterm>Ein Umbruch, der mit <literal>'column</literal> verlangt wird, geht
+      an <methodname>ColumnBreak</methodname>. Auch diese Methode geht in
+      die nächste Spalte; nach der letzten beendet sie die Seite und öffnet
+      sofort die nächste. In einem Spaltensatz beachtet sie
+      <property>AtTop</property> nicht. Deshalb lässt ein Umbruch am Anfang
+      einer Spalte diese leer, und einer hinter dem letzten Block der
+      letzten Spalte hinterlässt eine leere Seite. Außerhalb eines
+      Spaltensatzes ist ein solcher Umbruch ein Seitenumbruch.</para>
+    <para>Der Abstand, der vor dem Spaltensatz noch aussteht, wird
+      eingerechnet, bevor die erste Spalte beginnt, damit er über allen
+      Spalten steht. Ein Spaltensatz in einem Spaltensatz oder in einer
+      Fläche, die nicht umbrochen wird, wird als gewöhnliche Gruppe
+      gesetzt – war es eine <literal>column-set-sequence</literal>, so wird
+      stattdessen eine Ausnahme ausgelöst, denn die Norm verlangt dort
+      Spalten.</para>
+  </section>
+
+  <section xml:id="dev-layout-atoms">
+    <title>Vom Text zu den Atomen</title>
+    <para><indexterm><primary>Atom</primary><secondary>Arten</secondary></indexterm><indexterm><primary><methodname>TextAtoms</methodname></primary></indexterm><methodname>TextAtoms</methodname> zerlegt ein Textstück in Atome,
+      jedes mit seiner Schrift und seiner Breite:</para>
+    <itemizedlist>
+      <listitem>
+        <para><constant>Text</constant>: ein Wort oder so viel davon, wie in
+          diesem Textstück liegt;</para>
+      </listitem>
+      <listitem>
+        <para><constant>Space</constant>: ein Leerzeichen. Außerhalb von
+          Text, der seine Zeilen behält, ist eine Leerraumfolge ein einziges
+          Atom, auch wenn sie sich über mehrere Textstücke verteilt. Geprüft
+          wird dabei nur das letzte Atom; steht eine Marke dazwischen, so
+          bleiben zwei Leerzeichen stehen: Ein Leerzeichen vor dem Anfang
+          eines Elements und eines an dessen Beginn werden beide gesetzt. An
+          einem solchen Atom darf eine Zeile enden, wenn überhaupt umbrochen
+          wird, und der Blocksatz dehnt es;</para>
+      </listitem>
+      <listitem>
+        <para><constant>Space</constant> ohne Breite: eine Stelle, an der
+          die Zeile enden darf und nichts zu sehen ist. Ein solches Atom
+          steht hinter einem Bindestrich zwischen zwei Buchstaben, auch wenn
+          der zweite Buchstabe in einem anderen Textstück liegt. Auch
+          U+200B ist ein solches Atom; es sorgt außerdem dafür, dass seine
+          Zeile bestehen bleibt (<property>Holds</property>). Ein wirkliches
+          Leerzeichen unmittelbar hinter einem U+200B geht verloren, weil
+          das letzte Atom schon ein Leerzeichen ist;</para>
+      </listitem>
+      <listitem>
+        <para><constant>SoftHyphen</constant>, für U+00AD: Dieses Atom hat
+          die Breite eines Trennstrichs, die nur am Ende einer Zeile zählt;
+          nur dort wird der Trennstrich auch gezeichnet;</para>
+      </listitem>
+      <listitem>
+        <para><constant>Newline</constant> und <constant>Tab</constant>, nur
+          in Text, der seine Zeilen behält. Ein Tabulator geht bis zum
+          nächsten Vielfachen von 36 Punkt, gemessen von der Kante der
+          Fläche aus.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Aus anderen Knoten kommen <constant>Leader</constant>,
+      <constant>Image</constant>, <constant>Mark</constant> und das Paar
+      <constant>FieldStart</constant> und <constant>FieldEnd</constant>
+      hinzu, zwischen denen der Inhalt eines Zeilenfelds liegt. U+200C,
+      U+200D und U+FEFF werden weggelassen.</para>
+    <para><indexterm><primary>Seitennummer</primary><secondary>im Text</secondary></indexterm>Eine Seitennummer ist von diesem Augenblick an Text. Im
+      Satzspiegel ist sie deshalb die Nummer der Seite, die offen ist,
+      während der Absatz <emphasis>gesammelt</emphasis> wird, nicht die der
+      Seite, auf der seine Zeile schließlich steht
+      (<xref linkend="dev-layout-passes"/>).</para>
+  </section>
+
+  <section xml:id="dev-layout-lines">
+    <title>Von den Atomen zu den Zeilen</title>
+    <para><indexterm significance="preferred"><primary>Zeilenumbruch</primary></indexterm><indexterm><primary><methodname>FlushLines</methodname></primary></indexterm><methodname>FlushLines</methodname> macht aus den Atomen eines
+      Absatzes Zeilen und entfernt die Atome aus der Liste. Ist von
+      ihnen nichts zu sehen, so entsteht keine Zeile, und die Marken unter
+      ihnen kommen in <property>Marks</property> der Fläche. Andernfalls
+      wird eine Zeile nach der anderen gefüllt, jede so voll, wie es geht;
+      keine Zeile wird der nächsten zuliebe wieder aufgemacht. Für jedes
+      Atom fragt die Schleife <methodname>LineWidth</methodname>, wie breit
+      die Zeile mit ihm wäre. Ist das zu viel, so endet die Zeile an der
+      letzten Stelle, an der sie enden durfte, und wenn es keine gibt, vor
+      diesem Atom.</para>
+    <para>Einige Regeln gehen leicht verloren, wenn man die Schleife
+      ändert:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Ein Leerzeichen jenseits der Kante beendet die Zeile nicht. Es
+          bleibt ungesehen an ihrem Ende stehen, und umbrochen wird, wenn
+          das nächste Wort nicht mehr passt.</para>
+      </listitem>
+      <listitem>
+        <para>Eine Zeile beginnt nicht mit den Leerzeichen, an denen die
+          vorige umbrochen wurde. In Text, der seine Zeilen behält, bleiben
+          aber die Leerzeichen stehen, die der Autor an den Anfang einer
+          Zeile gestellt hat.</para>
+      </listitem>
+      <listitem>
+        <para>Ein Zeilenende, das das letzte Zeichen des Texts ist, beendet
+          seine Zeile und beginnt keine weitere.</para>
+      </listitem>
+      <listitem>
+        <para>An einem weichen Trennzeichen darf eine Zeile nur enden, wenn
+          <methodname>HyphenBreaks</methodname> zustimmt. Diese Methode
+          prüft, in dieser Reihenfolge, die Anzahl aufeinanderfolgender
+          Trennungen, das nächste Zeichen, die Dehnung und die Trennzone
+          (<xref linkend="text-hyphenation"/>).</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm significance="preferred"><primary>Blocksatz</primary></indexterm><indexterm><primary>Blocksatz</primary></indexterm>Eine Zeile im Blocksatz darf unter Umständen über die Kante
+      hinauslaufen; ihre Wortzwischenräume werden anschließend verengt. Wie
+      weit sie hinauslaufen darf, sagt <methodname>Squeeze</methodname> bei
+      einem Wort und <methodname>HyphenSqueeze</methodname> bei einer Silbe.
+      Beide liefern 0, solange das Stylesheet kein <literal>justify-squeeze</literal>
+      angibt (<xref linkend="text-squeeze"/>).</para>
+    <para><indexterm><primary>Region</primary></indexterm>Die Schleife misst an der Breite, die die Fläche
+      <emphasis>jetzt</emphasis> hat. Ob die Zeile noch auf die Seite passt,
+      stellt erst später <methodname>MakeRoom</methodname> fest. Hat die
+      nächste Seite oder die nächste Spalte eine andere Breite, so ist die
+      eine Zeile, die dorthin übergeht, für die alte umbrochen
+      worden:</para>
+    <programlisting language="dsssl">(define-page-model wide
+  (width 200pt) (height 100pt)
+  (region (x-origin 20pt) (y-origin 50pt) (width 160pt) (height 24pt)))
+(define-page-model narrow
+  (width 200pt) (height 100pt)
+  (region (x-origin 20pt) (y-origin 20pt) (width 60pt) (height 60pt)))
+
+(root
+  (make page-sequence font-family-name: "Arial"
+    initial-page-models: (list wide) repeat-page-models: (list narrow)
+    (make paragraph
+      (literal "one two three four five six seven eight nine ten eleven twelve "
+               "thirteen fourteen fifteen sixteen seventeen eighteen nineteen"))
+    (make paragraph (literal "one two three four five six"))))</programlisting>
+    <screen>page 1: 200.0 x 100.0
+  text 20.0-163.4 y 35.9 Arial 10: "one two three four five six seven"
+  text 20.0-179.5 y 47.9 Arial 10: "eight nine ten eleven twelve thirteen"
+page 2: 200.0 x 100.0
+  text 20.0-170.1 y 29.9 Arial 10: "fourteen fifteen sixteen seventeen"
+  text 20.0-58.4 y 41.9 Arial 10: "eighteen"
+  text 20.0-58.4 y 53.9 Arial 10: "nineteen"
+  text 20.0-55.0 y 65.9 Arial 10: "one two"
+  text 20.0-62.8 y 77.9 Arial 10: "three four"
+page 3: 200.0 x 100.0
+  text 20.0-50.6 y 29.9 Arial 10: "five six"</screen>
+    <para>Die erste Zeile auf Seite 2 ist 150 Punkt breit, in einer Region
+      von 60 Punkt. Die erste Zeile hinter einem Seitenumbruch hat dasselbe
+      Problem, weil die Fläche ihre neue Breite erst bekommt, wenn
+      <methodname>MakeRoom</methodname> die Seite öffnet. Eine Grafik hat es
+      ebenfalls, und eine Tabelle hat es im Ganzen: Ihre Spalten werden
+      einmal bemessen, dort, wo sie beginnt.</para>
+  </section>
+
+  <section xml:id="dev-layout-line">
+    <title>Die Höhe einer Zeile</title>
+    <para><indexterm significance="preferred"><primary>Zeilenabstand</primary></indexterm><indexterm><primary>Platzierungslinie</primary></indexterm><indexterm><primary><methodname>SetLine</methodname></primary></indexterm><methodname>SetLine</methodname> ermittelt zwei Zahlen: wie hoch die
+      Zeile ist und wie weit ihre Grundlinie – die Platzierungslinie der
+      Norm – über ihrer Unterkante liegt. Zuerst sucht die Methode unter den
+      Atomen die größte Zeilenhöhe der Schriften und die größte Unterlänge,
+      wobei eine Verschiebung des Texts mitzählt, und das höchste Bild in
+      der Zeile. Sind <literal>text-line-height</literal> und
+      <literal>text-descent</literal> angegeben, so treten sie an die Stelle
+      dessen, was die Schrift angibt. Dann gilt:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Die Höhe beträgt <literal>line-spacing</literal>. Mit einem
+          <literal>min-leading</literal> beträgt sie mindestens die größte
+          Zeilenhöhe zuzüglich dieses Werts, und ein Bild macht sie
+          mindestens so hoch wie das Bild und die Unterlänge zusammen, es
+          sei denn, <literal>grows-line?</literal> ist
+          <literal>#f</literal>.</para>
+      </listitem>
+      <listitem>
+        <para>Unter der Grundlinie liegt die Unterlänge oder
+          <literal>min-post-line-spacing</literal>, wenn das mehr ist. Ist
+          nur <literal>min-pre-line-spacing</literal> angegeben, liegt
+          darunter, was der oben verlangte Raum übrig lässt, aber nie
+          weniger als die Unterlänge.</para>
+      </listitem>
+      <listitem>
+        <para>Mit <literal>line-height-factor</literal> werden beide Zahlen
+          neu ermittelt: Die Höhe ist die der Schriften, multipliziert mit
+          dem Faktor, und was der Faktor hinzufügt, liegt unten.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Was vom Raum unter der Grundlinie wegen
+      <literal>min-post-line-spacing</literal> oder wegen des Faktors über
+      die Unterlänge hinausgeht, heißt <literal>past</literal>. Dieser Teil
+      muss nicht mehr auf die Seite passen, und so wird
+      <methodname>MakeRoom</methodname> mit der Höhe ohne ihn aufgerufen.
+      Nach diesem Aufruf steht der Platz der Zeile fest, und erst dann
+      werden die Grundlinie, der Anfang und der Anteil jedes
+      Wortzwischenraums berechnet. Hat der Absatz eine Hintergrundfarbe, so
+      kommt zuerst ein Rechteck, so hoch wie die Zeile und so breit wie der
+      Platz zwischen den Einzügen.</para>
+    <para><indexterm><primary><methodname>SetAtoms</methodname></primary></indexterm><indexterm significance="preferred"><primary>Linie am Text</primary></indexterm><indexterm significance="preferred"><primary>Link</primary></indexterm><methodname>SetAtoms</methodname> stellt die Atome nebeneinander und
+      erzeugt aus jedem, das etwas zeigt, eine Zeichenoperation. Ein
+      Leerzeichen ergibt keine: Es rückt nur x weiter. Unterwegs führt die
+      Methode zweierlei mit, was länger ist als ein Atom: die Linie am Text,
+      die gerade gezogen, und den Link, der gerade markiert wird. Beides
+      endet, sobald die Merkmale des nächsten Atoms etwas anderes sagen; dann
+      erst wird die Linie oder das Rechteck hinzugefügt, und deshalb liegt
+      eine Linie am Text über dem Text, zu dem sie gehört. Ein Link, der
+      sich über zwei Zeilen erstreckt, ergibt zwei Rechtecke, so hoch wie
+      ihre Zeilen.</para>
+    <para><indexterm><primary>Füllzeichen</primary></indexterm><indexterm><primary>Zeilenfeld</primary></indexterm>Mehrere Füllzeichen teilen sich, was in einer Zeile übrig ist, und
+      eine Zeile mit einem Füllzeichen wird nicht auf Blocksatz gebracht.
+      Ein Füllzeichen wiederholt sein Muster, so oft es geht, und schließt
+      mit dem Ende seines Platzes ab. Bei einem Zeilenfeld wird bis zu
+      dessen Ende vorausgeschaut, um zu erfahren, wie breit der Inhalt ist.
+      Für das offene Feld gibt es nur ein Paar von Variablen, in
+      <methodname>LineWidth</methodname> und auch hier; bei einem Feld in
+      einem Feld geht deshalb die Breite des äußeren verloren.</para>
+  </section>
+
+  <section xml:id="dev-layout-tables">
+    <title>Tabellen</title>
+    <para><indexterm><primary>Tabelle</primary><secondary>wie sie gesetzt wird</secondary></indexterm><indexterm><primary><methodname>FlowTable</methodname></primary></indexterm><methodname>FlowTable</methodname> verteilt zuerst die Breite auf die
+      Spalten: Eine Länge wird genommen, wie sie ist, den Rest teilen sich
+      die Tabelleneinheiten, und eine Spalte, die nichts angibt, hat eine
+      Einheit. Wie viele Spalten es gibt, bestimmt neben den Knoten der
+      Spalten auch die breiteste Tabellenzeile. Dann teilt die Methode die
+      Zeilen von Kopf, Körper und Fuß in <emphasis>Gruppen</emphasis> ein
+      und stellt eine Gruppe nach der anderen auf die Seite.</para>
+    <para><indexterm><primary>Tabelle</primary><secondary>durch eine Zelle verbundene Zeilen</secondary></indexterm><indexterm><primary><methodname>SetGroup</methodname></primary></indexterm>Eine Gruppe besteht aus so vielen Tabellenzeilen, wie durch Zellen
+      über mehrere Zeilen miteinander verbunden sind, meist aus einer
+      einzigen. <methodname>SetGroup</methodname> setzt sie als Ganzes, mit
+      der linken oberen Ecke bei 0, 0, wo immer sie später stehen
+      wird:</para>
+    <orderedlist>
+      <listitem>
+        <para>Jede Zelle wird von <methodname>SetCell</methodname> in einer
+          eigenen Fläche gesetzt, die nie umbrochen wird und so breit ist
+          wie die Spalten der Zelle abzüglich der Zellenränder. Das ergibt die
+          Zeichenoperationen der Zelle und ihre Höhe.</para>
+      </listitem>
+      <listitem>
+        <para>Eine Tabellenzeile ist so hoch wie die höchste ihrer Zellen,
+          die sich nicht über weitere Zeilen erstrecken.
+          <literal>min-row-height</literal> macht sie höher,
+          <literal>row-height</literal> gibt die genaue Höhe an. Braucht
+          eine Zelle über mehrere Zeilen mehr, als diese zusammen hoch sind,
+          so bekommt die letzte von ihnen den Rest, es sei denn, ihre Höhe
+          ist genau angegeben.</para>
+      </listitem>
+      <listitem>
+        <para>Die Zeichenoperationen werden zusammengestellt: zuerst die
+          Hintergründe, dann der Inhalt, in seine Zelle verschoben und gemäß
+          <literal>cell-row-alignment</literal> nach unten gerückt, dann die
+          Rahmenlinien der Zellen.</para>
+      </listitem>
+    </orderedlist>
+    <para><indexterm><primary>Tabelle</primary><secondary>Wiederholung des Kopfs</secondary></indexterm><indexterm><primary><methodname>PlaceGroup</methodname></primary></indexterm><methodname>PlaceGroup</methodname> bringt die Gruppe auf die Seite.
+      Ob die Gruppe passt, prüft diese Methode selbst, denn wenn nicht, ist
+      mehr zu tun, als eine neue Seite zu beginnen: Vor eine Gruppe des
+      Körpers kommen zuerst die Zeilen des Kopfs, neu gesetzt und neu auf
+      die Seite gestellt. Dann ruft die Methode
+      <methodname>MakeRoom</methodname> auf, verschiebt die
+      Zeichenoperationen an ihre Stelle und fügt die Rahmenlinien an den
+      Kanten der Tabelle hinzu. Die Rahmenlinie über der Tabelle kommt mit
+      deren erster Gruppe, die darunter mit der letzten, und an einem
+      Seitenumbruch steht keine.</para>
+    <para><indexterm><primary>Tabelle</primary><secondary>Kopf allein am Ende einer Seite</secondary></indexterm>Jede Gruppe wird für sich auf die Seite gestellt, auch die Zeilen
+      des Kopfs. Deshalb kann eine Zeile des Kopfs allein am Ende einer
+      Seite stehen und noch einmal am Anfang der nächsten. In einem
+      Spaltensatz, der weiter unten beginnt, kommt ein Fall hinzu: Die
+      Gruppe passt auch nicht in die nächste Spalte,
+      <methodname>MakeRoom</methodname> geht zu einer neuen Seite über, und
+      dort werden die Zeilen des Kopfs nicht noch einmal gesetzt.</para>
+    <programlisting language="dsssl">(define (row text) (make table-row (make table-cell (line text))))
+(define (head text) (make table-row label: 'header (make table-cell (line text))))
+(define-column-set-model two
+  (column-subset
+    (column (x-origin 0pt) (width 70pt)) (column (x-origin 90pt) (width 70pt))))
+
+(root
+  (page
+    (make sequence
+      (line "one") (line "two") (line "three") (line "four")
+      (make table (make table-part (head "Head") (row "row one") (row "row two")))
+      (make paragraph break-before: 'page (literal "one"))
+      (line "two") (line "three") (line "four")
+      (make column-set-sequence column-set-model: two
+        (make table (make table-part (head "Head") (row "row one") (row "row two")))))))</programlisting>
+    <screen>page 1: 200.0 x 100.0
+  text 20.0-36.7 y 29.9 Arial 10: "one"
+  text 20.0-35.5 y 41.9 Arial 10: "two"
+  text 20.0-42.8 y 53.9 Arial 10: "three"
+  text 20.0-37.2 y 65.9 Arial 10: "four"
+  text 20.0-43.9 y 77.9 Arial 10: "Head"
+page 2: 200.0 x 100.0
+  text 20.0-43.9 y 29.9 Arial 10: "Head"
+  text 20.0-55.6 y 41.9 Arial 10: "row one"
+  text 20.0-54.4 y 53.9 Arial 10: "row two"
+page 3: 200.0 x 100.0
+  text 20.0-36.7 y 29.9 Arial 10: "one"
+  text 20.0-35.5 y 41.9 Arial 10: "two"
+  text 20.0-42.8 y 53.9 Arial 10: "three"
+  text 20.0-37.2 y 65.9 Arial 10: "four"
+  text 20.0-43.9 y 77.9 Arial 10: "Head"
+  text 110.0-133.9 y 77.9 Arial 10: "Head"
+page 4: 200.0 x 100.0
+  text 20.0-55.6 y 29.9 Arial 10: "row one"
+  text 20.0-54.4 y 41.9 Arial 10: "row two"</screen>
+  </section>
+
+  <section xml:id="dev-layout-passes">
+    <title>Marken, Seitennummern und die zwei Durchgänge</title>
+    <para><indexterm><primary>Ortsmarke</primary></indexterm><indexterm><primary>Seitennummer</primary><secondary>eines Elements</secondary></indexterm>Wo ein Element beginnt, hinterlässt der Builder eine
+      <classname>PdfLocationMark</classname>. Mitten in einer Zeile wird
+      daraus ein Atom und dort eine Zeichenoperation; am Anfang eines Blocks
+      wartet die Marke in <property>Marks</property>, bis
+      <methodname>MakeRoom</methodname> sie auf die Seite legt. Ihr y ist
+      dann die Oberkante des Ersten, was von dem Element zu sehen ist,
+      unterhalb des Abstands davor, und ihr x die linke Kante der
+      <emphasis>Fläche</emphasis>: Einzug und Ausrichtung sind nicht
+      eingerechnet. Wartet eine Marke am Ende einer Zelle noch, so kommt sie
+      in die linke obere Ecke des Inhalts. Eine Marke, hinter der in ihrer
+      Seitenfolge nichts mehr gesetzt wird, kommt nie auf eine Seite, und
+      ihr Element hat keinen Ort:
+      <literal>current-node-page-number-sosofo</literal> liefert dafür
+      <literal>00</literal>, und
+      <methodname>GeneratePdfWithLocations</methodname> nennt das Element
+      nicht.</para>
+    <para><indexterm significance="preferred"><primary>zwei Durchgänge</primary></indexterm><indexterm><primary><classname>PdfRenderer</classname></primary></indexterm>Ein Inhaltsverzeichnis am Anfang braucht Seiten, die noch nicht
+      gesetzt sind. <methodname>PdfRenderer.Render</methodname> führt darum
+      den ganzen Umbruch zweimal aus, jedes Mal mit einem neuen
+      <classname>PdfLayout</classname>. Der erste Durchgang kennt keine
+      Seiten und schreibt <literal>00</literal>. Seine
+      <property>ElementPages</property> werden dem zweiten übergeben, der
+      die Nummern einträgt, und das Ergebnis des zweiten bekommt der Leser.
+      Niemand prüft, ob die Elemente noch dort beginnen, wo sie im ersten
+      Durchgang begonnen haben. Sie tun es, solange die Nummern etwa so viel
+      Platz brauchen wie <literal>00</literal>. Entsteht durch eine Nummer
+      von anderer Breite eine Zeile mehr oder weniger und durch diese Zeile
+      eine Seite mehr oder weniger, so sind die Nummern dahinter die des
+      ersten Durchgangs und um eins falsch. Ein dritter Durchgang würde das
+      meiste davon beheben; es gibt keinen.</para>
+    <para>Eine Seitennummer wird in der Zählart der Seitenfolge geschrieben,
+      zu der ihre Seite gehört. <methodname>FormatOfPage</methodname> kann
+      diese nur für Seiten kennen, die fertig sind; für eine Seite weiter
+      hinten nimmt die Methode deshalb die Zählart der Seitenfolge, die
+      gerade gesetzt wird:</para>
+    <programlisting language="dsssl">  (make paragraph
+    (literal id " is on page ")
+    (with-mode number (process-node-list (element-with-id id)))))
+(define (line text) (make paragraph (literal text)))
+(mode number (default (current-node-page-number-sosofo)))
+
+(element doc
+  (make sequence
+    (pages "i" (sosofo-append (page-of "heading") (page-of "end")))
+    (pages "1" (sosofo-append
+      (process-children)
+      (page-of "heading")
+      (line "one") (line "two") (line "three")
+      (make paragraph (literal "This is page ") (page-number-sosofo))
+      (process-node-list (element-with-id "heading"))))))
+(element p (make paragraph (process-children)))</programlisting>
+    <screen>page labels from page 1: i, beginning at 1
+page labels from page 2: 1, beginning at 2
+page 1: 200.0 x 100.0
+  text 20.0-111.7 y 29.9 Arial 10: "heading is on page ii"
+  text 20.0-95.0 y 41.9 Arial 10: "end is on page iii"
+  text 98.9-101.1 y 93.9 Arial 10: "i"
+page 2: 200.0 x 100.0
+  text 20.0-36.7 y 29.9 Arial 10: "one"
+  text 20.0-35.5 y 41.9 Arial 10: "two"
+  text 20.0-42.8 y 53.9 Arial 10: "three"
+  text 20.0-37.2 y 65.9 Arial 10: "four"
+  text 20.0-65.0 y 77.9 Arial 10: "A heading"
+  text 97.2-102.8 y 93.9 Arial 10: "2"
+page 3: 200.0 x 100.0
+  text 20.0-48.9 y 29.9 Arial 10: "its text"
+  text 20.0-112.9 y 41.9 Arial 10: "heading is on page 2"
+  text 20.0-36.7 y 53.9 Arial 10: "one"
+  text 20.0-35.5 y 65.9 Arial 10: "two"
+  text 20.0-42.8 y 77.9 Arial 10: "three"
+  text 97.2-102.8 y 93.9 Arial 10: "3"
+page 4: 200.0 x 100.0
+  text 20.0-82.3 y 29.9 Arial 10: "This is page 3"
+  text 20.0-65.0 y 41.9 Arial 10: "A heading"
+  text 97.2-102.8 y 93.9 Arial 10: "4"</screen>
+    <para>Auf den Seiten mit römischen Nummern heißt es, die Überschrift
+      stehe auf Seite ii, obwohl jene Seite sich selbst 2 nennt. Am Anfang
+      der letzten Seite zeigt sich die andere Einschränkung: Ihre erste
+      Zeile wurde gesammelt, während Seite 3 offen war.</para>
+
+    <section xml:id="dev-layout-balancing">
+      <title>Spalten durch Versuche ausgleichen</title>
+      <para><indexterm><primary>Spaltensatz</primary><secondary>ausgeglichener</secondary></indexterm><indexterm><primary><methodname>PdfRenderer.Balance</methodname></primary></indexterm>Wie hoch die Spalten auf der letzten Seite eines ausgeglichenen
+        Spaltensatzes sein dürfen, wird nicht berechnet, sondern
+        ausprobiert, und zwar von
+        <methodname>PdfRenderer.Balance</methodname> zwischen den beiden
+        Durchgängen. Diese Methode geht
+        <property>ColumnSetEnds</property> durch, einen Spaltensatz nach dem
+        anderen. Die erste Höhe ist das, was alle Spalten auf der letzten
+        Seite des Spaltensatzes zusammen enthielten, geteilt durch ihre
+        Anzahl. Bekannt ist das aus dem ersten Durchgang und, sobald ein
+        Spaltensatz ausgeglichen ist, für die folgenden aus dem Versuch, der
+        das geleistet hat. Mit dieser Höhe wird das <emphasis>ganze
+        Dokument</emphasis> gesetzt, wobei
+        <methodname>EnterColumn</methodname> auf jener Seite alle Spalten
+        außer der letzten bei dieser Höhe enden lässt. Ist die letzte Spalte
+        dann nicht länger als diese Höhe, so ist die Höhe gefunden;
+        andernfalls wächst sie um die Hälfte dessen, was die letzte Spalte
+        zu lang ist, mindestens aber um einen halben Punkt.</para>
+      <para>Ein Spaltensatz bleibt so, wie er gefüllt wurde, wenn er nur
+        eine Spalte hat, wenn auf seiner letzten Seite ein Spaltenumbruch
+        steht, wenn der Versuch ihn auf eine andere Seite bringt als zuvor
+        oder wenn 40 Runden vorbei sind. Der zweite Spaltensatz hier ist ein
+        solcher:</para>
+      <programlisting language="dsssl">    (make column-set-sequence column-set-model: two
+      (high 26pt "26") (high 40pt "40") (high 20pt "20"))
+    (make column-set-sequence column-set-model: two break-before: 'page
+      (high 26pt "26") (high 40pt "40") (high 30pt "30"))))</programlisting>
+      <screen>page 1: 200.0 x 108.0
+  text 20.0-31.1 y 43.9 Arial 10: "26"
+  text 110.0-121.1 y 57.9 Arial 10: "40"
+  text 110.0-121.1 y 77.9 Arial 10: "20"
+page 2: 200.0 x 108.0
+  text 20.0-31.1 y 43.9 Arial 10: "26"
+  text 20.0-31.1 y 83.9 Arial 10: "40"
+  text 110.0-121.1 y 47.9 Arial 10: "30"</screen>
+      <para>Bei seinem ersten Versuch, mit 48 Punkt, bleibt für die letzte
+        Spalte Inhalt von 70 Punkt Höhe übrig, sie hat aber nur Platz für
+        68 Punkt: Der Spaltensatz würde eine weitere Seite brauchen und wird
+        sofort aufgegeben, ohne einen Versuch mit einer größeren Höhe.
+        Beim ersten Spaltensatz, der ausgeglichen wird, geht die Suche vom Inhalt des <emphasis>ersten</emphasis> Durchgangs
+        aus, mit <literal>00</literal> für die Seitennummern. Machen die
+        Nummern selbst den Spaltensatz kürzer, so beginnt die Suche zu hoch,
+        und die erste Spalte bleibt länger als nötig.</para>
+    </section>
+  </section>
+
+  <section xml:id="dev-layout-cost">
+    <title>Was Zeit kostet</title>
+    <para><indexterm><primary>Geschwindigkeit</primary></indexterm>Ein einzelner Durchgang durch ein einfaches Dokument ist schnell:
+      Ein paar hundert Seiten dauern einen Bruchteil einer Sekunde, und der
+      größte Teil einer Umwandlung entfällt auf anderes. Vier Dinge
+      vervielfachen diese Zeit:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Ein ausgeglichener Spaltensatz kostet für jede versuchte Höhe
+          einen Durchgang durch das ganze Dokument, mindestens einen je
+          Spaltensatz. Ein Dokument mit vierzig ausgeglichenen Spaltensätzen
+          wird zweiundvierzigmal oder öfter gesetzt. Sonst wächst hier
+          nichts mit dem Quadrat der Größe des Dokuments.</para>
+      </listitem>
+      <listitem>
+        <para><methodname>FlushLines</methodname> misst eine Zeile für jedes
+          Atom von ihrem Anfang an neu. Das wächst mit dem Quadrat der Anzahl
+          der Atome in <emphasis>einer Zeile</emphasis>, und davon gibt es
+          wenige.</para>
+      </listitem>
+      <listitem>
+        <para>Innerhalb eines Durchgangs wird eine Zelle nur dann noch
+          einmal gesetzt, wenn sie in einer Zeile des Kopfs steht, und zwar
+          einmal für jede Seite oder Spalte, auf der die Tabelle weitergeht.
+          Eine Tabelle in einer Zelle wird mit dieser einmal gesetzt, wie
+          tief sie auch liegt.</para>
+      </listitem>
+      <listitem>
+        <para>Kopf- und Fußzeilen werden einmal je Seite gesetzt, in einem
+          Seitenmodell ohne <literal>height</literal> mehrmals: jedes Mal,
+          wenn nach der Ober- oder der Unterkante des Satzspiegels gefragt
+          wird.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Die Breite eines Texts wird für jede Schrift einmal gemessen und
+      für alle Durchgänge aufbewahrt, denn diese teilen sich einen
+      <classname>PdfFontCache</classname>
+      (<xref linkend="dev-write-fonts"/>).</para>
+  </section>
+
+  <section xml:id="dev-layout-must">
+    <title>Was gelten muss</title>
+    <para>Zu jeder Regel sind die Beispiele dieser Bücher genannt, die etwas
+      anderes ergeben, wenn die Regel verletzt wird
+      (<xref linkend="dev-change-examples"/>); das wurde ausprobiert, Regel
+      für Regel. Ändert sich nichts, so steht auch das da.</para>
+
+    <section xml:id="dev-layout-room-first">
+      <title>Erst wird Platz geschaffen, dann von der Stelle aus gerechnet</title>
+      <para><indexterm><primary><methodname>MakeRoom</methodname></primary></indexterm><methodname>MakeRoom</methodname> kann den ausstehenden Abstand
+        einrechnen, die Seite abschließen und <property>Y</property>,
+        <property>X</property> und <property>Width</property> ändern. Was vor
+        diesem Aufruf aus der Fläche gelesen wurde, bezeichnet dann eine
+        Stelle auf einer anderen Seite. Eine neue Art von Block ermittelt
+        also ihre Höhe, ruft
+        <methodname>MakeRoom</methodname> einmal auf, liest erst dann
+        <property>X</property> und <property>Y</property>, fügt ihre
+        Zeichenoperationen hinzu und rückt <property>Y</property> nach unten.
+        <methodname>MakeRoom</methodname> kann zwischendurch auch eine Kopf-
+        oder Fußzeile setzen, und dabei wird
+        <methodname>SetLine</methodname> erneut durchlaufen: Auch aus
+        diesem Grund wird ein Feld wie <property>lineBottom_</property> erst
+        hinter dem Aufruf belegt.</para>
+      <para>Wird die Oberkante einer Zeile vor dem Aufruf gelesen, so
+        schlägt mehr als ein Drittel der Beispiele zu Seiten, Text und
+        Tabellen fehl. Nur eines wird mit Absicht vorher gelesen: die
+        Breite, für die eine Zeile umbrochen wird
+        (<xref linkend="dev-layout-lines"/>).</para>
+    </section>
+
+    <section xml:id="dev-layout-run">
+      <title>Eine zusammengehaltene Folge steht am Ende der Zeichenoperationen</title>
+      <para><indexterm><primary>Zusammenhalt</primary></indexterm><property>KeepAt</property> ist eine Position in einer Liste, und
+        verschoben wird alles von dort bis zum Ende. Solange eine Folge offen
+        ist, darf also davor nichts eingefügt oder entfernt werden, und jeder
+        Block, der nicht mit dem nächsten zusammengehalten wird, muss die
+        Folge beenden. Darum belegt <methodname>MakeRoom</methodname>
+        <property>KeepAt</property> bei einem solchen Block mit -1, und
+        darum beendet eine Tabelle, die ihre Hintergründe weiter vorn
+        einfügt, zuerst die Folge. Wird die Folge nicht beendet, so gehen
+        Blöcke, für die nie ein Zusammenhalt verlangt war, mit ihren
+        Nachbarn auf die nächste Seite.
+        <filename>book/examples/21-dev/dev-layout-moved.cmd</filename>
+        schlägt dann fehl.</para>
+      <para>Die Folge wird auch in x-Richtung verschoben, weil in einem
+        Spaltensatz die nächste Stelle neben der alten liegt:
+        <filename>book/examples/21-dev/dev-layout-low.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-half">
+      <title>Eine Folge, die so hoch ist wie die halbe Fläche, wird nicht verschoben</title>
+      <para>Andernfalls würde ein Stylesheet, das jeden Absatz mit dem
+        nächsten zusammenhält, den Text einer ganzen Seite weiterschicken und
+        die Seite leer lassen, und eine Folge, die höher ist als die Seite,
+        würde umsonst verschoben. Auf der dritten Seite von
+        <filename>book/examples/21-dev/dev-layout-moved.cmd</filename> sind
+        von fünf Zeilen drei zusammengehalten, und sie bleiben dort.</para>
+    </section>
+
+    <section xml:id="dev-layout-column-left">
+      <title>Eine Spalte gilt als so lang, wie sie war, bevor eine Folge sie verließ</title>
+      <para><indexterm><primary>Spaltensatz</primary><secondary>wo er endet</secondary></indexterm>Das ist eher eine Einschränkung als eine Regel.
+        <methodname>NextColumn</methodname> hält <property>Y</property> als
+        Ende der Spalte fest, und zu diesem Zeitpunkt hat
+        <methodname>NewPage</methodname> die zusammengehaltene Folge schon
+        abgetrennt, ohne <property>Y</property> nach oben zu rücken. Der
+        Spaltensatz endet also so weit unten, als wäre die Folge noch da, und
+        der Spaltenausgleich zählt sie doppelt. In
+        <filename>book/examples/21-dev/dev-layout-low.cmd</filename> steht
+        die Zeile unter dem Spaltensatz auf einer eigenen Seite, obwohl die
+        Spalten Platz für sie lassen.</para>
+      <para>Wer das behebt, stellt <property>Y</property> dort, wo die Folge
+        abgetrennt wird, auf <property>KeepY</property> zurück, und zwar
+        nachdem <literal>oldY</literal> festgehalten ist.</para>
+    </section>
+
+    <section xml:id="dev-layout-space-top">
+      <title>Bedingter Abstand entfällt am Anfang, fester nie</title>
+      <para><indexterm><primary>Abstand davor und danach</primary><secondary>bedingter</secondary></indexterm>Am Anfang einer Seite, einer Spalte und einer Zelle liefert
+        <methodname>PendingSpace</methodname> nur den festen Abstand. Am Ende
+        einer Zelle addiert <methodname>SetCell</methodname> den festen
+        Abstand zu ihrer Höhe und vergisst den anderen. Anfang und Ende
+        müssen übereinstimmen, sonst braucht ein Absatz mit Abstand davor und
+        danach in einer Zelle unten mehr Platz als oben. Das Beispiel
+        <filename>book/examples/07-tables/tables-margins.cmd</filename>
+        sichert die Regel. Bei einer Seite und einer Spalte wird der bedingte
+        Abstand beim Öffnen noch ein zweites Mal gelöscht; dort würde also
+        eines von beidem genügen. Dieses zweite Löschen kostet eine
+        verschobene Überschrift ihren Abstand
+        (<xref linkend="dev-layout-room"/>): Fällt es weg, so ergibt nur
+        <filename>book/examples/21-dev/dev-layout-moved.cmd</filename> etwas
+        anderes, und zwar etwas Besseres.</para>
+    </section>
+
+    <section xml:id="dev-layout-top">
+      <title>Was am Anfang steht, wird gesetzt, wie hoch es auch ist</title>
+      <para>Ein Block, der höher ist als die Seite, würde nie passen. Darum
+        wird eine Seite nur umbrochen, wenn etwas auf ihr steht
+        (<property>AtTop</property> ist falsch), und nach einem einzigen
+        Umbruch wird der Block gesetzt und ragt über die Unterkante hinaus.
+        Ohne die erste Bedingung käme vor jeden solchen Block eine leere
+        Seite; eine Schleife, die weiterliefe, bis der Block passt, würde
+        nicht enden. Die letzten beiden Seiten von
+        <filename>book/examples/21-dev/dev-layout-edge.cmd</filename> zeigen
+        das.</para>
+    </section>
+
+    <section xml:id="dev-layout-low-set">
+      <title>In einem Spaltensatz, der weiter unten beginnt, wird noch einmal gefragt</title>
+      <para>In einem einzigen Fall bringt ein Umbruch nicht mehr Platz: Alle
+        Spalten eines Spaltensatzes beginnen dort, wo dieser beginnt; was in
+        die eine nicht passt, passt also auch in die nächste nicht. Darum
+        wiederholt <methodname>MakeRoom</methodname> den Aufruf von
+        <methodname>NewPage</methodname>, solange der Spaltensatz unterhalb
+        der Oberkante des Satzspiegels beginnt. Die Schleife endet, weil
+        hinter der letzten Spalte eine Seite kommt, auf der der
+        Spaltensatz ganz oben beginnt. Ohne die Schleife ragt der Block in
+        der zweiten Spalte über die Kante hinaus:
+        <filename>book/examples/21-dev/dev-layout-low.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-thousandth">
+      <title>Ein Tausendstelpunkt ist kein Grund für einen Umbruch</title>
+      <para><indexterm><primary>Rundung</primary></indexterm>Längen sind Summen von <classname>double</classname>-Werten. Drei
+        Zeilen von 4,2 Punkt sind 12,600000000000001 Punkt hoch, und ein
+        Satzspiegel von 12,6 Punkt würde die dritte nicht aufnehmen. Jeder
+        Vergleich einer gefüllten Höhe oder Breite mit einer Kante lässt
+        0,001 Punkt mehr zu, und ein neuer Vergleich muss das ebenfalls tun.
+        Auf der ersten Seite von
+        <filename>book/examples/21-dev/dev-layout-edge.cmd</filename> stehen
+        genau diese drei Zeilen.</para>
+    </section>
+
+    <section xml:id="dev-layout-past">
+      <title>Nur was eine Zeile zeigt, muss passen</title>
+      <para><indexterm><primary>Zeilenabstand</primary><secondary>an der Unterkante</secondary></indexterm>Der Raum, den <literal>min-post-line-spacing</literal> und
+        <literal>line-height-factor</literal> unter die Unterlänge legen,
+        darf jenseits der Kante liegen (<xref linkend="dev-layout-line"/>).
+        <property>Y</property> rückt trotzdem um die volle Höhe nach unten,
+        sonst käme die nächste Zeile zu nahe. Die zweite Seite von
+        <filename>book/examples/21-dev/dev-layout-edge.cmd</filename> und
+        das Beispiel <filename>book/examples/06-text/text-end.cmd</filename>
+        sichern die Regel.</para>
+    </section>
+
+    <section xml:id="dev-layout-longest">
+      <title>Ein Spaltensatz endet unter seiner längsten Spalte</title>
+      <para>Der Block dahinter steht neben keiner Spalte, gleich in welcher
+        der Inhalt geendet hat. Deshalb wird das Ende jeder Spalte
+        festgehalten, wenn sie verlassen wird, das der letzten, wenn der
+        Spaltensatz fertig ist, und <methodname>OpenPage</methodname> stellt
+        für eine neue Seite alle Enden auf den Anfang zurück. Das Beispiel
+        <filename>book/examples/05-pages/pages-columns.cmd</filename> sichert
+        die Regel.</para>
+    </section>
+
+    <section xml:id="dev-layout-no-break">
+      <title>In einer Zelle, einer Kopfzeile und einer Fußzeile endet keine Seite</title>
+      <para><indexterm><primary><classname>Area</classname></primary></indexterm>Alles, was eine Seite öffnet, beendet oder wechselt, fragt zuerst
+        <property>NoBreak</property> ab:
+        <methodname>MakeRoom</methodname>,
+        <methodname>BlockStart</methodname>,
+        <methodname>BlockEnd</methodname>,
+        <methodname>ColumnBreak</methodname>,
+        <methodname>PlaceGroup</methodname> und bei einem Spaltensatz
+        <methodname>FlowBlock</methodname>. Eine neue Methode dieser Art, die
+        das nicht täte, würde die Fläche einer Zelle als eine Seite des
+        Dokuments ablegen, mit den Koordinaten der Zelle. Dürfte eine Zelle
+        umbrochen werden, so schlügen die meisten Beispiele mit Tabellen
+        fehl, unter ihnen
+        <filename>book/examples/07-tables/tables-first.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-put-back">
+      <title>Was innerhalb von etwas anderem gesetzt wird, stellt wieder her, was es vorfand</title>
+      <para>Die Fläche, die Liste der Atome und die Variablen des Absatzes
+        gibt es jeweils nur einmal, und sie alle sind nur geliehen, während
+        eine Zelle, eine Kopfzeile oder ein Block innerhalb eines
+        Absatzes gesetzt wird. Darum bewahren
+        <methodname>FlowChildren</methodname>,
+        <methodname>SetPart</methodname> und
+        <methodname>SetCell</methodname> auf, was sie ändern, und stellen es
+        wieder her, und <methodname>FlushLines</methodname> entfernt genau
+        die Atome von <property>paraBase_</property> an. Mit einer neuen
+        Variablen, die zu einem Absatz oder einer Fläche gehört, wird ebenso
+        verfahren. Übersehen wird leicht die Kopfzeile, denn sie wird
+        gesetzt, während eine Zeile gerade auf dem Weg zu ihrer Seite ist:
+        Ohne die letzte Zeile von <methodname>FlowChildren</methodname>
+        endet
+        <filename>book/examples/21-dev/dev-layout-numbers.cmd</filename> mit
+        einer Ausnahme.</para>
+    </section>
+
+    <section xml:id="dev-layout-held">
+      <title>Eine Zeile wird erst umbrochen, wenn etwas in ihr steht</title>
+      <para><indexterm><primary>langes Wort</primary></indexterm>Ein Wort, das breiter ist als die Zeile, wird gesetzt und ragt
+        über die Kante hinaus. Würde die Schleife vor ihm umbrechen, so wäre
+        die Zeile leer, und die nächste hätte dasselbe Wort vor sich. Eine
+        Marke zählt nicht als Inhalt, sonst hinterließe ein Element, das mit
+        einem solchen Wort beginnt, eine Zeile, in der nichts als seine Marke
+        steht. Das Beispiel
+        <filename>book/examples/21-dev/dev-layout-long.cmd</filename> sichert
+        die Regel.</para>
+    </section>
+
+    <section xml:id="dev-layout-hanging">
+      <title>Leerzeichen am Ende einer Zeile brauchen keinen Platz</title>
+      <para>Ein Leerzeichen, an dem die Zeile enden darf, wird auch jenseits
+        ihrer Kante noch in die Zeile aufgenommen. Würde es mitzählen, so
+        verlöre eine Zeile, deren letztes Wort genau passt, dieses Wort an
+        die nächste, und das wegen eines Leerzeichens, das niemand sieht. Es
+        gehört auch nicht zu der Zeile, die dort umbrochen wird. Nur ein
+        Leerzeichen ganz am Ende eines Absatzes gehört dazu: Es zählt zur
+        Breite der letzten Zeile, und wird diese mit <literal>'end</literal>
+        gesetzt, so steht sie um so viel zu weit links. Die Beispiele
+        <filename>book/examples/06-text/text-break.cmd</filename> und
+        <filename>book/examples/06-text/text-quadding.cmd</filename> sichern
+        die Regel.</para>
+    </section>
+
+    <section xml:id="dev-layout-marks-wait">
+      <title>Eine Marke kommt dorthin, wo ihr Element zuerst zu sehen ist</title>
+      <para><indexterm><primary>Ortsmarke</primary></indexterm>Würde eine Marke schon abgelegt, sobald der Durchlauf auf sie
+        trifft und es noch keine Zeile gibt, so stünde sie auf der vorigen
+        Seite, wenn die Zeile auf die nächste übergeht. Darum wartet sie.
+        Und <methodname>MakeRoom</methodname> legt sie erst ab,
+        <emphasis>nachdem</emphasis> festgehalten ist, wo eine
+        zusammengehaltene Folge beginnt: Die Marke einer Überschrift ist die
+        erste Zeichenoperation der Folge und wird mit ihr verschoben. In
+        umgekehrter Reihenfolge nennt das Inhaltsverzeichnis Seite 1 für eine
+        Überschrift, die auf Seite 2 steht.
+        <filename>book/examples/21-dev/dev-layout-places.cs</filename> gibt
+        die Orte aus, hier bei der richtigen Reihenfolge, und schlägt bei
+        der anderen fehl:</para>
+      <screen>one: page 1, 20 20
+heading: page 2, 20 20
+text: page 2, 20 32
+r1: page 2, 20 46
+r2: page 2, 20 60
+r3: page 3, 20 22
+r4: page 3, 20 36
+end: none</screen>
+    </section>
+
+    <section xml:id="dev-layout-first-place">
+      <title>Es zählt der erste Ort eines Elements</title>
+      <para>Ein Element kann im Anfangsmodus zweimal verarbeitet werden, und
+        eine Zeile im Tabellenkopf wird samt ihren Marken auf jeder Seite neu
+        gesetzt. <methodname>EmitPage</methodname> übernimmt eine Marke nur,
+        wenn zu diesem Namen noch keine Seite bekannt ist. Zählte die letzte,
+        so führte ein Inhaltsverzeichnis zu der Wiederholung. In
+        <filename>book/examples/21-dev/dev-layout-numbers.cmd</filename> wird
+        die Überschrift auf Seite 4 ein zweites Mal gesetzt und bleibt für
+        alle, die auf sie verweisen, auf Seite 2.</para>
+    </section>
+
+    <section xml:id="dev-layout-backgrounds">
+      <title>Hintergründe liegen unter allem, was zu den Tabellen einer Seite gehört</title>
+      <para><indexterm><primary>Tabelle</primary><secondary>Hintergründe und Rahmenlinien</secondary></indexterm>Eine Rahmenlinie wird auf der Kante zwischen zwei Tabellenzeilen
+        gezeichnet, je zur Hälfte ihrer Stärke in jeder von beiden. Würde der
+        Hintergrund einer Zeile einfach hinter der Zeile darüber angefügt, so
+        verdeckte er deren untere Rahmenlinie zur Hälfte. Darum fügt
+        <methodname>PlaceGroup</methodname> die Hintergründe dort ein, wo die
+        erste Tabelle der Seite begonnen hat, bei
+        <property>BackgroundAt</property>, jeden hinter dem vorigen. Eine
+        neue Liste von Zeichenoperationen, auf einer neuen Seite, wird durch
+        den Vergleich mit <property>BackgroundOps</property>
+        erkannt.</para>
+      <para>Eine Tabelle in einer Zelle hat in der Fläche ihrer Zelle
+        dasselbe getan. Wenn <methodname>SetGroup</methodname> diese
+        Zeichenoperationen übernimmt, schaltet die Methode deren
+        <property>Background</property> aus: Sie sind jetzt Inhalt und müssen
+        über dem Hintergrund der Zelle liegen, in der sie stehen. Das Beispiel
+        <filename>book/examples/21-dev/dev-layout-under.cmd</filename>
+        sichert beides; in dessen Ausgabe kommen zuerst die Hintergründe der
+        beiden Tabellenzeilen und der innere erst hinter der Rahmenlinie der
+        ersten Zeile:</para>
+      <screen>  rect 20.0 20.0 160.0 x 12.0 #bfbfff
+  rect 20.0 32.0 160.0 x 12.0 #bfbfff
+  text 20.0-62.3 y 29.9 Arial 10: "outer one"
+  line 20.0 20.0 - 180.0 20.0 width 1
+  rect 20.0 32.0 160.0 x 12.0 #bfbf7f
+  text 20.0-42.2 y 41.9 Arial 10: "inner"
+  line 20.0 32.0 - 180.0 32.0 width 1</screen>
+    </section>
+
+    <section xml:id="dev-layout-groups">
+      <title>Durch eine Zelle verbundene Tabellenzeilen kommen zusammen auf die Seite</title>
+      <para>Eine Zelle über drei Zeilen ist eine einzige Fläche, und diese
+        lässt sich nicht teilen. Auf die nächste Seite geht deshalb immer
+        eine Gruppe, nicht eine einzelne Zeile, und eine Gruppe ist erst
+        vollständig, wenn keine Zelle weiter reicht.
+        <methodname>Groups</methodname> fragt danach jede Zelle jeder Zeile,
+        nicht nur die erste. Ist jede Zeile eine Gruppe für sich, so wird
+        eine Zelle, die sich über mehrere erstreckt, auf ihre erste Zeile
+        gekürzt:
+        <filename>book/examples/07-tables/tables-spans.cmd</filename>,
+        <filename>book/examples/07-tables/tables-span-heights.cmd</filename>.</para>
+    </section>
+
+    <section xml:id="dev-layout-row-cells">
+      <title>Nach der Höhe einer Tabellenzeile werden ihre Zellen gefragt</title>
+      <para><indexterm><primary>Tabelle</primary><secondary>Höhe einer Zeile</secondary></indexterm>Die Merkmale einer <literal>table-row</literal> teilt die Engine
+        dem Builder mit jeder Zelle der Zeile mit. Im Knoten der Zeile steht,
+        was um die Zeile herum galt – bei einer Tabelle in einer Zelle ist
+        das die Höhe der äußeren Zeile. Darum nimmt
+        <methodname>SetGroup</methodname> <property>RowHeight</property> und
+        <property>MinRowHeight</property> aus den Zellen, jeweils den
+        größten Wert, und aus dem Knoten der Zeile nur, wenn diese keine
+        Zelle hat. Das Beispiel
+        <filename>book/examples/07-tables/tables-heights.cmd</filename>
+        sichert die Regel.</para>
+    </section>
+
+    <section xml:id="dev-layout-same-again">
+      <title>Ein Versuch setzt so, wie der letzte Durchgang setzen wird</title>
+      <para><indexterm><primary>zwei Durchgänge</primary></indexterm>Eine Höhe für einen Spaltensatz taugt nur, wenn der letzte
+        Durchgang die Spalten ebenso füllt wie der Versuch. Darum bekommt ein
+        Versuch dieselben bekannten Seiten, dieselben Schriften und dieselben
+        Höhen für die vorangehenden Spaltensätze wie der letzte Durchgang,
+        und was immer der letzte Durchgang neu bekommt, bekommen auch die
+        Versuche.
+        Die Spaltensätze werden in der Reihenfolge gezählt, in der sie
+        beginnen (<property>columnSets_</property>); diese ist in jedem
+        Durchgang dieselbe, weil der Baum derselbe ist. Kein Beispiel
+        schlägt fehl, wenn die Versuche keine Seiten kennen: Dazu wäre ein
+        ausgeglichener Spaltensatz nötig, dessen Zeilen mit
+        <literal>00</literal> anders umbrochen werden.</para>
+      <para>Eine Höhe, mit der es nicht gelungen ist, wird wieder entfernt.
+        Bleibt sie stehen, so kommt der Spaltensatz auf eine andere Seite als
+        nötig:
+        <filename>book/examples/21-dev/dev-layout-balance.cmd</filename>.</para>
+    </section>
+  </section>
+</chapter>

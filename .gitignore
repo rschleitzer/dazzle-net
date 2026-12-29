@@ -73,3 +73,9 @@ publish/
 
 # BenchmarkDotNet
 BenchmarkDotNet.Artifacts/
+
+# The outfit for DocBook the books are set with: a copy, laid by its script
+/book/docbook/
+
+# Python
+__pycache__/

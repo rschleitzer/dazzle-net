@@ -1,0 +1,55 @@
+pages 1
+font Arial
+font Arial,Bold
+font Courier New
+font Times New Roman
+font Times New Roman,Bold
+font Times New Roman,Italic
+page 1: 595.3 x 841.9
+  text 191.4-403.8 y 94.7 Arial,Bold 21.86: "Tides at the Harbour"
+  text 267.8-327.4 y 134.9 Arial 13.41: "A. Keeper"
+  text 70.9-197.7 y 154.3 Times New Roman 10.5: "High water comes twice a day"
+  text 197.7-201.4 y 150.7 Times New Roman 7.35: "1"
+  text 201.4-215.4 y 154.3 Times New Roman 10.5: ", as"
+  text 218.0-249.8 y 154.3 Times New Roman 10.5 #003f8c: "Table 1"
+  text 252.4-273.1 y 154.3 Times New Roman 10.5: "says."
+  text 70.9-119.7 y 192.2 Arial,Bold 15.15: "1. Why"
+  text 70.9-74.5 y 213.6 Times New Roman 10.5: "•"
+  text 87.7-104.0 y 213.6 Times New Roman 10.5: "The"
+  text 106.6-129.9 y 213.6 Times New Roman,Italic 10.5: "moon"
+  text 132.6-201.6 y 213.6 Times New Roman 10.5: "draws the water."
+  text 70.9-74.5 y 229.9 Times New Roman 10.5: "•"
+  text 87.7-176.9 y 229.9 Times New Roman 10.5: "So does the sun, less."
+  text 70.9-128.9 y 267.7 Arial,Bold 15.15: "2. When"
+  text 70.9-86.0 y 289.1 Times New Roman 10.5: "See"
+  text 88.7-128.0 y 289.1 Times New Roman 10.5 #003f8c: "Section 1"
+  text 128.0-157.5 y 289.1 Times New Roman 10.5: ", or the"
+  text 160.1-184.6 y 289.1 Times New Roman 10.5 #003f8c: "office"
+  text 184.6-187.2 y 289.1 Times New Roman 10.5: "."
+  text 70.9-166.5 y 313.3 Arial,Bold 10.5: "Table 1. High water"
+  text 73.9-90.2 y 335.2 Times New Roman,Bold 10.5: "day"
+  text 225.0-250.7 y 335.2 Times New Roman,Bold 10.5: "hours"
+  line 70.9 320.8 - 222.0 320.8 width 0.5
+  line 70.9 340.4 - 222.0 340.4 width 0.5
+  line 222.0 320.8 - 222.0 340.4 width 0.5
+  line 222.0 320.8 - 524.4 320.8 width 0.5
+  line 222.0 340.4 - 524.4 340.4 width 0.5
+  line 524.4 320.8 - 524.4 340.4 width 0.5
+  line 70.9 320.8 - 524.4 320.8 width 0.5
+  line 70.9 320.8 - 70.9 340.4 width 0.5
+  line 524.4 320.8 - 524.4 340.4 width 0.5
+  text 73.9-108.9 y 354.8 Times New Roman 10.5: "Monday"
+  text 225.0-288.0 y 354.8 Times New Roman 10.5: "4:10 and 16:32"
+  line 70.9 360.1 - 222.0 360.1 width 0.5
+  line 222.0 340.4 - 222.0 360.1 width 0.5
+  line 222.0 360.1 - 524.4 360.1 width 0.5
+  line 524.4 340.4 - 524.4 360.1 width 0.5
+  line 70.9 340.4 - 70.9 360.1 width 0.5
+  line 524.4 340.4 - 524.4 360.1 width 0.5
+  line 70.9 360.1 - 524.4 360.1 width 0.5
+  text 70.9-201.3 y 380.0 Courier New 9.45: "next = last + 12h 25min"
+  line 70.9 404.1 - 206.9 404.1 width 0.5
+  text 70.9-78.0 y 419.9 Times New Roman 9.45: "1."
+  text 87.7-191.0 y 419.9 Times New Roman 9.45: "And a little later every day."
+  text 295.3-300.0 y 800.2 Times New Roman 9.45: "1"
+  link 160.1 277.7 24.5 x 13.7 opens https://example.org/tides

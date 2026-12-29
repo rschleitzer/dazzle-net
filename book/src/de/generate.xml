@@ -1,0 +1,638 @@
+<chapter xml:id="generate">
+  <title>Dateien erzeugen</title>
+  <para>Die Ausgabetypen <literal>sgml</literal> und
+    <literal>xml</literal> schreiben Text: Markup, Programmcode,
+    Konfigurationen, was immer ein Stylesheet aus einem Dokument
+    zusammenstellt. Mit ihnen wird ein Stylesheet zum Codegenerator. Ein
+    Modell wird einmal als Dokument geschrieben, und das Stylesheet
+    schreibt daraus so viele Dateien in so viele Verzeichnisse, wie
+    gewünscht sind.</para>
+  <para>Der erste Teil dieses Kapitels beschreibt Klasse für Klasse, was
+    die beiden Typen schreiben, und nennt die Eigenheiten von Zeilenenden,
+    Maskierung und Pfaden. Der zweite Teil, ab
+    <xref linkend="generate-shop"/>, baut einen kleinen Generator, der ein
+    C#-Projekt schreibt, und kompiliert dieses Projekt. Wer es eilig hat,
+    kann dort anfangen und später hierher zurückkehren.</para>
+
+  <section xml:id="generate-types">
+    <title>Zwei Typen und acht Klassen</title>
+    <para><indexterm><primary>Ausgabetyp</primary></indexterm><indexterm significance="preferred"><primary>Textausgabe</primary></indexterm>Der Ausgabetyp wird mit <option>-t</option> gewählt; ohne diese
+      Option gilt <literal>sgml</literal>. Die beiden unterscheiden sich an
+      drei Stellen:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row>
+            <entry></entry>
+            <entry><option>-t sgml</option></entry>
+            <entry><option>-t xml</option></entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>ein leeres Element</entry>
+            <entry><literal>&lt;br&gt;</literal></entry>
+            <entry><literal>&lt;br/&gt;</literal></entry>
+          </row>
+          <row>
+            <entry>eine Verarbeitungsanweisung</entry>
+            <entry><literal>&lt;?render draft&gt;</literal></entry>
+            <entry><literal>&lt;?render draft?&gt;</literal></entry>
+          </row>
+          <row>
+            <entry>der Anfang der Standardausgabe</entry>
+            <entry>nichts</entry>
+            <entry><literal>&lt;?xml version="1.0"?&gt;</literal></entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>XML-Deklaration</primary></indexterm>Die XML-Deklaration kommt nur in die Standardausgabe. Eine Datei,
+      die ein Stylesheet schreibt, beginnt mit dem, was das Stylesheet als
+      Erstes hineinschreibt. Soll die Datei eine Deklaration haben, so
+      schreibt man diese mit <option>-t xml</option> als
+      <literal>processing-instruction</literal> mit den Daten
+      <literal>xml version="1.0"</literal>. Mit <option>-t sgml</option>
+      fehlt ihr das <literal>?</literal> am Ende.</para>
+    <para>Ein Name mit einem Bindestrich hinter dem Typ, etwa
+      <option>-t xml-raw</option>, wird angenommen; was auf den Bindestrich
+      folgt, ändert nichts.</para>
+    <para><indexterm><primary>Flow-Objekt-Klasse</primary><secondary>als Erweiterung</secondary></indexterm>Die Norm hat keine Flow-Objekte für Markup oder für Dateien. Die
+      acht Klassen, die beides schreiben, sind Erweiterungen, und eine
+      Erweiterung muss mit ihrem öffentlichen Bezeichner deklariert werden.
+      Ein Stylesheet deklariert diejenigen, die es braucht:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-classes.dsl 5 20@@</programlisting>
+    <para><indexterm><primary>öffentlicher Bezeichner</primary><secondary>einer Erweiterung</secondary></indexterm>Sieben stammen aus Jade und tragen den Namen seines Autors; die
+      achte, <literal>directory</literal>, gibt es nur in dazzle-net. Den
+      Namen hinter <literal>declare-flow-object-class</literal> wählt das
+      Stylesheet; der öffentliche Bezeichner muss genau so lauten wie oben.
+      <xref linkend="ref-extensions"/> führt sie alle in einer einzigen
+      Tabelle auf.</para>
+  </section>
+
+  <section xml:id="generate-classes">
+    <title>Was jede Klasse schreibt</title>
+    <variablelist>
+      <varlistentry>
+        <term><literal>entity</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>entity</literal></primary></indexterm>eine Datei. Ihr Inhalt wird in die Datei
+            <literal>system-id:</literal> geschrieben und nicht dorthin, wo
+            das Flow-Objekt steht.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>directory</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>directory</literal></primary></indexterm>ein Verzeichnis. <literal>path:</literal> wird angelegt,
+            samt allen fehlenden Verzeichnissen darüber, und die Dateien
+            der <literal>entity</literal>-Flow-Objekte im Inhalt werden
+            dort hineingeschrieben.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>formatting-instruction</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>formatting-instruction</literal></primary></indexterm>die Zeichenkette <literal>data:</literal>, wie sie ist.
+            Nichts darin wird maskiert. Mit dieser Klasse schreibt man
+            Programmcode.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>element</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>element</literal></primary></indexterm>ein Start-Tag, den Inhalt, ein End-Tag.
+            <literal>gi:</literal> ist der Name. Eine Vorgabe dafür gibt es
+            nicht: Ein Element ohne Namen wird als
+            <literal>&lt;&gt;...&lt;/&gt;</literal> geschrieben.
+            <literal>attributes:</literal> wird angenommen und nicht
+            geschrieben (<xref linkend="generate-attributes"/>).</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>empty-element</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>empty-element</literal></primary></indexterm>ein einziges Tag, mit denselben zwei Merkmalen. Inhalt, den
+            man ihm gibt, geht verloren.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>document-type</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>document-type</literal></primary></indexterm>eine Dokumenttypdeklaration aus
+            <literal>name:</literal>, <literal>public-id:</literal> und
+            <literal>system-id:</literal>. Die Bezeichner werden
+            geschrieben, wenn sie angegeben sind; ein fehlender Name wird
+            nicht gemeldet.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>processing-instruction</literal></term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary><literal>processing-instruction</literal></primary></indexterm>eine Verarbeitungsanweisung mit der Zeichenkette
+            <literal>data:</literal>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>entity-ref</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>entity-ref</literal></primary></indexterm>eine Referenz auf die Entität <literal>name:</literal>. Im
+            Ergebnis wird diese Entität nirgends deklariert.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para><indexterm><primary>Flow-Objekt</primary><secondary>ohne Inhalt</secondary></indexterm>Eine <literal>entity</literal>, ein <literal>directory</literal>
+      und ein <literal>element</literal>, denen kein Inhalt gegeben wird,
+      nehmen die Kinder des aktuellen Elements: <literal>(make element gi:
+      "title")</literal> schreibt dasselbe wie mit
+      <literal>(process-children)</literal> darin.</para>
+    <para>Das Dokument der nächsten Beispiele ist ein Memo:</para>
+    <programlisting language="xml">@@file 04-generate/generate-memo.xml@@</programlisting>
+    <para>Ein Stylesheet, das jede der acht Klassen einmal
+      verwendet:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-classes.dsl 22 36@@</programlisting>
+    <programlisting language="sh">@@flines 04-generate/generate-classes.cmd 1 3@@</programlisting>
+    <screen>@@lines 04-generate/generate-classes.out 1 5@@</screen>
+    <para>Mit <option>-t xml</option> sieht die Datei so aus:</para>
+    <screen>@@lines 04-generate/generate-classes.out 7 11@@</screen>
+    <para><indexterm><primary>Markup in einem Stylesheet</primary></indexterm>Den Kommentar am Ende schreibt eine
+      <literal>formatting-instruction</literal>, und ihre Zeichenkette ist
+      aus zweien zusammengesetzt. Ein Stylesheet ist nämlich selbst ein
+      SGML-Dokument, und der Parser liest es, bevor die Ausdruckssprache an
+      die Reihe kommt: <literal>&lt;!--</literal> beginnt dort einen
+      Kommentar, auch in einer Zeichenkette, <literal>&lt;?</literal> eine
+      Verarbeitungsanweisung, <literal>&lt;</literal> oder
+      <literal>&lt;/</literal> vor einem Buchstaben ein Tag und
+      <literal>&amp;</literal> vor einem Buchstaben oder vor
+      <literal>#</literal> eine Referenz. Ein Kommentar und eine
+      Verarbeitungsanweisung, die abgeschlossen sind, verschwinden ohne
+      Meldung aus der Zeichenkette:
+      <literal>"&lt;?xml version='1.0'?&gt;"</literal> ist eine leere
+      Zeichenkette. Teilt man eine Zeichenkette hinter dem
+      <literal>&lt;</literal> in zwei Stücke, enthält sie nichts mehr, was
+      der Parser beachtet. Dasselbe leisten <literal>&amp;#60;</literal>
+      und <literal>&amp;#38;</literal>, die das Zeichen mit seiner Nummer
+      nennen. Das Ende eines markierten Abschnitts,
+      <literal>]]&gt;</literal>, das auch in Programmcode vorkommen kann,
+      ist ein Fehler; man teilt es vor dem <literal>&gt;</literal> oder
+      schreibt dieses als <literal>&amp;#62;</literal>.</para>
+    <para>Der Dateiname <literal>$DAZZLE_SGML/xml.dcl</literal> steht für
+      die SGML-Deklaration für XML, die mit dem Werkzeug kommt; wo sie
+      liegt und warum sie gebraucht wird, steht in <xref linkend="command-xml"/>.</para>
+  </section>
+
+  <section xml:id="generate-lines">
+    <title>Zeilenenden</title>
+    <para><indexterm><primary>Zeilenende</primary><secondary>in der Textausgabe</secondary></indexterm>Ein Zeilenende in einer Zeichenkette ist das Zeichen
+      <literal>\U-000D;</literal>, der Wagenrücklauf, und eine Datei erhält
+      dafür auf jedem System einen Zeilenvorschub. Ob das Zeilenende dort
+      herauskommt, wo es steht, hängt vom Flow-Objekt ab:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-lines.dsl 10 26@@</programlisting>
+    <screen>@@exp 04-generate/generate-lines.out@@</screen>
+    <para><indexterm><primary><literal>literal</literal></primary></indexterm>Die erste und die dritte Datei sind richtig. In der zweiten
+      enthält ein einziges <literal>literal</literal> mehr als eine Zeile,
+      und das funktioniert nicht: Ein Zeilenende im Text wird
+      zurückgehalten, bis das nächste Flow-Objekt oder das nächste Stück
+      Text beginnt oder die Datei endet; die Zeichen, die im selben Stück
+      dahinter stehen, kommen zuerst. Folgt ein zweites Zeilenende, während
+      das erste noch zurückgehalten wird, gerät
+      <literal>&amp;#13;</literal> in den Text, und beide Zeilenenden sind
+      verloren. Daraus ergeben sich diese Regeln:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Ein <literal>literal</literal> hat höchstens ein Zeilenende,
+          und dieses ist das letzte Zeichen.</para>
+      </listitem>
+      <listitem>
+        <para>Eine <literal>formatting-instruction</literal> schreibt
+          Zeilenenden dort, wo sie stehen, beliebig viele.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>Zeilenende</primary><secondary>in einer Zeichenkette eines Stylesheets</secondary></indexterm>Die vierte Datei probiert aus, wie sich ein Zeilenende in einem
+      Stylesheet schreiben lässt. <literal>\U-000D;</literal>,
+      <literal>&amp;#13;</literal> und eine Zeichenkette, die einfach in
+      der nächsten Zeile des Stylesheets weitergeht, ergeben dasselbe
+      Zeichen. Der Zeilenvorschub, <literal>\U-000A;</literal>, wird in
+      jeder Datei weggelassen, und <literal>&amp;#RE;</literal> hinterlässt
+      in der Zeichenkette überhaupt nichts. <literal>\n</literal> ist ein
+      Fehler, <literal>unknownCharName: n</literal> (unbekannter
+      Zeichenname).</para>
+    <para><indexterm><primary>Zeilenende</primary><secondary>nach einem Tag</secondary></indexterm>Die Klassen für Markup bringen ein eigenes Zeilenende mit. Nach
+      einem End-Tag, einem leeren Element und einer Verarbeitungsanweisung
+      beginnt das Backend eine neue Zeile, sobald irgendetwas folgt, und
+      ebenso am Ende der Datei. In Daten schadet das nicht, in
+      fortlaufendem Text ist es falsch: In der Ausgabe des nächsten
+      Abschnitts steht der Punkt hinter <literal>&lt;/em&gt;</literal>
+      allein in einer Zeile. Kommt es darauf an, schreibt man die Tags
+      mit <literal>formatting-instruction</literal>.</para>
+  </section>
+
+  <section xml:id="generate-text">
+    <title>Text des Dokuments</title>
+    <para><indexterm><primary>Textausgabe</primary><secondary>Text des Dokuments</secondary></indexterm><indexterm><primary><literal>data</literal></primary></indexterm><indexterm><primary><literal>process-children</literal></primary></indexterm>Text gelangt auf zwei Wegen in eine Datei: durch
+      <literal>process-children</literal>, während er verarbeitet wird,
+      oder als Zeichenkette mit der Prozedur <literal>data</literal>.
+      Dieses Stylesheet schreibt auf jedem der beiden Wege eine
+      Datei:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-text.dsl 12 20@@</programlisting>
+    <para>Es wird auf das Memo als SGML-Dokument angewandt, mit demselben
+      Inhalt und den Deklarationen von SGML, und auf das
+      XML-Dokument:</para>
+    <screen>@@exp 04-generate/generate-text.out@@</screen>
+    <para><indexterm><primary>Zeilenende</primary><secondary>in einem XML-Dokument</secondary></indexterm>In SGML kommt jede Zeile des Texts für sich an, und die
+      Zeilenenden stehen an ihrer Stelle. In XML kommt ein
+      zusammenhängendes Stück Text als Ganzes an, und sein Zeilenende wird
+      bis zum Ende des Stücks zurückgehalten: Es steht hinter
+      <literal>Come</literal> und nicht mehr hinter
+      <literal>day.</literal> Enthält das Stück zwei Zeilenenden, erscheint
+      <literal>&amp;#13;</literal>. Kommt es bei XML-Dokumenten auf die
+      Zeilenenden an, holen Sie den Text also mit <literal>data</literal>
+      und schreiben Sie ihn mit <literal>formatting-instruction</literal>,
+      wie es bei der zweiten Datei geschieht. Die Zeichenkette hat für jedes Zeilenende
+      eines XML-Dokuments einen Wagenrücklauf und einen Zeilenvorschub, für
+      das eines SGML-Dokuments nur einen Wagenrücklauf; die Datei erhält in
+      beiden Fällen einen Zeilenvorschub.</para>
+    <para><indexterm><primary>Textausgabe</primary><secondary>Leerraum</secondary></indexterm>Leerraum im Text wird geschrieben, wie er ist, auch die
+      Einrückung. Ob es Leerraum zwischen Elementen gibt, bestimmt der
+      Dokumenttyp: Wo nur Elemente zugelassen sind, gibt der Parser ihn
+      nicht weiter. Darum stoßen oben <literal>Fish &amp;amp;
+      chips</literal> und <literal>Friday</literal> aneinander.</para>
+  </section>
+
+  <section xml:id="generate-attributes">
+    <title>Maskierung und Attribute</title>
+    <para><indexterm><primary>Maskieren</primary></indexterm>Im Text, ob er aus einem <literal>literal</literal> kommt oder aus
+      dem Dokument, werden <literal>&amp;</literal>,
+      <literal>&lt;</literal> und <literal>&gt;</literal> als
+      <literal>&amp;amp;</literal>, <literal>&amp;lt;</literal> und
+      <literal>&amp;gt;</literal> geschrieben, bei beiden Ausgabetypen.
+      Anführungszeichen bleiben. Nicht maskiert werden die Daten einer
+      <literal>formatting-instruction</literal> und einer
+      Verarbeitungsanweisung, die Namen und die Bezeichner.</para>
+    <para>Für Markup ist das richtig, für Programmcode nicht:
+      <literal>List&lt;Order&gt;</literal> in einem
+      <literal>literal</literal> wird zu
+      <literal>List&amp;lt;Order&amp;gt;</literal>. Code schreibt man mit
+      <literal>formatting-instruction</literal>.</para>
+    <para><indexterm><primary>Attribut</primary><secondary>eines geschriebenen Elements</secondary></indexterm>Das Merkmal <literal>attributes:</literal> von
+      <literal>element</literal> und <literal>empty-element</literal> wird
+      angenommen, aber es wird nichts dafür geschrieben. Ein Element mit
+      Attributen schreibt man mit
+      <literal>formatting-instruction</literal>, und zwar über eine
+      Prozedur, die das Tag zusammensetzt und die Werte maskiert:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-attributes.dsl 12 43@@</programlisting>
+    <screen>@@exp 04-generate/generate-attributes.out@@</screen>
+    <para><literal>start-tag</literal> nimmt den Namen des Elements und
+      danach abwechselnd Namen und Werte. Das End-Tag bringt sein
+      Zeilenende selbst mit, und zwar nur, weil die Prozedur es so
+      bestimmt: In fortlaufendem Text kann es eines ohne Zeilenende
+      geben.</para>
+  </section>
+
+  <section xml:id="generate-paths">
+    <title>Verzeichnisse und Pfade</title>
+    <para><indexterm><primary>relativer Pfad</primary></indexterm><indexterm><primary>Datei</primary><secondary>von einem Stylesheet geschriebene</secondary></indexterm><indexterm><primary>Verzeichnis</primary><see>directory</see></indexterm>Eine relative <literal>system-id:</literal> gilt von dem
+      <literal>directory</literal> aus, das sie umgibt, ein relativer
+      <literal>path:</literal> ebenso vom nächstäußeren
+      <literal>directory</literal>, und der äußerste von dem Verzeichnis
+      aus, in dem <command>dazzle</command> gestartet wird – nicht von dem
+      des Dokuments oder des Stylesheets. Ein absoluter Pfad wird genommen,
+      wie er ist.</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-paths.dsl 12 28@@</programlisting>
+    <screen>@@exp 04-generate/generate-paths.out@@</screen>
+    <itemizedlist>
+      <listitem>
+        <para>Ein <literal>path:</literal> darf mehrere Stufen haben, und
+          alle werden angelegt. Schrägstriche genügen auf jedem System. Ein
+          Verzeichnis, das es schon gibt, wird benutzt.</para>
+      </listitem>
+      <listitem>
+        <para>Eine <literal>entity</literal> legt kein Verzeichnis an. Die
+          Stufe <literal>missing/</literal> steht in keinem
+          <literal>path:</literal>, also lässt sich
+          <literal>missing/two.txt</literal> nicht öffnen.</para>
+      </listitem>
+      <listitem>
+        <para><literal>..</literal> wirkt wie in jedem Pfad.</para>
+      </listitem>
+      <listitem>
+        <para>Eine <literal>entity</literal> in einer
+          <literal>entity</literal> ist eine zweite Datei. Die äußere geht
+          dahinter weiter, und beide Pfade gelten vom
+          <literal>directory</literal> aus.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Überschreiben einer Datei</primary></indexterm>Eine vorhandene Datei wird ohne Rückfrage überschrieben,
+          auch eine, die im selben Lauf schon geschrieben wurde. Dateien
+          eines früheren Laufs, die nicht mehr geschrieben werden, bleiben
+          liegen.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>Beendigungsstatus</primary><secondary>der Textausgabe</secondary></indexterm>Eine Datei, die sich nicht öffnen lässt, und ein Verzeichnis, das
+      sich nicht anlegen lässt, werden auf der Standardfehlerausgabe
+      gemeldet; der Rest wird geschrieben, und der Beendigungsstatus ist 0.
+      Der Inhalt der nicht geöffneten Datei wird nicht weggelassen. Er geht
+      dorthin, wohin die Ausgabe vorher ging, und das kann eine andere
+      Datei sein:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-lost.dsl 10 16@@</programlisting>
+    <screen>@@exp 04-generate/generate-lost.out@@</screen>
+    <para>Hier nennt <literal>path:</literal> eine vorhandene Datei. Ein
+      Verzeichnis dieses Namens gibt es also nicht, und der Text von
+      <literal>one.txt</literal> landet in der Datei, die ihn umgibt. (Die
+      erste Meldung nennt dahinter noch den Grund, den das System angibt;
+      er ist hier abgeschnitten.)</para>
+  </section>
+
+  <section xml:id="generate-output">
+    <title>Die Standardausgabe</title>
+    <para><indexterm significance="preferred"><primary>Standardausgabe</primary></indexterm>Was in keiner <literal>entity</literal> steht, geht auf die
+      Standardausgabe, und deren Ende geht verloren. Die Ausgabe wird in
+      Blöcken von 8192 Byte geschrieben, und der letzte Block, der nicht
+      voll ist, wird nie geschrieben. Das folgende Stylesheet schreibt 2000
+      nummerierte Zeilen:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-output.dsl 8 16@@</programlisting>
+    <programlisting language="sh">@@file 04-generate/generate-output.cmd@@</programlisting>
+    <screen>@@exp 04-generate/generate-output.out@@</screen>
+    <para>Zwei Blöcke sind herausgekommen, und die Datei endet mitten in
+      Zeile 1750. Ist eine Ausgabe kürzer als ein Block, erscheint gar
+      nichts. Die Option <option>-o</option> bleibt bei der Textausgabe
+      ohne Wirkung. Ein Stylesheet schreibt deshalb alles in
+      <literal>entity</literal>-Flow-Objekte; die Dateien sind
+      vollständig.</para>
+    <para>Unter macOS und Linux kann eine <literal>entity</literal> auch auf
+      die Standardausgabe schreiben, über deren Namen im
+      Dateisystem:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-stdout.dsl 8 10@@</programlisting>
+    <programlisting language="sh">@@file 04-generate/generate-stdout.cmd@@</programlisting>
+    <screen>@@exp 04-generate/generate-stdout.out@@</screen>
+    <para>Das ist für eine Pipe gedacht. Ist die Standardausgabe eine
+      Datei, so wird diese geleert, wenn die <literal>entity</literal> sie
+      öffnet.</para>
+    <para><indexterm><primary>Zeilenende</primary><secondary>in der Standardausgabe</secondary></indexterm>Mit den Zeilenenden verhält es sich dort anders: Ohne eine
+      <literal>entity</literal> wird nichts umgesetzt.
+      <literal>\U-000A;</literal> ist ein Zeilenvorschub, wie ihn das
+      Stylesheet mit den 2000 Zeilen verwendet, und
+      <literal>\U-000D;</literal> ein bloßer Wagenrücklauf.</para>
+  </section>
+
+  <section xml:id="generate-encoding">
+    <title>Die Kodierung der Dateien</title>
+    <para><indexterm><primary>Zeichenkodierung</primary><secondary>geschriebener Dateien</secondary></indexterm><indexterm><primary>ISO 8859-1</primary></indexterm><indexterm><primary><option>-b</option></primary></indexterm>Die Dateien werden in der Kodierung geschrieben, in der das
+      Dokument gelesen wird. Das ist ein Byte je Zeichen, sofern nicht die
+      Umgebungsvariable <envar role="engine">SP_ENCODING</envar> eine
+      andere nennt (<xref linkend="command-encoding"/>). Die Option
+      <option>-b</option> nennt eine Kodierung nur für die Ausgabe. Das
+      Dokument <literal>&lt;p&gt;é–&lt;/p&gt;</literal>, als UTF-8
+      gespeichert und in eine Datei kopiert, ergibt diese Bytes:</para>
+    <screen>@@exp 04-generate/generate-encoding.out@@</screen>
+    <para><indexterm><primary>UTF-8</primary></indexterm>Der erste Lauf kopiert die Bytes, seine Datei stimmt also nur
+      zufällig; die beiden Meldungen besagen, dass der Gedankenstrich als
+      drei Zeichen gelesen wurde, von denen SGML zwei nicht zulässt. Der
+      zweite Lauf zeigt, wie es sein soll: Mit
+      <literal>SP_ENCODING=utf-8</literal> sind das Dokument, das
+      Stylesheet und alle Dateien in UTF-8 kodiert, ohne
+      Bytereihenfolge-Markierung. Im dritten fehlt der Gedankenstrich. Ein Zeichen, das es in der
+      Kodierung der Ausgabe nicht gibt, wird ohne Meldung weggelassen.
+      <option>-b</option> kennt <literal>utf-8</literal> und, mit derselben
+      Bedeutung, <literal>xml</literal>; andere Namen nimmt die Option ohne
+      Meldung an, und Namen wie <literal>utf-16</literal> ergeben ein Byte
+      je Zeichen.</para>
+  </section>
+
+  <section xml:id="generate-typeset">
+    <title>Absätze und Seiten in der Textausgabe</title>
+    <para><indexterm><primary>Textausgabe</primary><secondary>Absatz</secondary></indexterm>Die Flow-Objekt-Klassen der Norm werden nicht abgelehnt. Ihr
+      Inhalt wird geschrieben, als gäbe es sie nicht, und ihre Merkmale
+      bedeuten nichts:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-typeset.dsl 8 16@@</programlisting>
+    <screen>@@exp 04-generate/generate-typeset.out@@</screen>
+    <para><indexterm><primary>Textausgabe</primary><secondary>Kopf- und Fußzeile</secondary></indexterm>Eine Kopf- oder Fußzeile erscheint viermal, einmal für jede Art
+      von Seite, für die sie erzeugt werden kann: erste oder andere,
+      Vorder- oder Rückseite. Das Ende eines Absatzes ist ein
+      Zeilenvorschub, der in der Standardausgabe erscheint und in einer
+      Datei weggelassen wird. Die Klasse <literal>character</literal> und
+      die Prozeduren für die Seitennummer schreiben nichts. In einem Fall
+      bricht das Programm ab: bei einem Kopf oder einem Fuß in einem
+      <literal>table-part</literal>
+      (<xref linkend="ref-classes-text"/>).</para>
+  </section>
+
+  <section xml:id="generate-silent">
+    <title>Was ohne Meldung durchgeht</title>
+    <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Vieles, was in einem Stylesheet falsch ist, wird nicht gemeldet.
+      Bei einem Generator schmerzt das am meisten, denn niemand liest jede
+      Datei, die er schreibt. Diese Fehler sollte man kennen:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-silent.dsl 12 23@@</programlisting>
+    <screen>@@exp 04-generate/generate-silent.out@@</screen>
+    <para>Eine Klasse, die mit einem öffentlichen Bezeichner deklariert
+      ist, den niemand kennt, und eine Klasse, die überhaupt nicht
+      deklariert ist, wie das falsch geschriebene
+      <literal>elemnt</literal>, schreiben ihren Inhalt und nichts Eigenes.
+      Ein unbekanntes Schlüsselwort wird übergangen; ein falsch
+      geschriebenes Merkmal ist also ein fehlendes.</para>
+    <para><indexterm><primary>Datei</primary><secondary>die nicht geschrieben wird</secondary></indexterm>Vor der <literal>6</literal> ist verschwunden, was wie eine
+      Verarbeitungsanweisung des Stylesheets aussieht
+      (<xref linkend="generate-classes"/>). Die <literal>7</literal> sollte
+      in eine eigene Datei. Eine <literal>entity</literal> ohne
+      <literal>system-id:</literal> oder mit dem Wert
+      <literal>#f</literal>, wie ihn ein nicht vorhandenes Attribut
+      liefert, öffnet keine Datei, und ihr Inhalt geht in die Datei, die
+      sie umgibt, oder auf die Standardausgabe. Nur in einem
+      <literal>directory</literal> gibt es eine Meldung: Die Datei, die
+      sich nicht öffnen ließ, ist dann das Verzeichnis.</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-wrong-name.dsl 8 16@@</programlisting>
+    <screen>@@exp 04-generate/generate-wrong-name.out@@</screen>
+    <para><indexterm><primary>Prozedur</primary><secondary>die nicht definiert ist</secondary></indexterm>Eine Prozedur <literal>upcase</literal> gibt es nicht. Der Aufruf
+      einer Prozedur, die nicht definiert ist, ist kein Fehler: Sein Wert
+      ist das erste Argument oder, wenn es keines gibt,
+      <literal>#f</literal>. Und wenn der Wert einer Regel ein Fehler
+      ist, wie in der Regel für <literal>p</literal>, wird das Element
+      verarbeitet, als hätte es keine Regel: Die runden Klammern fehlen,
+      und der Text erscheint.</para>
+    <para><indexterm><primary>Klammer</primary></indexterm><indexterm><primary>Datei</primary><secondary>die nicht geschrieben wird</secondary></indexterm>Auch eine fehlende schließende Klammer wird nicht gemeldet. Die
+      Regel oder Definition, in der sie fehlt, ist verloren und
+      möglicherweise auch die dahinter. Ist das die Regel mit der
+      <literal>entity</literal>, so wird deren Datei nicht geschrieben, und
+      eine aus einem früheren Lauf bleibt liegen und sieht wie ein Ergebnis
+      aus. Eine Klammer zu viel ist harmlos.</para>
+    <para><indexterm><primary>Beendigungsstatus</primary><secondary>nach einem Fehler im Stylesheet</secondary></indexterm>Was gemeldet <emphasis>wird</emphasis>, geht auf die
+      Standardfehlerausgabe, und der Beendigungsstatus ist 0 bei einem
+      Fehler im Stylesheet und 1 bei einem im Dokument. Ein Build-Skript,
+      das bei beiden abbrechen soll, prüft beides:</para>
+    <programlisting language="sh">@@flines 04-generate/generate-check.cmd 1 7@@</programlisting>
+    <para>Gegen die Fehler ohne Meldung hilft am besten ein Compiler oder
+      ein Parser, der das Ergebnis liest, und am zweitbesten ein Blick auf
+      die Unterschiede zum vorigen Ergebnis. Ein Skript, das vor dem Lauf
+      das Verzeichnis leert, bemerkt außerdem, welche Datei nicht
+      geschrieben wurde.</para>
+  </section>
+
+  <section xml:id="generate-shop">
+    <title>Ein Generator: das Modell</title>
+    <para><indexterm><primary>Generator</primary></indexterm><indexterm><primary>Modell</primary></indexterm>Der Rest des Kapitels baut einen Generator. Aus der Beschreibung
+      der Daten eines Ladens schreibt er ein C#-Projekt: eine Klasse für
+      jede Art von Datensatz, eine Tabelle aller Datensätze und die
+      Projektdatei.</para>
+    <para>Das Modell ist ein XML-Dokument mit einem eigenen Dokumenttyp. Es
+      beschreibt die Datensätze und sagt nichts über C#; ein zweites
+      Stylesheet könnte SQL daraus schreiben.</para>
+    <programlisting language="xml">@@file 04-generate/generate-shop.xml@@</programlisting>
+    <para>Der Dokumenttyp steht in einer Datei daneben,
+      <filename role="made">generate-shop.dtd</filename>:</para>
+    <programlisting language="xml">@@file 04-generate/generate-shop.dtd@@</programlisting>
+    <para><indexterm><primary>Dokumenttypdefinition</primary></indexterm>Der Dokumenttyp ist seine zehn Zeilen wert. Der Parser setzt die
+      Vorgaben ein; <literal>type</literal> und <literal>many</literal>
+      haben also an jedem Feld einen Wert, und das Stylesheet braucht nicht
+      zu fragen, ob es sie gibt. Der Parser meldet auch einen Typ, der
+      keiner der fünf ist. Eines prüft er nicht: ob es den Datensatz gibt,
+      auf den ein <literal>of</literal> verweist. Das prüft dann der
+      C#-Compiler.</para>
+  </section>
+
+  <section xml:id="generate-step1">
+    <title>Erster Schritt: eine Datei für jeden Datensatz</title>
+    <para>Das erste Stylesheet schreibt für jeden Datensatz eine Klasse und
+      macht aus jeder Eigenschaft eine Zeichenkette. Es ist vollständig bis
+      auf die Zeilen darum herum, die in jedem Stylesheet dieselben sind
+      (<xref linkend="first-text"/>), und die Deklarationen von
+      <literal>entity</literal>, <literal>directory</literal> und
+      <literal>formatting-instruction</literal>:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-step1.dsl 12 34@@</programlisting>
+    <programlisting language="sh">@@flines 04-generate/generate-step1.cmd 1 1@@</programlisting>
+    <para>Im Verzeichnis <filename role="made">step1/</filename> liegen
+      drei Dateien. Eine davon:</para>
+    <screen>@@lines 04-generate/generate-step1.out 8 13@@</screen>
+    <para><indexterm><primary>Knotenliste</primary></indexterm>Für jede Art von Element gibt es eine Regel, und jede Regel
+      schreibt ihren Teil. Die Regel für das Modell legt das Verzeichnis an
+      und gibt an dessen Kinder weiter. Die Regel für einen Datensatz öffnet
+      eine Datei mit dessen Namen, schreibt das Gerüst der Klasse und lässt
+      zwischen den geschweiften Klammern die Felder verarbeiten.
+      <literal>children-named</literal> liefert die Kinder des aktuellen
+      Elements, die einen bestimmten Namen haben, als Knotenliste, und
+      <literal>process-node-list</literal> verarbeitet sie, jedes nach
+      seiner eigenen Regel. Für die Felder allein würde
+      <literal>process-children</literal> genügen, es schriebe aber das
+      <literal>doc</literal> mitten in die Klasse.</para>
+    <para><indexterm><primary><literal>attribute-string</literal></primary></indexterm><indexterm><primary>Attribut</primary><secondary>sein Wert in einem Stylesheet</secondary></indexterm><literal>attribute-string</literal> liefert den Wert eines Attributs
+      als Zeichenkette oder <literal>#f</literal>, wenn es keinen
+      gibt.</para>
+    <para>Auf die Prozedur <literal>line</literal> kommt es an. Sie nimmt
+      beliebig viele Zeichenketten, fügt sie zusammen, hängt ein Zeilenende
+      an und schreibt das Ganze als eine einzige
+      <literal>formatting-instruction</literal>: Nichts wird maskiert, und
+      das Zeilenende steht dort, wo es hingehört. Der übrige Generator
+      schreibt mit nichts anderem. Das zieht zugleich eine nützliche
+      Grenze: Innerhalb einer Zeile sind Werte Zeichenketten, die sich
+      zusammenfügen, vergleichen und umwandeln lassen; eine erzeugte Zeile
+      ist ein Flow-Objekt und lässt sich nur noch hinter eine andere
+      stellen.</para>
+  </section>
+
+  <section xml:id="generate-step2">
+    <title>Zweiter Schritt: Typen und Kommentare</title>
+    <para>Aus den Typen des Modells werden Typen von C#. Das wird an einer
+      einzigen Stelle entschieden, darum ist es eine Prozedur:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-step2.dsl 22 39@@</programlisting>
+    <para><indexterm><primary><literal>case</literal></primary></indexterm><literal>case</literal> vergleicht eine Zeichenkette mit Listen von
+      Konstanten. Ein Feld, das auf einen Datensatz verweist, hat als Typ
+      die Klasse dieses Datensatzes oder eine Liste davon.
+      <literal>initial</literal> ist, was hinter der Eigenschaft steht,
+      damit der Compiler keinen Grund hat, vor einem Wert zu warnen, der
+      null sein kann. <literal>field-type</literal> hat kein
+      <literal>else</literal>: Der Dokumenttyp lässt fünf Typen zu, und
+      fünf stehen da. <literal>new()</literal> hat eine Grenze: Zwei
+      Datensätze, die aufeinander verweisen, beide ohne
+      <literal>many</literal>, lassen sich kompilieren, aber das Programm,
+      das einen davon erzeugt, endet mit einem Stacküberlauf, weil jeder
+      den anderen erzeugt. Ebenso ergeht es einem Datensatz, der auf diese
+      Weise auf sich selbst verweist.</para>
+    <para><indexterm><primary>Schleife</primary></indexterm>Eine Beschreibung darf im Modell über mehrere Zeilen gehen, samt
+      der Einrückung, die sie dort hat, soll aber eine einzige
+      Kommentarzeile werden. Das leistet eine Schleife über die
+      Zeichen:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-step2.dsl 41 51@@</programlisting>
+    <para><literal>rest</literal> ist, was noch zu lesen ist,
+      <literal>out</literal>, was behalten wurde, in umgekehrter
+      Reihenfolge, und <literal>gap</literal> besagt, ob seit dem letzten
+      behaltenen Zeichen Leerraum übergangen wurde. Aus einer Leerraumfolge
+      wird ein einziges Leerzeichen, und an den Enden bleibt keines stehen.
+      <literal>white?</literal> fragt nach den Codes des Leerzeichens, des
+      Wagenrücklaufs, des Zeilenvorschubs und des Tabulators. Der Grund
+      dafür: <literal>#\U-000D</literal> ist für diese Engine der Buchstabe
+      <literal>U</literal>; hinter <literal>#\</literal> ist nur auf
+      <literal>#\space</literal> Verlass und auf Zeichen, die für sich
+      selbst stehen.</para>
+    <para>Die Regeln verwenden die neuen Prozeduren:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-step2.dsl 57 71@@</programlisting>
+    <screen>@@lines 04-generate/generate-step2.out 8 14@@</screen>
+  </section>
+
+  <section xml:id="generate-step3">
+    <title>Dritter Schritt: weitere Dateien aus denselben Datensätzen</title>
+    <para><indexterm><primary>Trenner</primary></indexterm>Jede Klasse bekommt eine Methode, die ihre Werte zeigt, und damit
+      das Problem jedes Generators, eine Liste mit Trennern: ein Komma
+      zwischen den Teilen und keines hinter dem letzten. Die Teile sind
+      Zeichenketten, lassen sich also zusammenfügen:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-shop.dsl 41 50@@</programlisting>
+    <para><literal>map</literal> wendet <literal>shown</literal> auf jedes
+      Feld an, und <literal>node-list->list</literal> macht aus einer
+      Knotenliste die Liste, die dafür nötig ist. Die Regel für einen
+      Datensatz lautet jetzt:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-shop.dsl 90 101@@</programlisting>
+    <para><indexterm><primary>Modus</primary></indexterm><indexterm><primary><literal>with-mode</literal></primary></indexterm>Das Projekt soll auch eine Tabelle aller Datensätze erhalten,
+      eine Datei, in der jeder Datensatz eine Zeile ist. Die Regel für
+      einen Datensatz schreibt aber eine Klasse. Eine zweite Regel für
+      dasselbe Element braucht einen Modus:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-shop.dsl 111 115@@</programlisting>
+    <para>Was innerhalb von <literal>with-mode table</literal> verarbeitet
+      wird, wird nach den Regeln dieses Modus verarbeitet. Die Regel für
+      das Modell durchläuft dessen Datensätze zweimal, einmal für die Klassen
+      und einmal für die Tabelle, und schreibt dann die
+      Projektdatei:</para>
+    <programlisting language="dsssl">@@flines 04-generate/generate-shop.dsl 64 88@@</programlisting>
+    <para><indexterm><primary><literal>directory</literal></primary></indexterm>Die Klassen kommen in das Verzeichnis
+      <filename role="made">Model/</filename> in
+      <filename role="made">shop/</filename>, die beiden anderen Dateien
+      daneben. Die Tags der Projektdatei sind hinter dem
+      <literal>&lt;</literal> geteilt oder werden von
+      <literal>tagged</literal> zusammengesetzt; den Grund nennt
+      <xref linkend="generate-classes"/>.</para>
+    <programlisting language="sh">@@flines 04-generate/generate-shop.cmd 2 3@@</programlisting>
+    <screen>@@lines 04-generate/generate-shop.out 1 5@@</screen>
+    <para>Die Klasse des Kunden, die Tabelle und die Projektdatei:</para>
+    <programlisting language="csharp">@@lines 04-generate/generate-shop.out 27 36@@</programlisting>
+    <programlisting language="csharp">@@lines 04-generate/generate-shop.out 17 25@@</programlisting>
+    <programlisting language="xml">@@lines 04-generate/generate-shop.out 7 15@@</programlisting>
+  </section>
+
+  <section xml:id="generate-run">
+    <title>Kompiliert und ausgeführt</title>
+    <para><indexterm><primary>C#</primary></indexterm>Was noch fehlt, ist ein Programm, das die Klassen verwendet. Es
+      ist von Hand geschrieben und liegt im erzeugten Verzeichnis als
+      <filename role="made">shop/Program.cs</filename>, eine Datei, die der
+      Generator nicht schreibt und darum auch nie überschreibt. Zum
+      Kompilieren braucht man das .NET-SDK, nicht nur die
+      Laufzeitumgebung, mit der <command>dazzle</command> läuft; das
+      Projekt nennt kein Paket, es wird also nichts geholt.</para>
+    <programlisting language="csharp">@@file 04-generate/generate-program.txt@@</programlisting>
+    <programlisting language="sh">@@flines 04-generate/generate-shop-run.cmd 3 3@@</programlisting>
+    <screen>@@exp 04-generate/generate-shop-run.out@@</screen>
+    <para>Ein neues Feld kostet jetzt eine Zeile im Modell und einen Lauf
+      des Generators. Wird ein Datensatz aus dem Modell entfernt, ist noch
+      etwas zu tun: Seine Datei vom vorigen Lauf liegt weiterhin in
+      <filename role="made">shop/Model/</filename> und wird weiterhin
+      kompiliert. Ein Verzeichnis, das nur erzeugte Dateien enthält, kann
+      man vor jedem Lauf leeren; aus diesem Grund haben die Klassen ein
+      eigenes.</para>
+    <para><indexterm><primary>Fehler</primary><secondary>im Dokument</secondary></indexterm>Enthält das Modell einen Fehler, hier ein Feld vom Typ
+      <literal>cash</literal>, so meldet ihn der Parser, und der
+      Beendigungsstatus ist 1:</para>
+    <programlisting language="sh">@@flines 04-generate/generate-shop-wrong.cmd 2 4@@</programlisting>
+    <screen>@@exp 04-generate/generate-shop-wrong.out@@</screen>
+    <para>Die Dateien werden trotzdem geschrieben, und die Eigenschaft
+      <literal>Price</literal> ist ohne Meldung aus ihrer Klasse
+      verschwunden: Das Attribut hat keinen Wert, <literal>case</literal>
+      findet nichts, und die Regel für das Feld scheitert. Ein Skript darf
+      nach dem Status 1 nicht weiterlaufen.</para>
+  </section>
+</chapter>

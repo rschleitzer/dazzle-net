@@ -1,0 +1,16 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-55.0 y 80.0 Arial 10: "x"
+  image 55.0 50.0 60.0 x 30.0 (60 x 30 pixels)
+  text 115.0-120.0 y 80.0 Arial 10: "y"
+  text 50.0-55.0 y 122.1 Arial 10: "x"
+  image 55.0 102.1 60.0 x 30.0 (60 x 30 pixels)
+  text 115.0-120.0 y 122.1 Arial 10: "y"
+  text 50.0-55.0 y 192.1 Arial 10: "x"
+  image 55.0 152.1 60.0 x 30.0 (60 x 30 pixels)
+  text 115.0-120.0 y 192.1 Arial 10: "y"
+  text 50.0-55.0 y 224.1 Arial 10: "x"
+  image 55.0 204.1 60.0 x 30.0 (60 x 30 pixels)
+  text 115.0-120.0 y 224.1 Arial 10: "y"
+  text 50.0-70.0 y 256.1 Arial 10: "after"

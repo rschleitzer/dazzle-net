@@ -1,0 +1,935 @@
+<chapter xml:id="dev-engine">
+  <title>Die Engine und die Backends</title>
+  <para>Die Engine liest das Dokument und das Stylesheet, findet zu jedem
+    Element die Regel und wertet sie aus. Heraus kommen Flow-Objekte, und
+    die Engine übergibt sie Aufruf für Aufruf. Dieses Kapitel beschreibt,
+    welche Aufrufe das sind und in welcher Reihenfolge sie kommen, wie
+    das PDF-Backend daraus einen Baum baut und wie die Engine gestartet
+    wird, einmal vom Werkzeug und einmal von der API. Wie das
+    Text-Backend auf die Aufrufe antwortet, steht in
+    <xref linkend="dev-transform"/>.</para>
+
+  <section xml:id="dev-engine-fotbuilder">
+    <title>Ein Backend ist ein FOTBuilder</title>
+    <para><indexterm><primary>Backend</primary></indexterm><indexterm><primary><code>FOTBuilder</code></primary></indexterm>Für die Engine ist ein Backend ein Objekt ihrer Klasse
+      <code>FOTBuilder</code>, des Builders für einen Flow-Objekt-Baum.
+      Die Klasse hat etwa dreihundert virtuelle Methoden von fünferlei
+      Art:</para>
+    <variablelist>
+      <varlistentry>
+        <term>Paare, für ein Flow-Objekt, das andere enthält</term>
+        <listitem>
+          <para><methodname>startParagraph</methodname> und
+            <methodname>endParagraph</methodname>,
+            <methodname>startTable</methodname> und
+            <methodname>endTable</methodname>. Die Klasse selbst ruft
+            darin nur <methodname>start</methodname> oder
+            <methodname>end</methodname> auf, und diese beiden tun
+            nichts.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>einzelne Aufrufe, für ein Flow-Objekt, das nichts
+          enthält</term>
+        <listitem>
+          <para><methodname>rule</methodname>,
+            <methodname>externalGraphic</methodname>,
+            <methodname>pageNumber</methodname>. Die Klasse ruft darin
+            <methodname>atomic</methodname> auf, also erst
+            <methodname>start</methodname> und dann
+            <methodname>end</methodname>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><methodname>characters</methodname></term>
+        <listitem>
+          <para>für Text, mit einem Array von Codepunkten und der Angabe,
+            wie viele davon gelten.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>die <literal>set</literal>-Methoden, für ein
+          Merkmal</term>
+        <listitem>
+          <para><methodname>setFontSize</methodname>,
+            <methodname>setQuadding</methodname>. Sie tun nichts, solange
+            ein Backend sie nicht neu definiert.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><methodname>startNode</methodname> und
+          <code>endNode</code></term>
+        <listitem>
+          <para>vor und nach der Verarbeitung jedes Knotens des
+            Dokuments, der kein Text ist.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Ein Editor für C# führt sie alle hinter
+      <literal>override</literal> auf; die Quellen der Klasse stehen im
+      Repository der Engine,
+      <literal>https://github.com/rschleitzer/openjade-net</literal>.</para>
+    <para>Ein Backend definiert also neu, was es kennt, und alles andere
+      wird ohne Meldung übergangen: Hat das PDF-Backend für eine
+      Flow-Objekt-Klasse keine Methode, so bleibt deren Inhalt stehen, wo
+      er ist; hat es für ein Merkmal keine
+      <literal>set</literal>-Methode, so bleibt das Merkmal ohne Wirkung.
+      <xref linkend="ref-classes"/> und
+      <xref linkend="ref-characteristics"/> sagen für jede Klasse und
+      jedes Merkmal, was zutrifft.</para>
+  </section>
+
+  <section xml:id="dev-engine-order">
+    <title>Die Reihenfolge der Aufrufe</title>
+    <para><indexterm><primary>Engine</primary><secondary>Reihenfolge ihrer Aufrufe</secondary></indexterm>Am besten lernt man die Aufrufe kennen, indem man sie sich
+      ansieht. Das folgende Programm ist ein vollständiges Backend, das
+      nichts setzt, sondern ausgibt, was von ihm verlangt wird. Es
+      verwendet die Kommandozeilenanwendung der Engine, wie es auch
+      <classname>DazzleApp</classname> tut:</para>
+    <programlisting language="csharp">string sgml = Path.Combine(AppContext.BaseDirectory, "sgml");
+return new Calls().run(["-c", $"{sgml}/catalog", "-d", "dev-engine-calls.dsl",
+    $"{sgml}/xml.dcl", "dev-engine.xml"]);
+
+class Calls : DssslApp
+{
+    public Calls() : base(72000) { }                // units an inch
+
+    public override FOTBuilder makeFOTBuilder(out FOTBuilder.ExtensionTableEntry[] extensions)
+    {
+        extensions = [];                            // no class, no characteristic of its own
+        return new Trace();
+    }
+}</programlisting>
+    <para>Die Klasse <code>Trace</code> definiert die Methoden neu, die sie
+      sehen will, und gibt in jeder eine Zeile aus; das ganze Programm
+      steht in
+      <filename>book/examples/21-dev/dev-engine-calls.cs</filename>. Mit
+      diesem Stylesheet</para>
+    <programlisting language="dsssl">(define note-border
+  (make table-border color: (color (color-space "ISO/IEC 10179:1996//Color-Space Family::Device RGB") 1 0 0)))
+
+(root (make simple-page-sequence
+        font-size: 12pt
+        center-footer: (page-number-sosofo)
+        (process-children)))
+
+(element p (make paragraph
+             space-before: 6pt
+             start-indent: 10pt
+             (process-children)))
+
+(element doc
+  (sosofo-append
+    (process-children)
+    (make table
+      (make table-row
+        (make table-cell
+          cell-before-row-border: note-border
+          (literal "Tide"))))))</programlisting>
+    <para>und einem Dokument <tag>doc</tag> mit zwei Absätzen gibt es
+      Folgendes aus:</para>
+    <screen>startNode (root)
+  setFontSize 12000
+  startSimplePageSequence
+    pageNumber, in slot 8
+    pageNumber, in slot 9
+    pageNumber, in slot 10
+    pageNumber, in slot 11
+    endAllSimplePageSequenceHeaderFooter
+    startNode doc
+      startNode p
+        setStartIndent 10000
+        startParagraph, spaceBefore 6000
+          characters "Ebb"
+        endParagraph
+      endNode
+      startNode p
+        setStartIndent 10000
+        startParagraph, spaceBefore 6000
+          characters "Flood"
+        endParagraph
+      endNode
+      startTable
+        setBorderPresent False
+        tableBeforeRowBorder (and three more)
+        setBorderPresent False
+        setBorderPresent False
+        setBorderPresent False
+        startTableRow
+          startSequence
+            startTableCell, column 0
+              setColor 255 0 0
+              tableCellBeforeRowBorder
+              setBorderPresent False
+              tableCellAfterRowBorder
+              setBorderPresent False
+              tableCellBeforeColumnBorder
+              setBorderPresent False
+              tableCellAfterColumnBorder
+              characters "Tide"
+            endTableCell
+          endSequence
+          startSequence
+            startTableCell, column 1, missing
+              setBorderPresent False
+              tableCellBeforeRowBorder
+              setBorderPresent False
+              tableCellAfterRowBorder
+              setBorderPresent False
+              tableCellBeforeColumnBorder
+              setBorderPresent False
+              tableCellAfterColumnBorder
+            endTableCell
+          endSequence
+        endTableRow
+      endTable
+    endNode
+  endSimplePageSequence
+endNode</screen>
+    <para>Daran lässt sich ablesen, was überall gilt:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Ein Merkmal kommt <emphasis>vor</emphasis> dem
+          <literal>start</literal> des Flow-Objekts, an dem es angegeben
+          ist, und nur dort. Was ein Flow-Objekt erbt, wird nicht noch
+          einmal mitgeteilt, und ebenso wenig ein Wert, der nur der
+          Anfangswert ist.</para>
+      </listitem>
+      <listitem>
+        <para>Wenn die Geltung eines Merkmals endet, wird nichts
+          mitgeteilt. Nach <methodname>endParagraph</methodname> nimmt
+          kein Aufruf den Einzug zurück: Das muss das Backend selbst
+          wissen (<xref linkend="dev-engine-stack"/>).</para>
+      </listitem>
+      <listitem>
+        <para>Die Kopf- und Fußzeilen einer
+          <literal>simple-page-sequence</literal> kommen vor deren
+          Inhalt, und jeder der sechs Teile kommt viermal: für erste und
+          für andere Seiten, jeweils Vorder- und Rückseite
+          (<xref linkend="dev-engine-ports"/>).</para>
+      </listitem>
+      <listitem>
+        <para>Die Rahmenlinien einer Tabelle oder einer Zelle kommen
+          unmittelbar nach deren <literal>start</literal>, jede als ein
+          einziger Aufruf, vor dem die Merkmale der Rahmenlinie
+          mitgeteilt werden.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Tabellenzeile</primary></indexterm>Die Merkmale einer <literal>table-row</literal> werden nicht
+          mit der Tabellenzeile mitgeteilt, sondern vor jeder ihrer
+          Zellen, in einer Sequenz um die Zelle herum. Die Merkmale einer
+          <literal>table-column</literal> werden zweimal mitgeteilt:
+          einmal mit der Spalte und dann, wie die einer Tabellenzeile, vor
+          jeder Zelle darin. Und jede Tabellenzeile endet mit einer Zelle
+          mehr, als sie hat; diese ist als fehlend
+          gekennzeichnet.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="dev-engine-kinds">
+    <title>Zwei Arten von Merkmalen</title>
+    <para><indexterm significance="preferred"><primary>Merkmal</primary></indexterm>DSSSL hat Merkmale, die geerbt werden, wie die Schriftgröße, und
+      Merkmale, die zu einem einzelnen Flow-Objekt gehören, wie der
+      Abstand vor einem Absatz. Die Engine übergibt sie auf verschiedene
+      Weise.</para>
+    <para><indexterm><primary><classname>PdfCharacteristics</classname></primary></indexterm>Ein geerbtes Merkmal kommt als Aufruf seiner
+      <literal>set</literal>-Methode an. Das Backend bewahrt es in
+      <classname>PdfCharacteristics</classname> auf, einer Klasse mit
+      einer Eigenschaft für jedes Merkmal, das das Backend kennt. Die Eigenschaft
+      hat von Beginn an den Anfangswert, denn die Engine teilt ihn nie
+      mit.</para>
+    <para><indexterm><primary>NIC</primary></indexterm>Ein nicht geerbtes Merkmal ist ein Feld eines Objekts, das mit
+      dem <literal>start</literal>-Aufruf kommt. Der Typ dieses Objekts
+      endet auf <literal>NIC</literal>, für „non-inherited
+      characteristics“ (nicht geerbte Merkmale).
+      <code>ParagraphNIC</code>, <code>TableNIC</code>,
+      <code>RuleNIC</code> und die anderen Typen für abgesetzte
+      Flow-Objekte sind von <code>DisplayNIC</code> abgeleitet, das
+      Abstände, Zusammenhalt und Umbrüche enthält. Die Methode
+      <methodname>Display</methodname> des Builders macht daraus ein
+      <classname>PdfDisplay</classname>. Was sie nicht kopiert, geht dort
+      ohne Meldung verloren: <literal>keep</literal>,
+      <literal>position-preference</literal>, der kleinste und der größte
+      Wert und die Priorität eines <literal>display-space</literal> sowie
+      die beiden
+      <literal>may-violate-keep</literal>-Merkmale.</para>
+  </section>
+
+  <section xml:id="dev-engine-stack">
+    <title>Der Stil-Stack des Builders</title>
+    <para><indexterm significance="preferred"><primary>Stil-Stack</primary></indexterm><indexterm><primary><classname>PdfFOTBuilder</classname></primary></indexterm>Da die Engine nur mitteilt, was beginnt, muss der Builder wissen,
+      was nach einem Ende gilt. Dazu hat er die Merkmale, die gerade
+      gelten, <property>current_</property>, und einen Stack,
+      <property>characteristicsStack_</property>:</para>
+    <programlisting language="csharp" role="source">    public override void start()
+    {
+        characteristicsStack_.Push(current_.Clone());
+    }</programlisting>
+    <programlisting language="csharp" role="source">    public override void end()
+    {
+        if (characteristicsStack_.Count > 0)
+        {
+            characteristicsStack_.Pop();
+            if (characteristicsStack_.Count > 0)
+                current_ = characteristicsStack_.Peek().Clone();
+        }
+    }</programlisting>
+    <para>Der oberste Eintrag enthält die Merkmale, mit denen das innerste
+      offene Flow-Objekt begonnen hat, einschließlich seiner eigenen, denn
+      diese wurden vor seinem <methodname>start</methodname>
+      mitgeteilt. Während seine Kinder kommen, verändern deren
+      <literal>set</literal>-Aufrufe <property>current_</property>. Endet
+      ein Kind, so wird dessen Eintrag entnommen, und
+      <property>current_</property> wird zu einer Kopie des Eintrags, der
+      dann oben liegt: der des Elternobjekts. Zurückgeholt wird also nicht
+      der Zustand vor dem Kind, sondern der des Elternobjekts, und das ist
+      dasselbe, solange jedes Flow-Objekt beginnt und endet. Tut eines das
+      nicht, so bleiben Merkmale zurück
+      (<xref linkend="dev-engine-pairs"/>).</para>
+    <para><indexterm><primary><classname>PdfNode</classname></primary></indexterm>Die Knoten des Baums verweisen nicht auf den Stack. Der
+      Konstruktor von <classname>PdfNode</classname> kopiert die Merkmale,
+      die er bekommt, und der Umbruch sieht später diese
+      Kopie.</para>
+  </section>
+
+  <section xml:id="dev-engine-tree">
+    <title>Wie der Baum gebaut wird</title>
+    <para><indexterm><primary>Flow-Objekt-Baum</primary></indexterm>Ein zweiter Stack, <property>containerStack_</property>, enthält
+      die offenen Knoten. <methodname>Open</methodname> fügt einen Knoten
+      an der Stelle hinzu, an der gerade hinzugefügt wird, legt die
+      Merkmale ab und macht den Knoten zur Stelle für alles Folgende;
+      <methodname>Close</methodname> macht beides rückgängig.
+      <methodname>AddNode</methodname> entscheidet, wohin ein Knoten
+      kommt: in die Kopf- oder Fußzeile, wenn gerade eine gelesen wird
+      und in ihr kein Container geöffnet wurde; sonst in
+      den innersten offenen Container; sonst in die Seitenfolge. Was
+      außerhalb einer Seitenfolge kommt und keinen Container um sich hat,
+      wird verworfen.</para>
+    <para>Viele Klassen teilen sich einen Knoten:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead>
+          <row>
+            <entry>Flow-Objekt-Klasse</entry>
+            <entry>Knoten</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry><literal>simple-page-sequence</literal>,
+              <literal>page-sequence</literal></entry>
+            <entry><classname>PdfPageSequence</classname></entry>
+          </row>
+          <row>
+            <entry><literal>paragraph</literal></entry>
+            <entry><classname>PdfParagraph</classname></entry>
+          </row>
+          <row>
+            <entry><literal>display-group</literal>, ein abgesetztes
+              <literal>box</literal>,
+              <literal>column-set-sequence</literal></entry>
+            <entry><classname>PdfDisplayGroup</classname>, für die letzte
+              Klasse mit ihren Spalten</entry>
+          </row>
+          <row>
+            <entry><literal>sequence</literal>, ein <literal>box</literal>
+              in der Zeile</entry>
+            <entry><classname>PdfSequence</classname></entry>
+          </row>
+          <row>
+            <entry><literal>score</literal>, <literal>link</literal></entry>
+            <entry>keiner: ein Merkmal des Texts darin</entry>
+          </row>
+          <row>
+            <entry><literal>line-field</literal>,
+              <literal>leader</literal>, <literal>scroll</literal>,
+              <literal>rule</literal>,
+              <literal>external-graphic</literal>,
+              <literal>paragraph-break</literal></entry>
+            <entry>je ein eigener</entry>
+          </row>
+          <row>
+            <entry><literal>table</literal> und ihre Teile</entry>
+            <entry><classname>PdfTable</classname> mit Spalten und drei
+              Listen von Tabellenzeilen;
+              <classname>PdfTableRow</classname>;
+              <classname>PdfTableCell</classname></entry>
+          </row>
+          <row>
+            <entry>Text, eine Seitennummer, ein Verweis auf eine</entry>
+            <entry><classname>PdfTextRun</classname>,
+              <classname>PdfPageNumber</classname>,
+              <classname>PdfNodePageNumber</classname></entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Zwei Stellen verlangen beim Lesen des Codes einen zweiten
+      Blick.</para>
+    <para><emphasis>Eine Seitenfolge in etwas anderem.</emphasis> Enthält
+      ein Stylesheet <literal>declare-initial-value</literal> oder
+      <literal>declare-characteristic</literal>, so öffnet die Engine eine
+      Sequenz, bevor sie die Wurzel verarbeitet; wenn die Seitenfolge
+      beginnt, ist also schon ein Container offen. Die Seitenfolge nimmt
+      dann den äußersten offenen Container als erstes Kind auf: Was folgt,
+      kommt weiterhin in den innersten und liegt auf diesem Weg unter der
+      Seitenfolge. Endet die Seitenfolge, so werden alle Container
+      vergessen.</para>
+    <para><emphasis>Eine Sequenz in einer Tabellenzeile.</emphasis> Die
+      Sequenzen, die die Engine für die Stile von Tabellenzeile und Spalte
+      um eine Zelle legt, sind keine Flow-Objekte des Stylesheets. Eine
+      Tabellenzeile nimmt nur Zellen auf. Darum erzeugt
+      <methodname>startSequence</methodname> unmittelbar in einer
+      Tabellenzeile keinen Knoten und legt nur die Merkmale ab, und
+      <methodname>endSequence</methodname> erkennt am innersten Container,
+      dass es keinen Knoten zu schließen gibt.</para>
+    <para><indexterm><primary>Leerraum</primary></indexterm><methodname>characters</methodname> bereinigt den Leerraum schon
+      beim Entgegennehmen des Texts: Wenn die Merkmale nicht verlangen, ihn
+      zu erhalten (<property>Verbatim</property>), wird eine Folge von
+      Leerzeichen, Tabulatoren und Zeilenvorschüben zu einem einzigen
+      Leerzeichen, und ein Wagenrücklauf wird weggelassen. Der Rest,
+      nämlich Leerzeichen, die an der Grenze zweier Textstücke
+      zusammentreffen, ist Sache des Umbruchs.</para>
+  </section>
+
+  <section xml:id="dev-engine-nodes">
+    <title>Knoten und ihre Orte</title>
+    <para><indexterm><primary>Ortsmarke</primary></indexterm><indexterm><primary><classname>PdfLocationMark</classname></primary></indexterm>Für jedes Element, das die Engine verarbeitet, ruft sie
+      <methodname>startNode</methodname> mit dem Knoten des Groves und dem
+      Namen des Modus auf; im Anfangsmodus ist dieser Name leer. Der
+      PDF-Builder hinterlässt dort eine
+      <classname>PdfLocationMark</classname>, aber nur im Anfangsmodus.
+      Die Marke trägt einen Namen, den
+      <methodname>GetLocationName</methodname> aus der Nummer des Groves
+      und der ID des Elements bildet; hat das Element keine ID, so tritt
+      seine Nummer an deren Stelle. Ein
+      <literal>current-node-page-number-sosofo</literal> fragt nach
+      demselben Namen, und der Umbruch hält für jeden Namen fest, auf
+      welcher Seite dessen erste Marke steht.</para>
+    <para>Zweierlei wird nebenher aufbewahrt. Ein Element mit einer ID
+      wird in <property>idNames_</property> eingetragen; daraus entsteht
+      nach dem Umbruch <property>ElementLocations</property>. Und eine
+      Marke, die in einer Tabelle, aber in keiner Zelle kommt, nämlich die
+      des Elements, aus dem eine Tabellenzeile entsteht, wartet in
+      <property>pendingTableMarks_</property> auf die nächste Zelle,
+      damit sie auf die Seite ihrer Tabellenzeile gelangt; was am Ende der
+      Tabelle noch wartet, kommt hinter die Tabelle.</para>
+    <para>Ein Element, dessen Regel eine Seitenfolge erzeugt, hinterlässt
+      seine Marke, bevor es die Seitenfolge gibt. Die Marke fällt weg, und
+      das Element hat keine Seite, es sei denn, ein Container ist schon
+      offen, wie bei <literal>declare-initial-value</literal>
+      (<xref linkend="dev-engine-tree"/>). Das hilft nur bei der ersten
+      Seitenfolge, denn an ihrem Ende werden alle Container geschlossen.</para>
+  </section>
+
+  <section xml:id="dev-engine-ports">
+    <title>Kopfzeilen, Fußzeilen und Ports</title>
+    <para><indexterm><primary>Port</primary></indexterm>Nimmt ein Flow-Objekt Inhalt für mehr als eine Stelle auf, so
+      verlangt die Engine für jede Stelle einen Builder.</para>
+    <para><indexterm><primary>Kopf- und Fußzeile</primary></indexterm><emphasis>Einfache Seitenfolge.</emphasis> Es gibt 24 Fächer,
+      <literal>nHF</literal>: sechs Teile auf vier Arten von Seiten.
+      In <methodname>startSimplePageSequence</methodname> gibt der
+      Builder für alle Fächer sich selbst an. Die Engine geht die Fächer
+      dann durch: Sie ruft
+      <methodname>startSimplePageSequenceHeaderFooter</methodname> mit der
+      Nummer des Fachs auf, verarbeitet den Teil und beendet ihn. Die
+      Nummer ist eine Summe: 1 für eine erste Seite, 2 für eine
+      Vorderseite, 4 für eine Kopfzeile, 8 für einen mittleren Teil, 16
+      für einen rechten. Der Builder hält das Fach in
+      <property>hfSlot_</property> fest und in
+      <property>hfDepth_</property>, wie viele Container offen waren; den
+      Rest erledigt <methodname>AddNode</methodname>. Weil jeder Teil
+      viermal verarbeitet wird, kann die Engine über
+      <literal>if-first-page</literal> und
+      <literal>if-front-page</literal> entscheiden: Das Backend bekommt
+      sie nie zu sehen.</para>
+    <para><indexterm><primary>Seitenmodell</primary></indexterm><emphasis>Seitenfolge.</emphasis> Ihre Modelle kommen als Merkmale
+      an, über <methodname>setInitialPageModels</methodname> und
+      <methodname>setRepeatPageModels</methodname>, mit Objekten, die die
+      Engine schon geprüft hat: Sie meldet, was ihre Teilmenge des
+      Seitenmodells nicht hat. Nach
+      <methodname>startPageSequence</methodname> kommt je ein
+      <methodname>startPageModelHeaderFooter</methodname> für die
+      Kopfzeile und die Fußzeile jedes Modells, das eine hat, und zwar
+      für jedes Modell nur einmal, wie oft es auch genannt ist. Die
+      Knoten kommen, nach Modellen geordnet, in
+      <property>ModelHeaders</property> und
+      <property>ModelFooters</property>.</para>
+    <para><indexterm><primary>Tabellenteil</primary></indexterm><emphasis>Tabellenteil.</emphasis>
+      <methodname>startTablePart</methodname> antwortet mit zwei Buildern,
+      für die Ports <literal>header</literal> und
+      <literal>footer</literal>. Beide sind Objekte von
+      <classname>TablePartPortProxy</classname>, einem Builder, der die
+      Aufrufe an den weiterreicht, der ihn erzeugt hat, und bei einer
+      Tabellenzeile angibt, in welche Liste sie gehört. Der Proxy ist
+      nötig, weil eine Tabellenzeile an allen drei Stellen gleich aussieht
+      und nur der Port, durch den sie kommt, sie unterscheidet
+      (<xref linkend="dev-engine-proxy"/>).</para>
+  </section>
+
+  <section xml:id="dev-engine-extensions">
+    <title>Erweiterungsklassen und Erweiterungsmerkmale</title>
+    <para><indexterm significance="preferred"><primary>Erweiterungsmerkmal</primary></indexterm><indexterm><primary>Erweiterungsklasse</primary><secondary>in der Tabelle eines Backends</secondary></indexterm><indexterm><primary><methodname>GetExtensions</methodname></primary></indexterm>Ein Backend erweitert die Sprache durch eine Tabelle, die es der
+      Engine zusammen mit sich selbst übergibt; in beiden Backends stammt
+      sie aus <methodname>GetExtensions</methodname>. Ein Eintrag hat einen
+      öffentlichen Bezeichner und eines von fünf Dingen: ein Flow-Objekt
+      oder einen Setter für einen Wahrheitswert, eine Zeichenkette, eine
+      ganze Zahl oder eine Länge.</para>
+    <programlisting language="csharp" role="source">            new FOTBuilder.ExtensionTableEntry
+            {
+                pubid = CharacteristicPrefix + "letter-spacing",
+                lengthSetter = (fotb, n) => Of(fotb).current_.LetterSpacing = n
+            },</programlisting>
+    <para>Ein Stylesheet, das ein Merkmal mit diesem Bezeichner
+      deklariert, kann es wie jedes geerbte verwenden, unter einem Namen
+      seiner Wahl. Die Engine wandelt den Wert um, meldet einen Wert von
+      anderem Typ und ruft den Setter dort auf, wo sie sonst eine
+      <literal>set</literal>-Methode aufrufen würde. Auch der Anfangswert
+      aus der Deklaration wird auf diesem Weg mitgeteilt, ganz am Anfang.
+      Ein Bezeichner, zu dem es keinen Eintrag gibt, ist kein Fehler: Das
+      Stylesheet kennt das Merkmal dann, aber es bleibt ohne
+      Wirkung.</para>
+    <para>Das PDF-Backend hat nur Merkmale, das Text-Backend nur
+      Flow-Objekt-Klassen. Eine Klasse des einen Backends ist dem anderen
+      unbekannt; die Engine verarbeitet, was darin steht, und meldet
+      nichts.</para>
+  </section>
+
+  <section xml:id="dev-engine-ways">
+    <title>Zwei Wege in die Engine</title>
+    <para><indexterm><primary><classname>DazzleApp</classname></primary></indexterm><indexterm><primary><classname>DssslProcessor</classname></primary></indexterm>Das Werkzeug ist von einer Anwendung abgeleitet, die die Engine
+      mitbringt: <classname>DazzleApp</classname> ist eine
+      <code>DssslApp</code>. Die API erzeugt deren Teile einzeln, in
+      <methodname>DssslProcessor.Generate</methodname>. Dasselbe Dokument
+      und dasselbe Stylesheet können dabei verschiedene Ergebnisse
+      liefern:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row>
+            <entry></entry>
+            <entry>das Werkzeug</entry>
+            <entry>die API</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>Kodierung der Dateien</entry>
+            <entry>was <envar role="engine">SP_ENCODING</envar> angibt;
+              ohne diese Variable ist auf jedem System ein Byte ein
+              Zeichen, wie in ISO 8859-1</entry>
+            <entry>was die XML-Deklaration der Datei angibt, ohne sie
+              UTF-8; ein Dokument in UTF-16 wird abgelehnt; keine
+              Umgebungsvariable zählt</entry>
+          </row>
+          <row>
+            <entry>Deklaration für XML</entry>
+            <entry><literal>xml.dcl</literal> ist ein Argument vor dem
+              Dokument; ohne sie wird das Dokument als SGML
+              gelesen</entry>
+            <entry>immer, aus dem Verzeichnis des Katalogs; ein Dokument ist
+              also XML</entry>
+          </row>
+          <row>
+            <entry>Kataloge</entry>
+            <entry>der mitgelieferte, die mit <option>-c</option>
+              angegebenen, ein <literal>catalog</literal> neben dem
+              Dokument, die aus
+              <envar role="engine">SGML_CATALOG_FILES</envar></entry>
+            <entry>der mitgelieferte oder der angegebene, neben dem
+              <literal>xml.dcl</literal> liegen muss; und ein
+              <literal>catalog</literal> neben dem Dokument</entry>
+          </row>
+          <row>
+            <entry>das Stylesheet</entry>
+            <entry><option>-d</option>, auch ein einzelner Teil einer
+              Datei, mit <literal>#</literal> und seiner ID; ohne die
+              Option der Name des Dokuments mit
+              <literal>.dsl</literal></entry>
+            <entry>ein Pfad; kein Teil einer Datei</entry>
+          </row>
+          <row>
+            <entry><literal>builtins.dsl</literal>,
+              <literal>read-entity</literal></entry>
+            <entry>wird gelesen</entry>
+            <entry>nicht vorhanden
+              (<xref linkend="dev-engine-builtins"/>)</entry>
+          </row>
+          <row>
+            <entry>Fehler im Dokument</entry>
+            <entry>werden ausgegeben; das PDF wird trotzdem geschrieben;
+              Status 1</entry>
+            <entry>Ausnahme, nichts wird verarbeitet</entry>
+          </row>
+          <row>
+            <entry>Fehler im Stylesheet, die die Engine
+              meldet</entry>
+            <entry>werden ausgegeben; Status 0</entry>
+            <entry>Ausnahme</entry>
+          </row>
+          <row>
+            <entry>was das Backend nicht setzen kann,
+              <property>Errors</property></entry>
+            <entry>wird nicht beachtet; Status 0</entry>
+            <entry>Ausnahme</entry>
+          </row>
+          <row>
+            <entry>eine Ausnahme aus dem Umbruch</entry>
+            <entry>niemand fängt sie ab: Das Programm bricht mit einer
+              Aufrufliste ab</entry>
+            <entry>erreicht den Aufrufer</entry>
+          </row>
+          <row>
+            <entry>keine Seitenfolge</entry>
+            <entry>keine Datei, Status 0</entry>
+            <entry>in den Stream wird nichts geschrieben, keine
+              Ausnahme</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary><option>-V</option></primary></indexterm>Die Anwendung der Engine nimmt die Option <option>-V</option>
+      zwar an, aber die Option bleibt ohne Wirkung: Die Engine sammelt die
+      Definitionen, wertet sie aber nicht aus. Die API hat nichts
+      dergleichen.</para>
+    <para>Eine eigene Option des Werkzeugs wird im Konstruktor von
+      <classname>DazzleApp</classname> angemeldet, mit einem Wort für ihr
+      Argument, wenn sie eines hat, und in
+      <methodname>processOption</methodname> gelesen. Die Liste der
+      Optionen in <methodname>printUsage</methodname>, in derselben Datei,
+      ruft niemand auf.</para>
+    <para>Zwei Stylesheets zeigen den Unterschied. Das erste verlangt
+      einen Absatz über zwei Spalten, den das Backend nicht setzen kann;
+      das zweite verwendet <literal>map</literal>, das in
+      <literal>builtins.dsl</literal> steht.</para>
+    <programlisting language="sh"># The same two stylesheets, by the tool and by the library
+# (dev-engine-ways-api.cs).
+for sheet in dev-engine-tool dev-engine-map; do
+  dazzle -t pdf -o $sheet-cli.pdf -d $sheet.dsl "$DAZZLE_SGML/xml.dcl" dev-engine.xml
+  echo "$sheet: [exit $?]"
+done</programlisting>
+    <screen>dev-engine-tool: [exit 0]
+dev-engine-map: [exit 0]</screen>
+    <programlisting language="csharp">using Dazzle.Pdf;
+
+foreach (var sheet in new[] { "dev-engine-tool", "dev-engine-map" })
+{
+    try
+    {
+        var pdf = DssslProcessor.GeneratePdfBytes("dev-engine.xml", sheet + ".dsl");
+        Console.WriteLine($"{sheet}: {pdf.Length} bytes");
+    }
+    catch (DssslProcessingException e)
+    {
+        Console.WriteLine($"{sheet}: {e.Message}");
+    }
+}</programlisting>
+    <screen>dev-engine-tool: DSSSL processing failed:
+span 2 in a column-set-sequence: an area spans one column only
+dev-engine-map: 0 bytes</screen>
+    <para>Das Werkzeug hat zwei PDF-Dateien geschrieben. In der ersten
+      steht der Absatz in einer einzigen Spalte, und niemand hat davon
+      erfahren.</para>
+    <para><indexterm><primary>Grove</primary></indexterm><indexterm><primary><classname>SimpleGroveManager</classname></primary></indexterm>Damit die Engine an andere Dokumente und Dateien gelangt, bekommt
+      sie einen <classname>SimpleGroveManager</classname>; diese Klasse
+      steht am Ende von <filename>src/pdf/DssslProcessor.cs</filename>.
+      Von ihren drei Methoden ruft die Engine zwei auf:
+      <methodname>readEntity</methodname>, das antwortet, es sei nichts
+      da, und <methodname>mapSysid</methodname>, das nichts ändert.
+      <methodname>load</methodname> würde ein weiteres Dokument in einen
+      eigenen Grove parsen; die Engine hat aber keine Prozedur, die danach
+      verlangt, und ruft die Methode daher nie auf.</para>
+  </section>
+
+  <section xml:id="dev-engine-messages">
+    <title>Meldungen und Fehler</title>
+    <para><indexterm><primary>Meldung</primary></indexterm><indexterm><primary>Fehler</primary></indexterm>Ein Fehler kommt auf einem von drei Wegen heraus, und von selbst
+      treffen diese nicht zusammen.</para>
+    <orderedlist>
+      <listitem>
+        <para><indexterm><primary><code>Messenger</code></primary></indexterm><emphasis>Die Engine meldet.</emphasis> Sie bekommt dafür
+          einen <code>Messenger</code>. Beim Werkzeug ist das die
+          Anwendung; sie schreibt auf die Standardfehlerausgabe, mit einer
+          Zeilennummer, die meist um eins zu hoch ist
+          (<xref linkend="command-messages"/>). Bei der API ist es einer,
+          der Text sammelt, und <methodname>ThrowOnErrors</methodname>
+          holt diesen Text nach dem Dokument, nach dem Stylesheet und nach
+          der Verarbeitung ab. Ist irgendetwas da, so wird eine Ausnahme
+          ausgelöst: Eine Warnung würde ebenso viel zählen wie ein
+          Fehler.</para>
+      </listitem>
+      <listitem>
+        <para><emphasis>Der Builder vermerkt.</emphasis> Er kann auf
+          etwas stoßen, was er nicht setzen kann, während die Engine noch
+          läuft. Eine Stelle im Stylesheet, die er nennen könnte, hat er
+          nicht; darum fügt er <property>Errors</property> einen Satz
+          hinzu und macht weiter. <methodname>Generate</methodname> sieht
+          dort nach, wenn die Engine fertig ist.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><classname>DssslProcessingException</classname></primary></indexterm><emphasis>Der Umbruch löst eine Ausnahme aus.</emphasis> Es
+          ist eine <classname>DssslProcessingException</classname>, und
+          sie kommt, wenn eine Seite kein Modell hat, wenn ein Spaltensatz
+          steht, wo keiner stehen kann, oder wenn keine Schrift gefunden
+          wird.</para>
+      </listitem>
+    </orderedlist>
+    <para>Zu diesen dreien kommt ein vierter Weg: das Schweigen. Einen
+      unbekannten Namen, eine fehlende Klammer und ein unbekanntes
+      Schlüsselwort von <literal>make</literal> meldet die Engine nicht;
+      daraus wird eine Regel ohne Wirkung oder ein leeres
+      Ergebnis.</para>
+  </section>
+
+  <section xml:id="dev-engine-must">
+    <title>Was gelten muss</title>
+
+    <section xml:id="dev-engine-pairs">
+      <title>Was mit Merkmalen aufgerufen wird, ruft start und end auf</title>
+      <para><indexterm><primary>Stil-Stack</primary></indexterm>Eine Methode, die ein Flow-Objekt entgegennimmt, ruft einmal
+        <methodname>start</methodname> auf oder legt die Merkmale einmal
+        selbst auf den Stack, und ihr Gegenstück ruft einmal
+        <methodname>end</methodname> auf; für ein Flow-Objekt ohne Inhalt ruft die Methode beide auf oder
+        <methodname>atomic</methodname>. Das gilt auch für ein
+        Flow-Objekt, das übergangen wird, und für ein vorzeitiges
+        <literal>return</literal>:
+        <methodname>startTableCell</methodname> legt die Merkmale ab,
+        bevor es bei einer fehlenden Zelle zurückkehrt, denn
+        <methodname>endTableCell</methodname> wird kommen. Fehlt das Paar,
+        so bleiben die Merkmale, die für das Objekt mitgeteilt wurden, für
+        das nächste Geschwisterobjekt bestehen; wird einmal zu viel
+        abgelegt, so kommen sie am Ende von etwas anderem wieder.</para>
+      <para>An drei Stellen geht das nicht auf. Wird eine
+        Flow-Objekt-Klasse mit einem Bezeichner deklariert, zu dem das
+        Backend keinen Eintrag hat, so werden ihre Merkmale mitgeteilt,
+        aber es folgt kein <literal>start</literal>-Aufruf; die Merkmale
+        bleiben also bestehen, bis das nächste Flow-Objekt endet. Dasselbe
+        gilt für eine <literal>table-column</literal>: Was an ihr
+        angegeben ist, gilt in der ersten Tabellenzeile auch für die
+        Spalten, die es nicht selbst angeben. Und am Boden des Stacks hat
+        <methodname>end</methodname> nichts, wovon es kopieren könnte: Was
+        das äußerste Flow-Objekt angegeben hat, bleibt bestehen. Das
+        folgende Stylesheet hat zwei Teile:</para>
+      <programlisting language="dsssl">&lt;style-specification id="bare"&gt;&lt;style-specification-body&gt;
+(root (sosofo-append
+        (make simple-page-sequence
+          font-size: 20pt
+          (literal "Title"))
+        (make simple-page-sequence
+          (literal "Text"))))
+&lt;/style-specification-body&gt;&lt;/style-specification&gt;
+
+&lt;style-specification id="held"&gt;&lt;style-specification-body&gt;
+(root (make sequence
+        (make simple-page-sequence
+          font-size: 20pt
+          (literal "Title"))
+        (make simple-page-sequence
+          (literal "Text"))))
+&lt;/style-specification-body&gt;&lt;/style-specification&gt;</programlisting>
+      <para>Im PDF von <literal>bare</literal> hat der Text auf der zweiten
+        Seite die Größe des Titels:</para>
+      <screen>pages 2
+font Arial
+page 1: 595.3 x 841.9
+  text 72.0-109.7 y 79.8 Arial 20: "Title"
+page 2: 595.3 x 841.9
+  text 72.0-110.9 y 79.8 Arial 20: "Text"</screen>
+      <para>Mit einer Sequenz um beide herum, wie in
+        <literal>held</literal>, liegt unter den Seitenfolgen noch ein
+        Eintrag, und dieser hat die Anfangsgröße:</para>
+      <screen>pages 2
+font Arial
+page 1: 595.3 x 841.9
+  text 72.0-109.7 y 79.8 Arial 20: "Title"
+page 2: 595.3 x 841.9
+  text 72.0-91.4 y 81.9 Arial 10: "Text"</screen>
+      <para>Ein <literal>declare-initial-value</literal> oder
+        <literal>declare-characteristic</literal> irgendwo im Stylesheet
+        wirkt ebenso, weil die Engine dann selbst eine Sequenz
+        öffnet.</para>
+    </section>
+
+    <section xml:id="dev-engine-before-start">
+      <title>Was ein Flow-Objekt seinem Inhalt mitgibt, steht vor start fest</title>
+      <para><literal>score</literal> und <literal>link</literal> haben
+        keinen Knoten: <methodname>startScore</methodname> und
+        <methodname>startLink</methodname> legen einen Wert in
+        <property>current_</property> ab und rufen erst danach
+        <methodname>start</methodname> auf. In umgekehrter Reihenfolge
+        fehlte der Wert im Eintrag auf dem Stack. Der Text bis zum ersten
+        Flow-Objekt darin hätte ihn dann noch; nach dem Ende dieses Objekts aber, wenn
+        <property>current_</property> aus dem Eintrag kopiert wird, hätte
+        ihn der restliche Text nicht mehr: Die Linie am Text hörte
+        mittendrin auf. Das Beispiel <literal>dev-engine-score</literal>
+        enthält eine Linie am Text mit einer Sequenz darin und Text hinter
+        der Sequenz; geprüft wird das Beispiel an der Länge der
+        Linie.</para>
+    </section>
+
+    <section xml:id="dev-engine-borders">
+      <title>Nach einer Rahmenlinie werden die Merkmale zurückgesetzt</title>
+      <para><indexterm><primary>Rahmenlinie einer Tabelle</primary></indexterm>Das Listing der Aufrufe zeigt
+        <methodname>setColor</methodname> mit dem Rot einer Rahmenlinie,
+        dann die Rahmenlinie und dann den Text der Zelle; dazwischen teilt
+        kein Aufruf mit, dass die Farbe wieder Schwarz ist. Eine Rahmenlinie
+        hat kein <literal>end</literal>. Darum bewahrt
+        <methodname>startTableCell</methodname> eine Kopie der Merkmale
+        und der Linienstärke auf, und
+        <methodname>CaptureCellBorder</methodname> stellt sie nach jedem
+        der vier Aufrufe wieder her;
+        <methodname>startTable</methodname> und
+        <methodname>CaptureTableBorder</methodname> tun dasselbe für die
+        Tabelle. Sonst nähme der Text einer Zelle die Farbe ihrer letzten
+        Rahmenlinie an.</para>
+      <para>Ein Aufruf für eine Rahmenlinie kommt auch, wenn das Stylesheet
+        keine hat: Dann teilt die Engine vorher
+        <literal>border-present?</literal> <literal>#f</literal> mit.
+        <methodname>TakeBorder</methodname> beachtet das und außerdem
+        <property>borderCharacteristicsFresh_</property>: Eine Rahmenlinie
+        gibt es nur, wenn seit der letzten eine Farbe, eine Linienstärke,
+        ein Strichmuster oder <literal>border-present?</literal>
+        mitgeteilt wurde; eine <literal>table-border</literal>, die nichts
+        angibt, zeichnet also nichts. Ein neues Merkmal, das zu
+        Rahmenlinien gehört, macht in seiner
+        <literal>set</literal>-Methode auch dieses Feld wahr; sonst bleibt
+        eine Rahmenlinie, die nur dieses Merkmal hat, unbemerkt.</para>
+      <para>Zweierlei entgeht dem. Die
+        Stärke einer Rahmenlinie kommt aus
+        <property>lineThickness_</property>, und
+        <methodname>end</methodname> stellt dieses Feld nicht wieder her;
+        eine Rahmenlinie, die keine Stärke angibt, hat also die, die
+        zuletzt an irgendeinem anderen Flow-Objekt als einer Rahmenlinie
+        angegeben wurde
+        (<xref linkend="tables-thickness"/>). Und für die fehlende Zelle am
+        Ende einer Tabellenzeile kommen die vier Aufrufe wie für jede
+        andere: Bei einer Tabelle in einer Zelle findet
+        <methodname>FindEnclosingCell</methodname> dann die Zelle der
+        äußeren Tabelle, und diese bekommt die Rahmenlinien
+        (<xref linkend="tables-nested"/>).</para>
+    </section>
+
+    <section xml:id="dev-engine-proxy">
+      <title>Was eine Zelle im Tabellenkopf enthalten darf, geht durch den Proxy</title>
+      <para><indexterm><primary><classname>TablePartPortProxy</classname></primary></indexterm><classname>TablePartPortProxy</classname> ist ein eigener Builder,
+        und eine Methode, die er nicht neu definiert, tut, was die Klasse
+        der Engine tut: eine <literal>set</literal>-Methode nichts, ein
+        <literal>start</literal> ruft nur
+        <methodname>start</methodname> auf. Eine Methode, die in
+        <classname>PdfFOTBuilder</classname> hinzukommt, kommt deshalb
+        auch im Proxy hinzu, als eine Zeile, die den übergeordneten
+        Builder aufruft. Sonst funktioniert die Sache im Körper einer
+        Tabelle, in ihrem Kopf oder Fuß aber nicht, und das ohne Meldung.
+        Ein Erweiterungsmerkmal braucht keine Zeile: Sein Setter geht über
+        <methodname>Of</methodname>, das zu einem Proxy den übergeordneten
+        Builder findet.</para>
+      <para>Einige Zeilen fehlen zurzeit. Ein <literal>link</literal>, ein
+        <literal>scroll</literal>, eine
+        <literal>column-set-sequence</literal> und eine
+        <literal>table</literal> werden nicht weitergereicht. Das
+        Stylesheet dieses Beispiels stellt dieselben zwei Tabellenzeilen
+        in den Kopf und in den Körper: eine mit einem Link und eine mit
+        einer Tabelle in der ersten Zelle und <quote>second</quote>
+        (zweite) in der nächsten.</para>
+      <screen>pages 1
+font Arial
+page 1: 595.3 x 841.9
+  text 72.0-91.4 y 81.9 Arial 10: "Tide"
+  text 72.0-94.2 y 93.9 Arial 10: "inner"
+  text 72.0-91.4 y 105.9 Arial 10: "Tide"
+  text 72.0-94.2 y 117.9 Arial 10: "inner"
+  text 297.6-329.9 y 117.9 Arial 10: "second"
+  link 72.0 96.0 19.5 x 12.0 opens https://example.org/</screen>
+      <para>Die ersten zwei Zeilen sind der Tabellenkopf. Sein Link öffnet
+        nichts; und da die innere Tabellenzeile für eine der äußeren
+        Tabelle gehalten wurde und deren offene Tabellenzeile abschloss,
+        ist die zweite Zelle verloren.</para>
+    </section>
+
+    <section xml:id="dev-engine-copies">
+      <title>Ein Wert in den Merkmalen wird ersetzt, nie verändert</title>
+      <para><methodname>Clone</methodname> kopiert die Eigenschaften von
+        <classname>PdfCharacteristics</classname>, aber nicht das, worauf
+        sie verweisen: Das Array eines Strichmusters, die Modelle einer
+        Seitenfolge und das Objekt eines Links sind allen Kopien
+        gemeinsam. Eine <literal>set</literal>-Methode legt darum dort ein
+        neues Array oder ein neues Objekt ab. Würde sie das vorgefundene
+        Array verändern, so veränderte sie es in jedem bisher erzeugten
+        Knoten. Beim Link wird das gemeinsame Objekt mit Absicht genutzt:
+        Daran erkennt der Umbruch, welche Textstücke ein und derselbe Link
+        sind und dass zwei Links nebeneinander mit derselben Adresse zwei
+        sind.</para>
+    </section>
+
+    <section xml:id="dev-engine-initial">
+      <title>Die Anfangswerte muss das Backend selbst kennen</title>
+      <para><indexterm><primary>Anfangswert</primary></indexterm>Die Engine teilt einen Wert nur mit, wenn das Stylesheet ihn
+        angibt oder als Anfangswert deklariert. Was vorher gilt, ist das,
+        womit die Eigenschaften von
+        <classname>PdfCharacteristics</classname> beginnen, und eine neue
+        Eigenschaft beginnt mit dem Anfangswert der Norm. Geht die Engine
+        von einem anderen Wert aus, wie bei
+        <literal>input-whitespace-treatment</literal>, so bekommt ein
+        Stylesheet, das mit <literal>inherited-...</literal> fragt, den
+        der Engine, und die Seite zeigt den des Backends. Der Anfangswert
+        eines Erweiterungsmerkmals ist der aus seiner Deklaration; der Wert
+        der Eigenschaft gilt für ein Stylesheet, das dieses Merkmal nicht
+        deklariert, und muss deshalb der sein, der nichts ändert.</para>
+    </section>
+
+    <section xml:id="dev-engine-first-mark">
+      <title>Nur der Anfangsmodus markiert einen Ort</title>
+      <para>Ein Element wird oft mehrmals verarbeitet: für ein
+        Inhaltsverzeichnis, einen Kolumnentitel, einen Querverweis.
+        Hinterließe es jedes Mal eine Marke, so setzte sich die erste
+        durch, und eine Seitennummer führte zum Inhaltsverzeichnis. Darum
+        hinterlässt <methodname>startNode</methodname> nur beim leeren
+        Modusnamen eine Marke, und Marken in Kopf- und Fußzeilen verwirft
+        der Umbruch. Der Preis dafür ist, dass ein Element, das nur in
+        einem benannten Modus verarbeitet wird, keine Seite hat. Ein
+        Builder, der dazwischensteht wie der Proxy, reicht
+        <methodname>startNode</methodname> weiter; sonst haben auch die
+        Elemente darin keine Seite.</para>
+    </section>
+
+    <section xml:id="dev-engine-cannot">
+      <title>Was nicht gesetzt werden kann, wird gemeldet</title>
+      <para>Das meiste, was das Backend nicht kennt, wird ohne Meldung
+        übergangen, und anders geht es nicht: Die Engine ruft eine Methode
+        auf, die das Backend nicht hat. Hat das Backend die Methode, kann
+        aber nicht leisten, was verlangt wird, so rät es nicht: Der
+        Builder fügt <property>Errors</property> einen Satz hinzu, der
+        Umbruch löst eine Ausnahme aus. Beide Meldungen nennen die Klasse
+        oder das Merkmal so, wie ein Stylesheet es schreibt, denn eine
+        Stelle im Stylesheet geben sie nicht an.
+        <property>Errors</property> sieht nur ein Aufrufer, der nachsieht; ein
+        Programm, das <classname>PdfFOTBuilder</classname> selbst
+        verwendet, sieht vor <methodname>Finish</methodname> nach, wie es
+        <methodname>Generate</methodname> tut und
+        <classname>DazzleApp</classname> nicht. Das Beispiel
+        <literal>dev-engine-ways-api</literal> weiter oben sichert den
+        einen Fall, <literal>dev-engine-ways</literal> den anderen.</para>
+    </section>
+
+    <section xml:id="dev-engine-builtins">
+      <title>Die API hat kein builtins.dsl</title>
+      <para><indexterm><primary><filename>src/pdf/sgml/builtins.dsl</filename></primary></indexterm>Die Engine verlangt <literal>builtins.dsl</literal> von ihrer
+        Grove-Verwaltung, über <methodname>readEntity</methodname>. Die
+        Anwendung der Engine sucht neben dem Programm, in
+        <filename role="made">sgml/</filename>, und findet die Datei.
+        <methodname>SimpleGroveManager.readEntity</methodname> antwortet
+        immer, dass es so etwas nicht gibt. In einem Stylesheet, das die
+        API bekommt, sind die Prozeduren aus
+        <filename>src/pdf/sgml/builtins.dsl</filename> daher unbekannte
+        Namen, darunter <literal>map</literal> und
+        <literal>cadr</literal>, und ein unbekannter Name wird nicht
+        gemeldet: Das Beispiel weiter oben ergibt 0 Byte. Solange diese
+        Methode nicht mit der Datei antwortet, definiert ein Stylesheet
+        für die API selbst, was es braucht, und ein Stylesheet, das mit
+        dem Werkzeug erprobt ist, ist damit noch nicht für die API
+        erprobt. An dem Tag, an dem sich das ändert, gibt
+        <literal>dev-engine-ways-api</literal> etwas anderes aus.</para>
+    </section>
+  </section>
+</chapter>

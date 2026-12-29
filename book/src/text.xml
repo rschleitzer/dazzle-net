@@ -1,0 +1,642 @@
+<chapter xml:id="text">
+  <title>Paragraphs and What Is in a Line</title>
+  <para>This chapter says how the PDF backend sets text: what a line
+    looks like, where it stands, where it ends and what else can be in
+    it. Where a paragraph stands on the page, the space around it and
+    what keeps it with the next are in <xref linkend="pages"/>. Which
+    characteristics are read at all is listed in
+    <xref linkend="ref-characteristics"/>.</para>
+  <para><indexterm><primary>facts of a PDF</primary></indexterm>The
+    examples are in <filename>book/examples/06-text/</filename>, and what
+    the chapter shows of a PDF is what a small script reads from it: for a text the place it begins and ends at, the
+    <literal>y</literal> of its baseline, its font and its size; for a
+    line that is drawn its two ends and its thickness; for a filled
+    rectangle its upper left corner and its size. All places are points
+    from the upper left corner of the page. Most examples have a page
+    300pt wide with margins of 50pt at the left and the right and of 20pt
+    at the top, so that a line has 200pt of room, from 50 to 250:</para>
+  <programlisting language="dsssl">@@flines 06-text/text-quadding.dsl 5 9@@</programlisting>
+
+  <section xml:id="text-fonts">
+    <title>Fonts</title>
+    <para><indexterm significance="preferred"><primary>font</primary></indexterm><indexterm><primary><literal>font-family-name</literal></primary></indexterm><indexterm><primary><literal>font-size</literal></primary></indexterm>The
+      font of a text is chosen by four characteristics:
+      <literal>font-family-name</literal>, <literal>font-size</literal>,
+      <literal>font-weight</literal> and
+      <literal>font-posture</literal>. Without them the backend sets
+      Helvetica in 10pt, medium and upright.</para>
+    <para><indexterm><primary><literal>font-weight</literal></primary></indexterm><indexterm><primary>bold</primary></indexterm>A
+      family has two weights here. <literal>'semi-bold</literal>,
+      <literal>'bold</literal>, <literal>'extra-bold</literal> and
+      <literal>'ultra-bold</literal> are its bold face; every other
+      weight, from <literal>'ultra-light</literal> to
+      <literal>'medium</literal>, is its regular one.</para>
+    <para><indexterm><primary><literal>font-posture</literal></primary></indexterm><indexterm><primary>italic</primary></indexterm><literal>'italic</literal>
+      and <literal>'oblique</literal> are both the italic face. The two
+      postures slanted backwards,
+      <literal>'back-slanted-oblique</literal> and
+      <literal>'back-slanted-italic</literal>, are upright.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-fonts.dsl 5 20@@</programlisting>
+    <para>The six words of the first paragraph have the weights light,
+      medium, semi-bold, bold, extra-bold and ultra-bold. On macOS:</para>
+    <screen>@@lines 06-text/text-fonts.pdf.facts 7 12@@</screen>
+    <para><indexterm><primary>font</primary><secondary>that is not there</secondary></indexterm>A
+      family that is not found is no error and gives no message: the
+      text is set in the first family that is found of Arial, Helvetica,
+      Liberation Sans, DejaVu Sans, Noto Sans and Times New Roman, as the
+      last line shows. Only where none of them is there either does the
+      run fail. Where the fonts come from is told in
+      <xref linkend="install-fonts"/>.</para>
+    <para><indexterm><primary>kerning</primary></indexterm><indexterm><primary>ligature</primary></indexterm><indexterm><primary>missing character</primary></indexterm>A
+      text is set character by character with the widths of the font:
+      there is no kerning and there are no ligatures;
+      <literal>kern?</literal>, <literal>ligature?</literal>,
+      <literal>font-proportionate-width</literal>,
+      <literal>font-structure</literal> and <literal>font-name</literal>
+      are passed over. A character the font does not have is not looked
+      for in another font.</para>
+  </section>
+
+  <section xml:id="text-color">
+    <title>Colour and Background</title>
+    <para><indexterm><primary>colour</primary></indexterm><indexterm><primary><literal>color</literal></primary></indexterm><literal>color</literal>
+      is the colour of a text, black without it. Whatever colour space the
+      stylesheet names it in, it reaches the backend as red, green and
+      blue in 256 steps each.</para>
+    <para><indexterm><primary><literal>background-color</literal></primary></indexterm><indexterm significance="preferred"><primary>background</primary></indexterm><literal>background-color</literal>
+      is read from the paragraph: behind each of its lines a rectangle is
+      filled, as high as the line and as wide as the room between the
+      start indent and the end indent, whatever the first line's own
+      indent is. A background colour on a <literal>sequence</literal> in a
+      paragraph does nothing. <literal>#f</literal>, the initial value,
+      is no background. The background of a table cell is another matter:
+      <xref linkend="tables-backgrounds"/>.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-color.dsl 5 8@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-color.dsl 15 27@@</programlisting>
+    <screen>@@lines 06-text/text-color.pdf.facts 4 8@@</screen>
+  </section>
+
+  <section xml:id="text-indents">
+    <title>Indents and Alignment</title>
+    <para><indexterm significance="preferred"><primary>indent</primary></indexterm><indexterm><primary><literal>start-indent</literal></primary></indexterm><indexterm><primary><literal>end-indent</literal></primary></indexterm><indexterm><primary><literal>first-line-start-indent</literal></primary></indexterm><indexterm><primary>paragraph</primary></indexterm>The
+      lines of a paragraph stand between <literal>start-indent</literal>
+      and <literal>end-indent</literal>, both measured from the edges of
+      the area the paragraph is in: the body of the page, a column, the
+      content of a table cell. They are inherited, and a stylesheet that
+      wants a list to stand further in than the text around it adds to
+      <literal>(inherited-start-indent)</literal>. That sum works only
+      over an indent that was itself written as an expression: under
+      <literal>start-indent: 5pt</literal>, or where nobody has set one,
+      <literal>(+ (inherited-start-indent) 14pt)</literal> is lost
+      without a message, and the inherited indent stays. So write
+      <literal>start-indent: (* 1 5pt)</literal>, and put
+      <literal>(declare-initial-value start-indent (* 1 0pt))</literal>
+      at the head of the stylesheet; <literal>end-indent</literal> needs
+      the same.
+      <literal>first-line-start-indent</literal> is added to the start
+      indent in the first line; below 0 it lets that line hang
+      out.</para>
+    <para><indexterm><primary><literal>quadding</literal></primary></indexterm><indexterm significance="preferred"><primary>justified text</primary></indexterm><indexterm><primary>alignment</primary></indexterm>Between
+      the indents <literal>quadding</literal> places the line:</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>'start</literal></term>
+        <listitem><para>at the start, the initial value;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'end</literal></term>
+        <listitem><para>at the end;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'center</literal></term>
+        <listitem><para>in the middle;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'justify</literal></term>
+        <listitem><para>from start to end: the spaces of the line are
+          widened, all by the same amount. The last line of the
+          paragraph, a line a record end or a
+          <literal>paragraph-break</literal> ends, and a line without a
+          space stand at the start.</para></listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Any other symbol the engine knows, such as
+      <literal>'page-inside</literal>, sets the line at the
+      start.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-quadding.dsl 11 20@@</programlisting>
+    <screen>@@lines 06-text/text-quadding.pdf.facts 4 13@@</screen>
+    <para><indexterm><primary><literal>last-line-quadding</literal></primary></indexterm><literal>last-line-quadding</literal>
+      and <literal>last-line-end-indent</literal> are passed over: the
+      last line of a justified paragraph is always at the start, that of
+      any other stands as the lines before it.</para>
+    <para><indexterm><primary><literal>display-size</literal></primary></indexterm><indexterm><primary>length</primary><secondary>computed</secondary></indexterm>A
+      length that is a share of <literal>(display-size)</literal> does
+      not work here: with <literal>(* 0.5 (display-size))</literal> the
+      characteristic is lost without a message, and the flow object has
+      the value it inherits. <literal>(display-size)</literal> by itself
+      is reported as an invalid value. Say such an indent as a
+      length.</para>
+  </section>
+
+  <section xml:id="text-spacing">
+    <title>The Height of a Line</title>
+    <para><indexterm><primary>line spacing</primary></indexterm><indexterm><primary><literal>line-spacing</literal></primary></indexterm><indexterm><primary>placement path</primary></indexterm>A
+      paragraph is a pile of lines without anything between them; each
+      has a height, and its text stands on a baseline, which the standard
+      calls the placement path of the line. The characteristics of this
+      section are those of the paragraph, not of the text in it. Text
+      without a paragraph is set in lines all the same, with the
+      characteristics of its first text.</para>
+    <para><indexterm><primary><literal>min-leading</literal></primary></indexterm>The
+      height is <literal>line-spacing</literal>, 12pt without it. With
+      <literal>min-leading: #f</literal>, the initial value, it is
+      exactly that, whatever is in the line: letters that need more reach
+      into the line above. With a length for
+      <literal>min-leading</literal> it is at least that, and at least
+      the height its largest text needs by its font plus that length. A
+      paragraph with sizes that change wants
+      <literal>min-leading: 0pt</literal>. An inline graphic makes its
+      line higher in both cases (<xref linkend="tables-graphics-inline"/>).</para>
+    <para><indexterm><primary><literal>min-post-line-spacing</literal></primary></indexterm><indexterm><primary><literal>min-pre-line-spacing</literal></primary></indexterm><indexterm><primary>descent</primary></indexterm>Below
+      the baseline is what the text of the line needs, the largest
+      descent of its fonts, and all the rest of the height is above. Two
+      characteristics change that.
+      <literal>min-post-line-spacing</literal> is the least there is
+      below the baseline. <literal>min-pre-line-spacing</literal>, where
+      <literal>min-post-line-spacing</literal> is <literal>#f</literal>,
+      is what there is above it, and the rest is below, never less than
+      the descent. Where both are lengths,
+      <literal>min-post-line-spacing</literal> alone counts.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-spacing.dsl 11 25@@</programlisting>
+    <screen>@@lines 06-text/text-spacing.pdf.facts 4 19@@</screen>
+    <para>In the first paragraph every line is 14pt high. The descent of
+      the word in 20pt is 4.2pt, that of the 10pt text 2.1pt, so the
+      baselines are not quite 14pt apart: 31.9, 43.8, 59.9. In the
+      second the line with the large word is 23pt high, what Arial needs
+      in 20pt. In the third there are 6pt below every baseline and in the
+      fourth 9pt above it; as that is enough for the descent of both
+      sizes, the baselines are 14pt apart.</para>
+
+    <section xml:id="text-spacing-end">
+      <title>The Last Line of a Page</title>
+      <para><indexterm><primary>page</primary><secondary>last line of</secondary></indexterm>At
+        the end of a page, of a column or of any area a line needs only
+        the room down to the descent of its text. What
+        <literal>min-post-line-spacing</literal> asks beyond that may
+        lie past the end, as word processors have it. A line without it
+        has to fit with its whole height.</para>
+      <programlisting language="dsssl">@@flines 06-text/text-end.dsl 5 15@@</programlisting>
+      <para>The body of these pages is 50pt high, and three lines of 18pt
+        are 54pt. With 8pt below the baseline the third line still
+        fits, without them it goes to the next page:</para>
+      <screen>@@lines 06-text/text-end.pdf.facts 3 11@@</screen>
+      <para><indexterm><primary><literal>widow-count</literal></primary></indexterm><indexterm><primary><literal>orphan-count</literal></primary></indexterm>A
+        paragraph is divided between two pages at any of its lines:
+        <literal>widow-count</literal> and
+        <literal>orphan-count</literal> are passed over.</para>
+    </section>
+
+    <section xml:id="text-spacing-font">
+      <title>Heights Other than the Font's</title>
+      <para><indexterm><primary><literal>text-line-height</literal></primary></indexterm><indexterm><primary><literal>text-descent</literal></primary></indexterm><indexterm><primary><literal>line-height-factor</literal></primary></indexterm>Three
+        extension characteristics are for a page that must come out as a
+        word processor makes it. They have to be declared before they are
+        used, as below; <xref linkend="ref-extensions-characteristics"/> has them
+        all.</para>
+      <itemizedlist>
+        <listitem>
+          <para><literal>text-line-height</literal> and
+            <literal>text-descent</literal> belong to the text: the
+            height it needs and the part of it below the baseline,
+            instead of what its font says. 0pt is the font's.</para>
+        </listitem>
+        <listitem>
+          <para><literal>line-height-factor</literal> belongs to the
+            paragraph and is a whole number of thousandths. If it is not
+            0, every line is as high as its own text needs, times the
+            factor. The part beyond what the text needs is below the
+            baseline and may lie past the end of the page.
+            <literal>line-spacing</literal>,
+            <literal>min-leading</literal>,
+            <literal>min-pre-line-spacing</literal> and
+            <literal>min-post-line-spacing</literal> then do not
+            count.</para>
+        </listitem>
+      </itemizedlist>
+      <programlisting language="dsssl">@@flines 06-text/text-heights.dsl 5 10@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-heights.dsl 18 26@@</programlisting>
+      <screen>@@lines 06-text/text-heights.pdf.facts 4 9@@</screen>
+      <para>The lines are 12pt apart in the first paragraph, 20pt in the
+        second, and in the third 17.2pt, one and a half times the 11.5pt
+        that Arial needs in 10pt. As the height a text needs counts only
+        where the line spacing is not exact, the second paragraph says
+        <literal>min-leading: 0pt</literal>.</para>
+    </section>
+  </section>
+
+  <section xml:id="text-white">
+    <title>White Space and Verbatim Text</title>
+    <para><indexterm><primary>white space</primary></indexterm><indexterm><primary><literal>input-whitespace-treatment</literal></primary></indexterm>A
+      run of spaces, tabs and line ends in the text is one space, and a line does
+      not begin with one. Where a space stands before the beginning of an
+      element and another behind it, both are set. A space at the very end of a paragraph stays and
+      counts as a part of its line: text set <literal>'end</literal> stops
+      that much before the edge. That is
+      <literal>input-whitespace-treatment: 'collapse</literal>, with which
+      the backend begins; the standard begins with
+      <literal>'preserve</literal>. <literal>'ignore</literal> does the
+      same as <literal>'collapse</literal>.</para>
+    <important>
+      <para><indexterm><primary>line end</primary><secondary>in an SGML document</secondary></indexterm><indexterm><primary>SGML</primary><secondary>line end in</secondary></indexterm>That
+        holds for an XML document. In an SGML document a line end
+        within the text of a paragraph is dropped instead of being taken
+        for a space, and the last word of a line and the first of the
+        next are set as one. A space before the line end or at the
+        beginning of the next line keeps them apart, as does an XML
+        document (<xref linkend="command-xml"/> says how one is read).</para>
+    </important>
+    <para>The same rule, <literal>(element p (make paragraph
+      (process-children)))</literal>, over an SGML document</para>
+    <programlisting language="sgml">@@file 06-text/text-line-end.sgml@@</programlisting>
+    <para>that has a space behind the second <quote>one</quote>, sets</para>
+    <screen>@@lines 06-text/text-line-end-sgml.pdf.facts 4 5@@</screen>
+    <para>and over the first paragraph in an XML document</para>
+    <screen>@@lines 06-text/text-line-end-xml.pdf.facts 4 4@@</screen>
+    <para><indexterm><primary>verbatim text</primary></indexterm><indexterm><primary><literal>lines</literal></primary></indexterm><indexterm><primary>listing</primary></indexterm>Text
+      is verbatim with <literal>'preserve</literal>, and with a
+      <literal>lines</literal> of <literal>'asis</literal>,
+      <literal>'asis-wrap</literal> or
+      <literal>'asis-truncate</literal> whatever the treatment is. Then a
+      line end in the text ends the line, every space is set, at the
+      beginning of a line too, and a tab goes on to the next multiple of
+      36pt, measured from the edge of the area and not from the indent.
+      <literal>expand-tabs?</literal> is passed over. A line end at the
+      very end of the text makes no empty line behind it.</para>
+    <para><literal>lines</literal> also says whether a line that is too
+      long is broken:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row><entry><literal>lines</literal></entry><entry>line ends of the text</entry><entry>a line that is too long</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><literal>'wrap</literal> (initial)</entry><entry>a space; with <literal>'preserve</literal> they are kept</entry><entry>is broken</entry></row>
+          <row><entry><literal>'asis-wrap</literal></entry><entry>are kept</entry><entry>is broken</entry></row>
+          <row><entry><literal>'asis</literal></entry><entry>are kept</entry><entry>runs on past the end of the room</entry></row>
+          <row><entry><literal>'asis-truncate</literal></entry><entry>are kept</entry><entry>runs on as well: nothing is cut off</entry></row>
+          <row><entry><literal>'none</literal></entry><entry>a space; with <literal>'preserve</literal> they are kept</entry><entry>runs on</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Whether lines are broken is asked of the paragraph; how the
+      white space is treated, of each text in it.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-white.dsl 11 25@@</programlisting>
+    <para>There is a tab between <quote>three</quote> and
+      <quote>four</quote>.</para>
+    <screen>@@lines 06-text/text-white.pdf.facts 4 14@@</screen>
+    <para>The spaces a verbatim line is broken at stay at its end; they
+      do not indent the next. <literal>asis-wrap-indent</literal>,
+      <literal>numbered-lines?</literal> and what belongs to it are
+      passed over.</para>
+    <para><indexterm><primary>line end</primary><secondary>in a string of a stylesheet</secondary></indexterm>In
+      a string of the stylesheet a line end is written as a line end, as
+      in the example, or as <literal>\U-000D;</literal> or
+      <literal>\U-000A;</literal>. The entity
+      <literal>&amp;#RE;</literal> leaves nothing in a string. This is for
+      verbatim text: elsewhere <literal>\U-000A;</literal> is a space, and
+      the other two are dropped like the line ends of an SGML
+      document.</para>
+  </section>
+
+  <section xml:id="text-breaks">
+    <title>Where a Line Ends</title>
+    <para><indexterm><primary>line break</primary></indexterm>The
+      lines of a paragraph are filled one after the other: a line takes
+      what fits, and the next begins with the rest. No line is made
+      looser for the good of a later one. A line may end</para>
+    <itemizedlist>
+      <listitem><para>at a space;</para></listitem>
+      <listitem>
+        <para><indexterm><primary>hyphen</primary></indexterm>behind a
+          hyphen between two letters, also where the letters are in
+          different elements, but not where the hyphen is an element by
+          itself;</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>zero width space</primary></indexterm>at
+          a zero width space, U+200B, which shows nothing;</para>
+      </listitem>
+      <listitem>
+        <para>at a soft hyphen, U+00AD
+          (<xref linkend="text-hyphenation"/>).</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>no-break space</primary></indexterm>It
+      does not end at a no-break space, behind a hyphen beside a digit, at
+      a slash, or between the characters of a script that is written
+      without spaces.</para>
+    <para><indexterm><primary>long word</primary></indexterm>A
+      word that is wider than the line, or words held together by no-break
+      spaces that are, stand on a line of their own and run past its end,
+      without a message. Only where a part of such a word is in an element
+      of its own is it divided: the line then ends between the two parts,
+      without a hyphen.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-break.dsl 11 29@@</programlisting>
+    <screen>@@lines 06-text/text-break.pdf.facts 4 17@@</screen>
+    <para>The last two paragraphs have 80pt of room, up to 130, and the
+      long word ends at 143.3.</para>
+    <para><indexterm><primary><literal>inhibit-line-breaks?</literal></primary></indexterm><literal>inhibit-line-breaks?</literal>,
+      <literal>break-before-priority</literal> and
+      <literal>break-after-priority</literal> are passed over. What must
+      stay on one line is written with no-break spaces, or stands in a
+      paragraph with <literal>lines: 'none</literal>.</para>
+  </section>
+
+  <section xml:id="text-paragraph-break">
+    <title>A Paragraph Break</title>
+    <para><indexterm><primary><literal>paragraph-break</literal></primary></indexterm>A
+      <literal>paragraph-break</literal> in a paragraph ends the line and
+      begins as if a new paragraph began: the line before it is not
+      justified, and the line behind it has the indent of a first line.
+      There is no space between the two, and display characteristics
+      written on the <literal>paragraph-break</literal> itself, such as
+      <literal>space-before</literal>, are passed over.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-paragraph-break.dsl 11 19@@</programlisting>
+    <screen>@@lines 06-text/text-paragraph-break.pdf.facts 4 7@@</screen>
+  </section>
+
+  <section xml:id="text-hyphenation">
+    <title>Hyphenation</title>
+    <para><indexterm significance="preferred"><primary>hyphenation</primary></indexterm><indexterm><primary>soft hyphen</primary></indexterm><indexterm><primary><literal>hyphenate?</literal></primary></indexterm>The
+      backend does not know where a word may be parted, in no language:
+      <literal>hyphenate?</literal>, <literal>language</literal> and
+      <literal>country</literal> are passed over, and so are
+      <literal>hyphenation-method</literal>,
+      <literal>hyphenation-keep</literal>,
+      <literal>hyphenation-remain-char-count</literal> and
+      <literal>hyphenation-push-char-count</literal>. It parts a word
+      only at a soft hyphen, U+00AD, that the document or the stylesheet
+      has put into it. A soft hyphen shows nothing within a line; where
+      the line ends at it, a hyphen is set. A line ends at the last one
+      that fits together with its hyphen.</para>
+    <para><indexterm><primary><literal>hyphenation-ladder-count</literal></primary></indexterm><indexterm><primary><literal>hyphenation-zone</literal></primary></indexterm><indexterm><primary><literal>hyphenation-stretch</literal></primary></indexterm>Some
+      characteristics of the paragraph hold it back. The first is of the
+      standard, the others are extensions and have to be declared
+      (<xref linkend="ref-extensions-hyphenation"/>):</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>hyphenation-ladder-count</literal></term>
+        <listitem><para>At most so many lines in a row end at a soft
+          hyphen. <literal>#f</literal>, the initial value, is any
+          number.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>hyphenation-zone</literal></term>
+        <listitem><para>A word is parted only where more room than this
+          length is left on the line for it, from the place the word
+          would begin at. 0pt is no such bound. With
+          <literal>hyphenation-zone-space?: #t</literal> the room is
+          measured from the end of the word before, the space with it;
+          with <literal>hyphenation-zone-indent?: #t</literal> the start
+          indent of the line is added to it.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>hyphenation-stretch</literal></term>
+        <listitem><para>In a justified paragraph, instead of the zone: a
+          word is parted only where the line without it would have to
+          widen each space by more than so many thousandths of the width
+          of a space. 0 is no such bound.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>hyphenation-next-char?</literal></term>
+        <listitem><para>With <literal>#t</literal> the line ends at a
+          soft hyphen only where the character behind it would fit in
+          the place of the hyphen.</para></listitem>
+      </varlistentry>
+    </variablelist>
+    <para>The zone and the stretch ask nothing of a word that begins the
+      line.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-hyphen.dsl 5 10@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-hyphen.dsl 18 34@@</programlisting>
+    <para>The room is 138pt, up to 188:</para>
+    <screen>@@exp 06-text/text-hyphen.pdf.facts@@</screen>
+    <para>In the second paragraph a line that ends at a hyphen is followed
+      by one that does not. In the third the 42pt behind the first word
+      are less than the zone of 50pt, and no word is parted. In the
+      fourth the second line would have had room for
+      <quote>incomprehensi-</quote>, but not for the <quote>b</quote>
+      in the place of the hyphen. The last two differ in one number: without the parted
+      word each space is widened by some 9pt, more than three times its
+      own width and less than four times.</para>
+  </section>
+
+  <section xml:id="text-squeeze">
+    <title>Justified Lines That Are Squeezed</title>
+    <para><indexterm><primary><literal>justify-squeeze</literal></primary></indexterm><indexterm><primary>justified text</primary></indexterm>A
+      justified line ends before the first word that does not fit, and
+      its spaces are widened. Word processors also narrow the spaces to
+      get one more word into the line. Three extension characteristics do
+      that, each a whole number of thousandths, 0 at first. With 0 for
+      <literal>justify-squeeze</literal> no line is squeezed; with 0 for
+      one of the other two there is no such bound. They count only in a paragraph with
+      <literal>quadding: 'justify</literal>.</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>justify-squeeze</literal></term>
+        <listitem><para>How much of its width each space of the line may
+          give.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>justify-squeeze-word</literal></term>
+        <listitem><para>And in all no more than this share of the word
+          that does not fit, measured together with the space before
+          it.</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>justify-squeeze-hyphen</literal></term>
+        <listitem><para>The same bound at a soft hyphen: no more than
+          this share of the syllable before the hyphen. For the first
+          syllable of a word it does not hold.</para></listitem>
+      </varlistentry>
+    </variablelist>
+    <programlisting language="dsssl">@@flines 06-text/text-squeeze.dsl 5 8@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-squeeze.dsl 16 24@@</programlisting>
+    <para>The first line lacks 0.9pt for the word
+      <quote>dog</quote>:</para>
+    <screen>@@lines 06-text/text-squeeze.pdf.facts 4 9@@</screen>
+    <para>A quarter of its eight spaces is 5.6pt, enough for the second
+      paragraph; two hundredths of the word in the third are not.</para>
+    <para><literal>justify-glyph-space-max-add</literal>,
+      <literal>justify-glyph-space-max-remove</literal>,
+      <literal>inline-space-space</literal> and
+      <literal>last-line-justify-limit</literal> of the standard are
+      passed over.</para>
+  </section>
+
+  <section xml:id="text-letters">
+    <title>Space Between the Letters</title>
+    <para><indexterm><primary><literal>letter-spacing</literal></primary></indexterm>The
+      extension characteristic <literal>letter-spacing</literal> adds a
+      length behind every character of a text, behind a space and behind
+      the last one too; below 0 it narrows the text. The standard's
+      <literal>escapement-space-before</literal> and
+      <literal>escapement-space-after</literal> are passed over.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-letters.dsl 5 6@@</programlisting>
+    <programlisting language="dsssl">@@flines 06-text/text-letters.dsl 14 23@@</programlisting>
+    <screen>@@lines 06-text/text-letters.pdf.facts 4 7@@</screen>
+    <para>Eight characters make the second text 16pt longer and the third
+      4pt shorter, where the bar shows it. Each character is placed by
+      itself in the file, so a program that takes text out of a PDF may
+      see spaces between widely spaced letters, as the script does
+      here.</para>
+  </section>
+
+  <section xml:id="text-shift">
+    <title>Raised and Lowered Text</title>
+    <para><indexterm><primary><literal>position-point-shift</literal></primary></indexterm><indexterm><primary>superscript</primary></indexterm><indexterm><primary>subscript</primary></indexterm><literal>position-point-shift</literal>
+      raises a text above the baseline, and lowers it with a length below
+      0. It does not make the text smaller; the stylesheet does.
+      The flow object classes <literal>superscript</literal> and
+      <literal>subscript</literal> neither raise nor lower
+      anything.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-shift.dsl 11 19@@</programlisting>
+    <screen>@@lines 06-text/text-shift.pdf.facts 4 12@@</screen>
+    <para>What is lowered counts as descent: in the third line the
+      baseline stands higher, at 51.5 instead of 53.9, so that the
+      <quote>2</quote> does not leave the line. What is raised does not
+      make its line higher, not even with a
+      <literal>min-leading</literal>.</para>
+  </section>
+
+  <section xml:id="text-field">
+    <title>Line Fields</title>
+    <para><indexterm><primary><literal>line-field</literal></primary></indexterm><indexterm><primary>field in a line</primary></indexterm>A
+      <literal>line-field</literal> is a piece of a line that is at least
+      <literal>field-width</literal> wide; the text behind it goes on at
+      its end. <literal>field-align</literal> places the content in it:
+      <literal>'start</literal>, the initial value,
+      <literal>'center</literal> or <literal>'end</literal>. A content
+      that is wider makes the field wider. The marks and numbers of a
+      list are the usual use, with a first line that hangs out by the
+      width of the field.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-field.dsl 11 20@@</programlisting>
+    <screen>@@lines 06-text/text-field.pdf.facts 4 10@@</screen>
+    <para>A field without a <literal>field-width</literal> is as wide as
+      its content. A line may end within a field.</para>
+  </section>
+
+  <section xml:id="text-leader">
+    <title>Leaders</title>
+    <para><indexterm><primary><literal>leader</literal></primary></indexterm><indexterm><primary>filling a line with dots</primary></indexterm><indexterm><primary>table of contents</primary></indexterm>A
+      <literal>leader</literal> takes the room its line has left and
+      fills it with a pattern: the entries of a table of contents are
+      made with it. Several leaders in a line share the room equally. A
+      line with a leader is always full, so its
+      <literal>quadding</literal> does not count.</para>
+    <para>The pattern is the first text directly in the leader, and is
+      repeated as often as it fits, flush with the end of the room; a
+      text behind the first is passed over. A leader whose content holds
+      no text directly, an empty one or one with a
+      <literal>sequence</literal> in it, is filled with dots.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-leader.dsl 11 25@@</programlisting>
+    <screen>@@lines 06-text/text-leader.pdf.facts 4 11@@</screen>
+    <para><literal>(make leader)</literal> without any content is not an
+      empty one: <literal>make</literal> then processes the children of
+      the current element, here the text of the document. Write
+      <literal>(empty-sosofo)</literal> for the dots. The leaders of the
+      fourth line have a space for a pattern and only push the letters
+      apart.</para>
+    <para>The argument <literal>length</literal> of a leader and the
+      characteristics <literal>min-leader-repeat</literal>,
+      <literal>truncate-leader?</literal> and
+      <literal>align-leader?</literal> are passed over.</para>
+  </section>
+
+  <section xml:id="text-score">
+    <title>Scores: Underlined and Struck Through</title>
+    <para><indexterm><primary><literal>score</literal></primary></indexterm><indexterm><primary>underline</primary></indexterm><indexterm><primary>strike through</primary></indexterm>A
+      <literal>score</literal> draws a line along its text. Its
+      <literal>type</literal> says where:</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>'after</literal></term>
+        <listitem><para>under the text, where the font says its underline
+          is;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'through</literal></term>
+        <listitem><para>through it, where the font says
+          so;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>'before</literal></term>
+        <listitem><para>over its capitals;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>a length</term>
+        <listitem><para>so far below the baseline, above it with a length
+          below 0;</para></listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>a character</term>
+        <listitem><para>as <literal>'after</literal>: the text is
+          underlined, not lined with the character.</para></listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Without a <literal>type</literal> nothing is drawn.</para>
+    <para><indexterm><primary><literal>score-spaces?</literal></primary></indexterm><indexterm><primary><literal>line-dash</literal></primary></indexterm><indexterm><primary>dashed line</primary></indexterm>The
+      line has the colour of the text and the thickness of the font's
+      underline; <literal>line-thickness</literal> does not count here.
+      <literal>line-dash</literal> does: a list of lengths, the first the
+      place in the pattern the line begins at, the others dashes and gaps
+      in turn; <literal>(list 0pt)</literal>, the initial value, is a
+      solid line. With <literal>score-spaces?: #f</literal> the spaces
+      are left out; without it the backend scores those between the words
+      too, but not one at the end of the score.</para>
+    <programlisting language="dsssl">@@flines 06-text/text-score.dsl 11 30@@</programlisting>
+    <screen>@@lines 06-text/text-score.pdf.facts 4 28@@</screen>
+    <para>A line field in a score is scored over its whole width where it
+      is empty or its content stands at its end. Where the content ends
+      before the field does, the line ends with the content, as the last
+      two lines show. An empty field in a score draws a line to write
+      on; there has to be other text in the paragraph, for a paragraph of
+      nothing but empty fields makes no line at all.</para>
+    <para>A score is drawn on each line of the page its text is on. Of
+      a score in a score only the inner line is drawn, where its text
+      is. A leader, a tab or a graphic in a score is not scored.</para>
+  </section>
+
+  <section xml:id="text-link">
+    <title>Links</title>
+    <para><indexterm significance="preferred"><primary>link</primary></indexterm><indexterm><primary><literal>sgml-document-address</literal></primary></indexterm>A
+      <literal>link</literal> whose <literal>destination</literal> is
+      <literal>(sgml-document-address "address" "")</literal> opens that
+      address, as it stands there, on a click. The second string is
+      passed over. In the PDF each line of the page the link is on has a
+      link annotation of its own, as wide as its text there and as high
+      as the line.</para>
+    <para><indexterm><primary>cross-reference</primary></indexterm><indexterm><primary><literal>idref-address</literal></primary></indexterm><indexterm><primary><literal>current-node-address</literal></primary></indexterm>A link
+      to anything else is no link: with <literal>#f</literal>, or with
+      the address of a node of the document as
+      <literal>current-node-address</literal>,
+      <literal>idref-address</literal> and
+      <literal>node-list-address</literal> give it, its content is set as
+      in a <literal>sequence</literal>, and there is no message. A
+      reference within the document can name the page:
+      <xref linkend="pages-numbers-node"/>.</para>
+    <para>A link draws nothing. That it is blue or underlined is what the
+      stylesheet makes of it:</para>
+    <programlisting language="dsssl">@@flines 06-text/text-link.dsl 13 28@@</programlisting>
+    <screen>@@lines 06-text/text-link.pdf.facts 4 13@@</screen>
+  </section>
+
+  <section xml:id="text-graphics">
+    <title>A Graphic in a Line</title>
+    <para><indexterm><primary>graphic</primary><secondary>in a line</secondary></indexterm>An
+      <literal>external-graphic</literal> that is not displayed stands in
+      the line like a word. Its size, what it does to the height of the
+      line and how it is lowered are in
+      <xref linkend="tables-graphics"/>, with everything else about
+      graphics.</para>
+  </section>
+</chapter>

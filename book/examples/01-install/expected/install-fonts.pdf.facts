@@ -1,0 +1,16 @@
+pages 1
+font Arial
+font Courier New
+font Georgia,Bold
+font Impact
+font Times New Roman
+font Times New Roman,BoldItalic
+page 1: 595.3 x 841.9
+  text 72.0-149.7 y 81.8 Times New Roman 10: "Times New Roman"
+  text 72.0-150.3 y 93.8 Times New Roman,BoldItalic 10: "Times New Roman"
+  text 72.0-113.1 y 105.9 Arial 10: "Helvetica"
+  text 72.0-114.0 y 117.0 Courier New 10: "Courier"
+  text 72.0-112.6 y 129.8 Georgia,Bold 10: "Georgia"
+  text 72.0-102.0 y 141.9 Impact stroked 10: "Impact"
+  text 72.0-99.2 y 153.9 Arial 10: "Menlo"
+  text 72.0-142.6 y 165.9 Arial 10: "No Such Family"

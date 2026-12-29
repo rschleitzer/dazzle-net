@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!DOCTYPE fonts [
+<!ELEMENT fonts (p+)>
+<!ELEMENT p EMPTY>
+<!ATTLIST p font CDATA #REQUIRED bold CDATA #IMPLIED italic CDATA #IMPLIED>
+]>
+<fonts>
+<p font="Times New Roman"/>
+<p font="Times New Roman" bold="1" italic="1"/>
+<p font="Helvetica"/>
+<p font="Courier"/>
+<p font="Georgia" bold="1"/>
+<p font="Impact" bold="1"/>
+<p font="Menlo"/>
+<p font="No Such Family"/>
+</fonts>

@@ -1,0 +1,11 @@
+pages 1
+font Arial
+page 1: 300.0 x 200.0
+  rect 50.0 40.0 210.0 x 12.0 #ffff99
+  text 50.0-85.0 y 49.9 Arial 10: "in a box"
+  rect 50.0 56.0 210.0 x 12.0 #ffff99
+  text 50.0-100.6 y 65.9 Arial 10: "4pt below it"
+  text 40.0-145.6 y 83.9 Arial 10: "text, a box in it, and text"
+  text 40.0-147.3 y 95.9 Arial 10: "text without a paragraph"
+  text 40.0-93.9 y 107.9 Arial 10: "a paragraph"
+  text 40.0-83.4 y 119.9 Arial 10: "text again"

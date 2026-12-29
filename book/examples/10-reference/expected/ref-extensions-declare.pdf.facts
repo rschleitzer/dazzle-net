@@ -1,0 +1,9 @@
+pages 1
+font Arial
+page 1: 300.0 x 160.0
+  text 40.0-70.0 y 49.9 Arial 10: "abcdef"
+  text 40.0-95.0 y 61.9 Arial 10: "a b c d e f"
+  text 40.0-95.0 y 73.9 Arial 10: "a b c d e f"
+  text 40.0-70.0 y 85.9 Arial 10: "abcdef"
+  text 40.0-70.0 y 97.9 Arial 10: "abcdef"
+  text 40.0-70.0 y 109.9 Arial 10: "abcdef"

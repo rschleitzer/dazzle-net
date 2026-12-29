@@ -1,0 +1,695 @@
+<chapter xml:id="command">
+  <title>Die Kommandozeile</title>
+  <para>Dieses Kapitel beschreibt, was der Befehl <command>dazzle</command>
+    annimmt, wo er seine Dateien findet, was er schreibt und was er meldet,
+    wenn etwas nicht stimmt. Es beschreibt das Programm, wie es ist: Einige
+    Optionen stammen vom Parser und von der Engine, auf denen es aufbaut.
+    Sie werden angenommen, ohne hier etwas zu bewirken, und wo das so ist,
+    steht es dabei.</para>
+
+  <section xml:id="command-synopsis">
+    <title>Wie der Befehl aufgerufen wird</title>
+    <para><indexterm><primary>Kommandozeile</primary></indexterm><indexterm><primary>Option</primary><secondary>Reihenfolge</secondary></indexterm>Zuerst kommen die Optionen, dann das Dokument:</para>
+    <programlisting language="sh">dazzle [option ...] [file ...]</programlisting>
+    <para>Die üblichen Aufrufe sind diese beiden, einer für ein PDF und einer
+      für Textdateien:</para>
+    <programlisting language="sh">dazzle -t pdf -o book.pdf -d print.dsl book.sgml
+dazzle -d generate.dsl model.sgml</programlisting>
+    <itemizedlist>
+      <listitem>
+        <para>Das erste Argument, das keine Option ist, beendet die Optionen.
+          Was danach kommt, wird als Teil des Dokuments gelesen, auch wenn es
+          mit einem Bindestrich beginnt. Auch ein Argument
+          <literal>--</literal> beendet die Optionen, ebenso ein leeres; ein
+          solches entsteht, wenn in der Shell eine Variable ohne Wert in
+          Anführungszeichen steht.</para>
+      </listitem>
+      <listitem>
+        <para>Der Wert einer Option steht als eigenes Argument oder
+          unmittelbar dahinter: <literal>-d print.dsl</literal> und
+          <literal>-dprint.dsl</literal> sind dasselbe. Hat eine Option eine
+          lange Form, steht deren Wert hinter einem Gleichheitszeichen oder
+          als nächstes Argument: <literal>--catalog=my.cat</literal>. Eine
+          lange Form wird immer ausgeschrieben.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Dokument</primary><secondary>in mehreren Dateien</secondary></indexterm><indexterm><primary>Standardeingabe</primary></indexterm>Mehrere Dateien werden hintereinander als ein einziges
+          Dokument gelesen: ein Prolog in der einen Datei und der Text in der
+          anderen oder eine SGML-Deklaration vor dem Dokument
+          (<xref linkend="command-xml"/>). Ein Bindestrich allein steht für
+          die Standardeingabe; sie wird auch gelesen, wenn gar keine Datei
+          angegeben ist. Das Stylesheet muss dann mit <option>-d</option>
+          genannt werden, sonst endet der Lauf mit
+          <literal>ERROR: initSpecParser failed</literal>. Hinter
+          <option>-d</option> ist ein Bindestrich der Name einer
+          Datei.</para>
+      </listitem>
+      <listitem>
+        <para>Werden <option>-t</option>, <option>-o</option> oder
+          <option>-d</option> mehrfach angegeben, zählt jeweils die letzte
+          Angabe.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>Option</primary><secondary>unbekannte</secondary></indexterm>Eine unbekannte Option wird nicht gemeldet. Sie wird übergangen und
+      <emphasis>beendet die Optionen</emphasis>, sodass alle weiteren für
+      Dateien gehalten werden. Meldet das Programm, dass es eine Datei namens
+      <literal>-d</literal> nicht öffnen kann, sehen Sie sich die Option
+      davor an:</para>
+    <screen>@@wexp 03-command/command-unknown.out@@</screen>
+    <para>Im zweiten Aufruf stand hinter der unbekannten Option nur noch das
+      Dokument, und sie richtete keinen Schaden an.</para>
+  </section>
+
+  <section xml:id="command-options">
+    <title>Die Optionen</title>
+    <para><indexterm><primary>Option</primary><secondary>vollständige Liste</secondary></indexterm><indexterm><primary><option>-h</option></primary></indexterm><indexterm><primary><option>-v</option></primary></indexterm>Alle Optionen, die das Programm annimmt, die wichtigsten
+      zuerst:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <colspec colwidth="30*"/>
+        <colspec colwidth="20*"/>
+        <colspec colwidth="70*"/>
+        <thead>
+          <row><entry>Option</entry><entry>Wert</entry><entry>Was sie bewirkt</entry></row>
+        </thead>
+        <tbody>
+          <row>
+            <entry><option>-t</option></entry>
+            <entry>sgml|xml|pdf</entry>
+            <entry>Die Ausgabe: <literal>sgml</literal> und <literal>xml</literal> sind Text, <literal>pdf</literal> ist ein PDF. Ohne Angabe gilt <literal>sgml</literal>. <xref linkend="command-type"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-o</option></entry>
+            <entry>Datei</entry>
+            <entry>Das PDF, das geschrieben wird; ohne Angabe <filename role="made">output.pdf</filename>. Bleibt bei Text ohne Wirkung. <xref linkend="command-output"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-d</option></entry>
+            <entry>Stylesheet</entry>
+            <entry>Das Stylesheet oder eine einzelne Spezifikation daraus: <literal>file#id</literal>. <xref linkend="command-stylesheet"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-V</option></entry>
+            <entry>Name, Name=Wert</entry>
+            <entry>Nichts: Die Option wird angenommen, aber kein Name definiert. <xref linkend="command-values"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-i</option>, <option>--include</option></entry>
+            <entry>Name</entry>
+            <entry>Definiert die Parameterentität <replaceable>Name</replaceable> als <literal>INCLUDE</literal>, im Dokument und im Stylesheet. <xref linkend="command-values"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-c</option>, <option>--catalog</option></entry>
+            <entry>Datei</entry>
+            <entry>Liest einen Katalog. Kann mehrfach angegeben werden. <xref linkend="command-catalogs"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-C</option>, <option>--catalogs</option></entry>
+            <entry></entry>
+            <entry>Die Dateien auf der Kommandozeile sind Kataloge; das Dokument nennt der Eintrag <literal>DOCUMENT</literal> des ersten. <xref linkend="command-catalogs"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-D</option>, <option>--directory</option></entry>
+            <entry>Verzeichnis</entry>
+            <entry>Ein Verzeichnis, in dem Dateien gesucht werden. Kann mehrfach angegeben werden. <xref linkend="command-search"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-R</option>, <option>--restricted</option></entry>
+            <entry></entry>
+            <entry>Liest nur Dateien in den Verzeichnissen von <option>-D</option>. <xref linkend="command-search"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-b</option>, <option>--encoding</option></entry>
+            <entry>Name</entry>
+            <entry>Die Kodierung, in der Text geschrieben wird. <xref linkend="command-encoding"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-w</option>, <option>--warning</option></entry>
+            <entry>Typ</entry>
+            <entry>Schaltet eine Art von Warnungen ein; <literal>no-</literal><replaceable>Typ</replaceable> schaltet sie aus. <xref linkend="command-warnings"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-E</option>, <option>--max-errors</option></entry>
+            <entry>Zahl</entry>
+            <entry>Nach einem Dokument mit so vielen Fehlern sagt eine Zeile, dass die Zahl erreicht ist; ohne Angabe 200, bei 0 nie. Angehalten wird nichts. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-e</option>, <option>--open-entities</option></entry>
+            <entry></entry>
+            <entry>Meldungen nennen die Entität, zu der sie gehören. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-g</option>, <option>--open-elements</option></entry>
+            <entry></entry>
+            <entry>Meldungen zum Markup zählen die offenen Elemente auf. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-n</option>, <option>--error-numbers</option></entry>
+            <entry></entry>
+            <entry>Meldungen tragen ihre Nummer. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-x</option>, <option>--references</option></entry>
+            <entry></entry>
+            <entry>Soll die Abschnitte der Norm nennen; fügt einigen wenigen Meldungen eine Zeile an, die nichts nützt.</entry>
+          </row>
+          <row>
+            <entry><option>-f</option>, <option>--error-file</option></entry>
+            <entry>Datei</entry>
+            <entry>Soll die Meldungen in eine Datei schreiben, verliert sie aber. Verwenden Sie die Option nicht. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-v</option>, <option>--version</option></entry>
+            <entry></entry>
+            <entry>Gibt die Version des Parsers aus, nicht die von <command>dazzle</command>, und läuft weiter.</entry>
+          </row>
+          <row>
+            <entry><option>-h</option>, <option>--help</option></entry>
+            <entry></entry>
+            <entry>Gibt nichts aus und endet mit Status 0.</entry>
+          </row>
+          <row>
+            <entry><option>-a</option>, <option>--activate</option></entry>
+            <entry>Name</entry>
+            <entry>Aktiviert einen Verknüpfungstyp von SGML. Bleibt ohne Wirkung auf das Ergebnis.</entry>
+          </row>
+          <row>
+            <entry><option>-A</option>, <option>--architecture</option></entry>
+            <entry>Name</entry>
+            <entry>Verarbeitet das Dokument als Instanz einer SGML-Architektur. Bei einem Namen, den das Dokument nicht deklariert, ist das Ergebnis leer.</entry>
+          </row>
+          <row>
+            <entry><option>-G</option></entry>
+            <entry></entry>
+            <entry>Keine Wirkung zu beobachten: gedacht, um Fehler im Stylesheet zurückzuverfolgen.</entry>
+          </row>
+          <row>
+            <entry><option>-2</option></entry>
+            <entry></entry>
+            <entry>Gedacht für die Syntax von DSSSL-2 im Stylesheet. Wird für nichts in diesem Buch gebraucht.</entry>
+          </row>
+          <row>
+            <entry><option>-s</option></entry>
+            <entry></entry>
+            <entry>Gedacht, um die Norm streng einzuhalten. Wird für nichts in diesem Buch gebraucht.</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+
+  <section xml:id="command-type">
+    <title>Die Art der Ausgabe</title>
+    <para><indexterm significance="preferred"><primary>Ausgabetyp</primary></indexterm><indexterm><primary><option>-t</option></primary></indexterm><literal>-t sgml</literal>, das auch ohne die Option gilt, und
+      <literal>-t xml</literal> schreiben Text, und zwar mit den
+      Flow-Objekt-Klassen aus <xref linkend="generate"/>. Sie unterscheiden
+      sich in drei Punkten: Der erste Typ schreibt ein leeres Element als
+      <literal>&lt;br&gt;</literal>, der zweite als
+      <literal>&lt;br/&gt;</literal>; auch eine Verarbeitungsanweisung endet
+      verschieden; und nur beim zweiten beginnt die Standardausgabe mit einer
+      XML-Deklaration. <literal>-t pdf</literal> setzt Seiten. Die
+      Namen werden in Kleinbuchstaben geschrieben.</para>
+    <para>Wörter, die mit Bindestrichen an den Typ angehängt sind, wie in
+      <literal>-t sgml-html</literal>, werden angenommen, aber nicht
+      beachtet. Ein unbekannter Typ wird gemeldet,
+      <literal>Error: Unknown output type</literal>, und der Lauf geht mit
+      dem Typ weiter, der vorher galt; war keiner angegeben, ist das
+      <literal>sgml</literal>.</para>
+  </section>
+
+  <section xml:id="command-stylesheet">
+    <title>Das Stylesheet</title>
+    <para><indexterm><primary>Stylesheet</primary><secondary>auf der Kommandozeile</secondary></indexterm><indexterm><primary><option>-d</option></primary></indexterm>Das Stylesheet wird mit <option>-d</option> angegeben. Ohne die
+      Option ist es die Datei mit dem Namen des Dokuments und der Endung
+      <filename role="made">.dsl</filename>: zu
+      <filename role="made">book.sgml</filename> also
+      <filename role="made">book.dsl</filename>. Eine Endung mit mehr als vier
+      Buchstaben wird nicht abgeschnitten: Zu
+      <filename role="made">book.document</filename> gehört
+      <filename role="made">book.document.dsl</filename>. Bei mehreren Dateien
+      zählt die letzte.</para>
+    <para><indexterm><primary>style-specification</primary></indexterm>Ein Stylesheet kann mehrere Spezifikationen enthalten, jede mit
+      einer ID. Welche ausgeführt wird, steht hinter einem
+      <literal>#</literal>; ohne diese Angabe ist es die erste. Mit ihrem
+      Attribut <literal>use</literal> bindet eine Spezifikation andere
+      ein:</para>
+    <programlisting language="dsssl">@@file 03-command/command-specs.dsl@@</programlisting>
+    <programlisting language="sh">@@file 03-command/command-specs.cmd@@</programlisting>
+    <screen>@@wexp 03-command/command-specs.out@@</screen>
+    <para>In einer Shell, in der <literal>#</literal> nur am Anfang eines
+      Worts einen Kommentar beginnt, wie in den meisten, sind keine
+      Anführungszeichen nötig.</para>
+    <para>Eine Definition geht einer gleichnamigen in einer Spezifikation
+      vor, die <literal>use</literal> einbindet; von zwei Regeln für
+      dasselbe Element zählt die eingebundene.
+      <xref linkend="library-builtins"/> und
+      <xref linkend="docbook-dazy-recipe"/> zeigen Stylesheets, die andere
+      aus eigenen Dateien einbinden.</para>
+  </section>
+
+  <section xml:id="command-values">
+    <title>Einem Stylesheet einen Wert übergeben</title>
+    <para><indexterm><primary><option>-V</option></primary></indexterm><indexterm><primary>Variable</primary><secondary>von der Kommandozeile</secondary></indexterm><indexterm><primary>Parameter</primary><see>Variable</see></indexterm>Die Option <option>-V</option> ist dazu da, einen Namen des
+      Stylesheets von außen zu definieren. Hier bleibt sie ohne Wirkung, ob
+      sie nun als <literal>-V name</literal>, als
+      <literal>-V name=value</literal> oder mit einer ganzen Definition
+      angegeben wird: Es wird kein Name definiert, und keine Meldung weist
+      darauf hin. Vorsicht bei einer Bedingung wie <literal>(if draft ...)</literal>: Ein
+      Name, den niemand definiert hat, zählt als wahr, mit
+      <option>-V</option> und ohne.</para>
+    <para><indexterm><primary><option>-i</option></primary></indexterm><indexterm><primary>markierter Abschnitt</primary></indexterm><indexterm><primary>Parameterentität</primary></indexterm>Was hilft, ist <option>-i</option>. Ein Stylesheet ist ein
+      SGML-Dokument, und ein Teil davon kann in einem markierten Abschnitt
+      stehen, bei dem eine Parameterentität bestimmt, ob er gelesen oder
+      übergangen wird:</para>
+    <programlisting language="dsssl">@@file 03-command/command-draft.dsl@@</programlisting>
+    <para><literal>-i draft</literal> definiert die Entität als
+      <literal>INCLUDE</literal>, bevor die Deklaration des Stylesheets an der
+      Reihe ist, und von den Deklarationen einer Entität zählt die erste. Von
+      zwei Definitionen eines Namens in einer Spezifikation zählt dagegen die
+      letzte:</para>
+    <programlisting language="sh">@@file 03-command/command-draft.cmd@@</programlisting>
+    <screen>@@exp 03-command/command-draft.out@@</screen>
+    <para>Dieselbe Option wirkt auf markierte Abschnitte des Dokuments. Einen
+      Wert, der nicht nur einer von wenigen ist, schreiben Sie in das
+      Dokument, zum Beispiel als Attribut des obersten Elements. Oder
+      lassen Sie das Skript, das <command>dazzle</command> aufruft, eine
+      kleine Datei mit Definitionen schreiben, die das Stylesheet als Entität
+      einbindet.</para>
+  </section>
+
+  <section xml:id="command-output">
+    <title>Was geschrieben wird, und wohin</title>
+    <para><indexterm><primary>PDF</primary><secondary>Name der Datei</secondary></indexterm><indexterm><primary><filename role="made">output.pdf</filename></primary></indexterm><indexterm><primary><option>-o</option></primary></indexterm>Mit <literal>-t pdf</literal> wird eine einzige Datei
+      geschrieben, und zwar die, die <option>-o</option> nennt. Ohne die
+      Option ist es <filename role="made">output.pdf</filename> in dem
+      Verzeichnis, in dem der Befehl eingegeben wird, nicht neben dem
+      Dokument. Ein leerer Name wird gemeldet,
+      <literal>Error: Empty output filename</literal>, und
+      <filename role="made">output.pdf</filename> wird geschrieben. Eine
+      vorhandene Datei dieses Namens wird ersetzt. Das Verzeichnis muss es
+      schon geben.</para>
+    <para><indexterm><primary>Stylesheet</primary><secondary>ohne Seitenfolge</secondary></indexterm>Erzeugt das Stylesheet keine Seitenfolge, wird kein PDF
+      geschrieben. Keine Meldung weist darauf hin, und der Status ist 0. Eine
+      Datei aus einem früheren Lauf bleibt liegen, wo sie ist, und kann für
+      die neue gehalten werden.</para>
+    <para><indexterm><primary>Textdatei</primary></indexterm>Mit <literal>-t sgml</literal> und <literal>-t xml</literal>
+      werden die Dateien geschrieben, die das Stylesheet mit
+      <literal>entity</literal> und <literal>directory</literal> erzeugt. Ein
+      relativer Name gilt von dem Verzeichnis aus, in dem der Befehl
+      eingegeben wird. <option>-o</option> bleibt ohne Wirkung.</para>
+    <para><indexterm><primary>Standardausgabe</primary></indexterm>Text, den ein Stylesheet außerhalb jeder
+      <literal>entity</literal> erzeugt, geht auf die Standardausgabe, und
+      sein Ende geht verloren: Er wird in Stücken von 8192 Byte geschrieben,
+      und das letzte Stück, das nicht voll ist, wird nie ausgegeben. Ein kurzer
+      Text erscheint überhaupt nicht. Schreiben Sie in eine
+      <literal>entity</literal>; wie solcher Text trotzdem in eine Pipe gelangt, steht in <xref linkend="generate-output"/>.</para>
+    <para><indexterm><primary>Grafik</primary><secondary>Dateiname</secondary></indexterm>Auch der relative Dateiname einer
+      <literal>external-graphic</literal> gilt von dem Verzeichnis aus, in dem
+      der Befehl eingegeben wird, nicht vom Dokument und nicht vom Stylesheet
+      aus. Eine Grafik, die nicht gefunden wird, wird ohne Meldung
+      weggelassen.</para>
+  </section>
+
+  <section xml:id="command-xml">
+    <title>XML-Dokumente</title>
+    <para><indexterm><primary>XML</primary><secondary>auf der Kommandozeile</secondary></indexterm><indexterm><primary>SGML-Deklaration</primary></indexterm><indexterm><primary><filename role="made">xml.dcl</filename></primary></indexterm>Der Parser liest SGML. Dass ein Dokument XML ist, sagt ihm eine
+      SGML-Deklaration, die Datei <filename role="made">xml.dcl</filename>.
+      Sie kommt mit dem Programm und wird vor dem Dokument angegeben:</para>
+    <programlisting language="sh">dazzle -t pdf -d book.dsl "$DAZZLE_SGML/xml.dcl" book.xml</programlisting>
+    <para>Sie liegt im Verzeichnis <filename role="made">sgml</filename>
+      neben den Dateien des Programms.
+      <envar>DAZZLE_SGML</envar> steht hier für dieses
+      Verzeichnis. Das Programm kennt die Variable nicht: Setzen Sie sie
+      selbst, oder schreiben Sie den Pfad hin. Wo die Dateien des Programms liegen, steht in <xref linkend="install-tool-sgml"/>. Eine Kopie von
+      <filename role="made">xml.dcl</filename> neben Ihren Dokumenten tut es
+      auch.</para>
+    <para>Fehlt die Deklaration, stolpert der Parser bei den meisten
+      XML-Dokumenten zuerst über die Dokumenttypdeklaration:</para>
+    <screen>@@wlines 03-command/command-xml.out 1 3@@</screen>
+    <para><indexterm><primary>Dokument</primary><secondary>ohne Dokumenttypdeklaration</secondary></indexterm>Ein Dokument ohne Dokumenttypdeklaration wird verarbeitet, mit zwei
+      Fehlern und dem Status 1:</para>
+    <screen>@@wlines 03-command/command-bare.out 1 3@@</screen>
+    <para><indexterm><primary><option>-wno-valid</option></primary></indexterm><indexterm><primary>Gültigkeitsprüfung</primary></indexterm><option>-wno-valid</option> schaltet die Gültigkeitsprüfung aus und
+      damit auch diese Fehler:</para>
+    <programlisting language="sh">@@flines 03-command/command-bare.cmd 3 3@@</programlisting>
+    <para><indexterm><primary>Katalog</primary><secondary><literal>SGMLDECL</literal></secondary></indexterm>Auch ein Katalog kann die Deklaration nennen. Er liegt dann im
+      Verzeichnis des Dokuments, mit einer Kopie von
+      <filename role="made">xml.dcl</filename> daneben. Die Datei
+      <filename role="made">catalog</filename> enthält in diesem Fall die
+      Zeile</para>
+    <programlisting language="sgml">@@file 03-command/command-letters/catalog@@</programlisting>
+    <para>und auf der Kommandozeile steht nur noch das Dokument. Das
+      Stylesheet muss in einem anderen Verzeichnis liegen: Der Katalog neben
+      ihm gälte auch für das Stylesheet, und das ist kein XML. Aus demselben
+      Grund gehört eine solche Zeile nicht in einen Katalog, den
+      <option>-c</option> oder
+      <envar role="engine">SGML_CATALOG_FILES</envar> angibt.</para>
+  </section>
+
+  <section xml:id="command-catalogs">
+    <title>Kataloge</title>
+    <para><indexterm significance="preferred"><primary>Katalog</primary></indexterm><indexterm><primary>öffentlicher Bezeichner</primary><secondary>in einem Katalog</secondary></indexterm>Eine Dokumenttypdeklaration nennt ihre DTD mit einem öffentlichen
+      Bezeichner, mit einem Dateinamen oder mit beidem. Ein Katalog ist eine
+      Textdatei, die angibt, für welche Datei ein öffentlicher Bezeichner
+      steht:</para>
+    <programlisting language="sgml">@@file 03-command/command-cat-a/catalog@@</programlisting>
+    <para>Ein relativer Dateiname in einem Katalog gilt vom Verzeichnis des
+      Katalogs aus. Diese Kataloge werden gelesen, und der erste, der einen
+      Bezeichner kennt, setzt sich durch:</para>
+    <orderedlist>
+      <listitem>
+        <para>der Katalog, der mit dem Programm kommt; er steht vor allen
+          anderen, seine Bezeichner lassen sich also nicht umlenken;</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><option>-c</option></primary></indexterm>die mit <option>-c</option> angegebenen, in ihrer
+          Reihenfolge;</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><envar role="engine">SP_USE_DOCUMENT_CATALOG</envar></primary></indexterm>eine Datei namens <filename role="made">catalog</filename> im
+          Verzeichnis des Dokuments und für das Stylesheet eine im Verzeichnis
+          des Stylesheets. Hat die Umgebungsvariable
+          <envar role="engine">SP_USE_DOCUMENT_CATALOG</envar> den Wert
+          <literal>NO</literal> oder <literal>0</literal>, wird diese Datei
+          nicht gelesen;</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><envar role="engine">SGML_CATALOG_FILES</envar></primary></indexterm>die Kataloge der Umgebungsvariable
+          <envar role="engine">SGML_CATALOG_FILES</envar>, in ihrer
+          Reihenfolge, mit einem Doppelpunkt dazwischen, unter Windows mit
+          einem Semikolon.</para>
+      </listitem>
+    </orderedlist>
+    <para>Ein Katalog der ersten beiden Arten muss vorhanden sein; fehlt einer
+      der anderen, wird er übergangen. In diesem Skript liegt die DTD des
+      Dokuments in drei Verzeichnissen, jeweils mit einem Katalog, und in
+      jeder DTD steht, woher sie kommt:</para>
+    <programlisting language="sh">@@file 03-command/command-catalog.cmd@@</programlisting>
+    <screen>@@exp 03-command/command-catalog.out@@</screen>
+    <para><indexterm><primary>Systembezeichner</primary></indexterm>Steht in der Deklaration neben dem öffentlichen Bezeichner ein
+      Dateiname, gilt der Dateiname, es sei denn, im Katalog steht vor dem
+      Eintrag <literal>OVERRIDE YES</literal>. Kennt kein Katalog den
+      Bezeichner, wird das gemeldet, und ein gutes Stück weiter hinten folgen
+      daraus Fehler zu jedem einzelnen Element:</para>
+    <screen>@@wlines 03-command/command-nocatalog.out 1 5@@</screen>
+    <para>Der Katalog, der mit dem Programm kommt, kennt diese öffentlichen
+      Bezeichner:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead>
+          <row><entry>Öffentlicher Bezeichner</entry><entry>Wofür er steht</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><literal>-//James Clark//DTD DSSSL Style Sheet//EN</literal></entry><entry>der Dokumenttyp eines Stylesheets</entry></row>
+          <row><entry><literal>-//OpenJade//DTD DSSSL Style Sheet//EN</literal></entry><entry>derselbe</entry></row>
+          <row><entry><literal>ISO/IEC 10179:1996//DTD DSSSL Architecture//EN</literal></entry><entry>die DSSSL-Architektur, auf die dieser Dokumenttyp verweist</entry></row>
+          <row><entry><literal>-//James Clark//DTD DSSSL Flow Object Tree//EN</literal></entry><entry>ein Flow-Objekt-Baum, als Dokument geschrieben; das Programm schreibt keinen</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Eine DTD von DocBook ist nicht darunter:
+      <xref linkend="docbook"/>.</para>
+    <para><indexterm><primary><option>-C</option></primary></indexterm>Mit <option>-C</option> ist die Datei auf der Kommandozeile ein
+      Katalog, und sein Eintrag <literal>DOCUMENT "book.sgml"</literal>
+      nennt das Dokument. Ohne
+      <option>-d</option> wird das Stylesheet dann nach dem Namen des Katalogs
+      gesucht.</para>
+  </section>
+
+  <section xml:id="command-search">
+    <title>Wo Dateien gesucht werden</title>
+    <para><indexterm><primary>Datei</primary><secondary>wo sie gesucht wird</secondary></indexterm><indexterm><primary>relativer Pfad</primary></indexterm>Ein Name auf der Kommandozeile gilt vom aktuellen Verzeichnis aus.
+      Ein Name in einer Datei, etwa der einer DTD oder einer Entität, gilt vom
+      Verzeichnis der Datei aus, in der er steht.</para>
+    <para><indexterm><primary><option>-D</option></primary></indexterm><indexterm><primary><envar role="engine">SGML_SEARCH_PATH</envar></primary></indexterm><option>-D</option> nennt ein Verzeichnis, in dem Dateien gesucht
+      werden. Die Verzeichnisse der Umgebungsvariable
+      <envar role="engine">SGML_SEARCH_PATH</envar>, die wie die Liste der
+      Kataloge geschrieben wird, kommen nach denen der Option. Schon
+      eine der beiden Angaben ändert die Regel: Jeder relative Name, auch
+      einer in einer Datei oder in einem Katalog, wird dann im aktuellen
+      Verzeichnis und in diesen Verzeichnissen gesucht und <emphasis>nicht
+      mehr neben der Datei, in der er steht</emphasis>. Das Programm findet
+      dann auch seine eigene DTD für Stylesheets nicht mehr. Geben Sie deshalb
+      das Verzeichnis seiner SGML-Dateien mit an:</para>
+    <programlisting language="sh">@@file 03-command/command-search.cmd@@</programlisting>
+    <screen>@@wexp 03-command/command-search.out@@</screen>
+    <para>Der erste Aufruf schreibt denselben Text, aber bei jedem Lauf mit
+      diesen Meldungen. Das Verzeichnis eines Dokuments, neben dem seine DTD
+      liegt, und die Verzeichnisse Ihrer eigenen Kataloge brauchen ebenso ein
+      <option>-D</option>. Wenn Sie die Option nicht brauchen, lassen Sie sie
+      weg.</para>
+    <para><indexterm><primary><option>-R</option></primary></indexterm><option>-R</option> ist für ein Programm gedacht, das fremde
+      Dokumente verarbeitet. Die Option lehnt jede Datei ab, die nicht in
+      einem Verzeichnis von <option>-D</option> oder darunter liegt, und jeden
+      Namen, in dem <literal>..</literal> vorkommt oder ein anderes Zeichen
+      als Buchstaben, Ziffern, <literal>/</literal>, <literal>.</literal>,
+      <literal>-</literal> und <literal>_</literal>. Nötig ist dann ein
+      <option>-D</option> für die Dokumente, eines für die Stylesheets und
+      eines für die SGML-Dateien des Programms, dieses mit seinem
+      vollständigen Pfad. Die Option betrifft die Dateien, die der Parser
+      liest, nicht die, die geschrieben werden, und nicht die Grafiken eines
+      PDF.</para>
+    <para><indexterm><primary>Netz</primary></indexterm><indexterm><primary>Systembezeichner</primary></indexterm>Ein
+      Name, der mit <literal>http://</literal> beginnt, wird aus dem Netz
+      geholt, und <emphasis><option>-R</option> verhindert das
+      nicht</emphasis>: Ein Dokument kann das Programm dazu bringen, jede
+      solche Adresse aufzurufen, und bekommt die Antwort als Text. Stammen die
+      Dokumente von Fremden, führen Sie das Programm ohne Zugang zum Netz aus.
+      Eine Adresse mit <literal>https://</literal> wird nicht geholt, sondern
+      für den Namen einer Datei gehalten.</para>
+  </section>
+
+  <section xml:id="command-encoding">
+    <title>Zeichenkodierung</title>
+    <para><indexterm significance="preferred"><primary>Zeichenkodierung</primary></indexterm><indexterm><primary>UTF-8</primary></indexterm><indexterm><primary><envar role="engine">SP_ENCODING</envar></primary></indexterm><indexterm><primary>Kodierung</primary><see>Zeichenkodierung</see></indexterm><indexterm><primary>ISO 8859-1</primary></indexterm>Dokument, Stylesheet, DTDs und Kataloge werden in der Kodierung
+      gelesen, die die Umgebungsvariable
+      <envar role="engine">SP_ENCODING</envar> nennt. Ohne sie ist jedes Byte
+      ein Zeichen, wie in ISO 8859-1. Die Kodierung, die eine XML-Deklaration
+      nennt, wird nur beachtet, wenn die Variable den Wert
+      <literal>xml</literal> hat. Für alles, was über ASCII hinausgeht, setzen
+      Sie die Variable:</para>
+    <programlisting language="sh">export SP_ENCODING=utf-8</programlisting>
+    <para>Die Datei in diesem Skript enthält <quote>café –</quote> in
+      UTF-8:</para>
+    <programlisting language="sh">@@file 03-command/command-encoding.cmd@@</programlisting>
+    <screen>@@wexp 03-command/command-encoding.out@@</screen>
+    <para><indexterm><primary>non-SGML character (Meldung)</primary></indexterm>Die Meldung <literal>non-SGML character</literal> (kein
+      SGML-Zeichen) ist das übliche Anzeichen dafür, dass die Variable fehlt.
+      Sie kommt nicht bei jedem Text: Die beiden Bytes des
+      <literal>é</literal> gehen als zwei andere Zeichen durch, und diese
+      stehen dann im PDF.</para>
+    <itemizedlist>
+      <listitem>
+        <para><literal>utf-8</literal> und <literal>xml</literal> sind die
+          Namen, die etwas ändern, in Groß- oder Kleinbuchstaben. Bei jedem
+          anderen Namen, auch bei <literal>utf8</literal> ohne den
+          Bindestrich, bei <literal>utf-16</literal> oder einem falsch
+          geschriebenen, gilt ohne Meldung ein Byte als ein Zeichen. Eine
+          Datei in UTF-16 lässt sich nicht lesen.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>XML-Deklaration</primary></indexterm><literal>xml</literal> bedeutet UTF-8 für jede Datei, außer wenn
+          ihre XML-Deklaration eine andere Kodierung nennt. Eine solche Datei
+          wird mit einem Byte je Zeichen gelesen; das ist richtig für
+          <literal>ISO-8859-1</literal> und falsch für die anderen, und es
+          gibt keine Meldung. Textdateien werden in UTF-8 geschrieben.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><option>-b</option></primary></indexterm>Textdateien werden in derselben Kodierung geschrieben.
+          <option>-b</option> nennt eine andere nur für die Ausgabe, mit
+          denselben Namen. Wird für jedes Zeichen ein Byte geschrieben, fällt
+          ein Zeichen oberhalb von U+00FF, wie der Gedankenstrich im Beispiel,
+          ohne Meldung weg.</para>
+      </listitem>
+      <listitem>
+        <para>Ein PDF ist davon nicht betroffen: Es enthält alle Zeichen, die
+          gelesen wurden.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><envar role="engine">SP_CHARSET_FIXED</envar></primary></indexterm><indexterm><primary><envar role="engine">SP_BCTF</envar></primary></indexterm><envar role="engine">SP_CHARSET_FIXED</envar> und
+          <envar role="engine">SP_BCTF</envar>, die man von anderen Programmen
+          dieser Familie kennen mag, bleiben hier ohne Wirkung: Die erste gilt
+          immer als gesetzt.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="command-messages">
+    <title>Meldungen</title>
+    <para><indexterm><primary>Meldung</primary><secondary>Form</secondary></indexterm><indexterm><primary>Standardfehlerausgabe</primary></indexterm><indexterm><primary>Fehlermeldung</primary><see>Meldung</see></indexterm>Meldungen gehen auf die Standardfehlerausgabe, jede in einer Zeile
+      dieser Form:
+      <literal>program:file:line:column:severity: text</literal> (Programm,
+      Datei, Zeile, Spalte, Schweregrad, Text). Der Schweregrad ist
+      <literal>E</literal> bei einem Fehler, <literal>W</literal> bei einer
+      Warnung, <literal>I</literal> bei einer Information und
+      <literal>X</literal> bei einem Verweis auf eine ID, die es nicht gibt.
+      Datei und Stelle fehlen, wenn es keine gibt, etwa wenn sich eine Datei
+      nicht öffnen lässt. Eine Zeile ohne Schweregrad setzt die Meldung davor
+      fort, und <literal>(invalid message)</literal> (ungültige Meldung) in
+      einer solchen Zeile hat nichts zu bedeuten. Nur eine Zeile, die mit
+      <literal>In entity</literal> (in der Entität) beginnt, gehört zu der
+      Meldung dahinter. Das Programm nennt sich nach der Datei, die gestartet
+      wurde; als <literal>dotnet dazzle.dll</literal> ausgeführt, meldet es
+      sich als <literal>dotnet</literal>. Einige wenige Meldungen, die von
+      <command>dazzle</command> selbst kommen, beginnen mit
+      <literal>Error:</literal> oder <literal>ERROR:</literal> und nennen
+      keine Stelle.</para>
+    <para><indexterm><primary>Zeilennummer einer Meldung</primary></indexterm>Die Zeile in einer Meldung ist meist <emphasis>um eins zu
+      hoch</emphasis>: 12 für etwas in Zeile 11. Das gilt für die erste oder
+      einzige Datei des Dokuments, für das Stylesheet und für jede DTD und
+      jede Entität, die Dokument oder Stylesheet aus einer eigenen Datei
+      einbinden. In einer
+      zweiten oder späteren Datei auf der Kommandozeile, wie es ein
+      XML-Dokument hinter <filename role="made">xml.dcl</filename> ist, stimmt
+      die Zeile. Scheitert ein Ausdruck des Stylesheets erst beim Auswerten,
+      hilft die Zeile nicht weiter: Es ist die, in der der Text der
+      Spezifikation endet. Die Datei stimmt. Ein langes Stylesheet lässt sich
+      leichter durchsuchen, wenn seine Teile in eigenen Dateien
+      liegen.</para>
+    <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Zu vielen Fehlern in einem Stylesheet gibt es keine Meldung: zu
+      einem falsch geschriebenen Merkmal, einer fehlenden Klammer, dem Aufruf
+      einer Prozedur, die niemand definiert hat. In einem Dokument wird ein
+      Verweis auf eine ID, die es nicht gibt, nur mit
+      <option>-widref</option> gemeldet
+      (<xref linkend="command-warnings"/>).</para>
+    <para><indexterm><primary><option>-n</option></primary></indexterm><indexterm><primary><option>-g</option></primary></indexterm><indexterm><primary><option>-e</option></primary></indexterm>Mit drei Optionen sagt eine Meldung mehr: mit
+      <option>-n</option> ihre Nummer, mit <option>-g</option> die Elemente,
+      die an der Stelle offen sind, mit <option>-e</option> die Entität, in
+      der die Stelle liegt; angegeben ist dann die Stelle in der Entität statt
+      derjenigen, an der die Entität aufgerufen wird:</para>
+    <screen>@@wexp 03-command/command-messages.out@@</screen>
+    <para><indexterm><primary><option>-f</option></primary></indexterm><indexterm><primary>Meldung</primary><secondary>in einer Datei</secondary></indexterm>Sollen die Meldungen in einer Datei stehen, überlassen Sie das der
+      Shell:</para>
+    <programlisting language="sh">dazzle -d book.dsl book.sgml 2> messages.txt</programlisting>
+    <para>Die Option <option>-f</option> taugt dazu nicht: Die Datei wird
+      angelegt und eine ältere dieses Namens geleert, aber die letzten
+      Meldungen, bis zu 8192 Byte und damit meistens alle, werden nicht
+      hineingeschrieben.</para>
+  </section>
+
+  <section xml:id="command-warnings">
+    <title>Warnungen</title>
+    <para><indexterm><primary>Warnung</primary></indexterm><indexterm><primary><option>-w</option></primary></indexterm>Das Programm prüft mehr, wenn <option>-w</option> es verlangt. Die
+      Option gilt für das Dokument und für das Stylesheet und kann mehrfach
+      angegeben werden. <literal>-wno-</literal> vor einem Typ schaltet ihn
+      aus.</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>all</literal></term>
+        <listitem>
+          <para>was man meistens haben will: <literal>mixed</literal>,
+            <literal>should</literal>, <literal>default</literal>,
+            <literal>undefined</literal>, <literal>sgmldecl</literal>,
+            <literal>empty</literal>, <literal>unused-map</literal>,
+            <literal>unused-param</literal>, die sich auch einzeln angeben
+            lassen. Gemeldet wird dabei auch eine unbenutzte Entität in der
+            DTD für Stylesheets, die mit dem Programm kommt; das ist nicht Ihr
+            Fehler.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>min-tag</literal></term>
+        <listitem>
+          <para>abgekürzte Tags: <literal>empty</literal>,
+            <literal>unclosed</literal>, <literal>net</literal>. Ein
+            Start-Tag, das nicht geschlossen ist, und ein
+            <literal>net</literal>-Tag sind dann Fehler, keine
+            Warnungen.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>xml</literal></term>
+        <listitem>
+          <para>was in einem SGML-Dokument steht und in XML nicht erlaubt ist.
+            Auch zum Stylesheet gibt es dann Meldungen, und zwar
+            ausgiebig.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>idref</literal></term>
+        <listitem>
+          <para><indexterm><primary>ID</primary><secondary>nicht vorhandene</secondary></indexterm><indexterm><primary><option>-widref</option></primary></indexterm>ein Verweis auf eine ID, die es nicht gibt. Das ist ein Fehler
+            mit dem Schweregrad <literal>X</literal> und dem Beendigungsstatus
+            1.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>no-valid</literal></term>
+        <listitem>
+          <para><indexterm><primary><option>-wno-valid</option></primary></indexterm><indexterm><primary>Gültigkeitsprüfung</primary></indexterm>schaltet die Gültigkeitsprüfung aus: Elemente und Attribute,
+            die nicht deklariert sind, gelten nicht als Fehler
+            (<xref linkend="command-xml"/>).</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Ein unbekannter Typ wird gemeldet, <literal>unknown warning
+      type</literal>, und der Lauf geht weiter. Warnungen ändern den
+      Beendigungsstatus nicht, wohl aber alles, was als Fehler gemeldet
+      wird.</para>
+  </section>
+
+  <section xml:id="command-status">
+    <title>Der Beendigungsstatus</title>
+    <para><indexterm significance="preferred"><primary>Beendigungsstatus</primary></indexterm>Der Status sagt, ob das <emphasis>Dokument</emphasis> Fehler hatte.
+      Er sagt nicht, dass die Ausgabe vorhanden oder richtig ist:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <colspec colwidth="15*"/>
+        <colspec colwidth="85*"/>
+        <thead>
+          <row><entry>Status</entry><entry>Wann</entry></row>
+        </thead>
+        <tbody>
+          <row><entry>0</entry><entry>Das Dokument hat keine Fehler. Außerdem:
+            bei Fehlern im Stylesheet; bei einem Stylesheet, das sich nicht
+            öffnen lässt; bei <literal>-t pdf</literal> ohne Seitenfolge; bei
+            einem unbekannten Ausgabetyp oder einem leeren Namen für
+            <option>-o</option>; bei einer <literal>entity</literal>, deren
+            Datei sich nicht anlegen lässt; bei <option>-h</option>.</entry></row>
+          <row><entry>1</entry><entry>Das Dokument hat Fehler, und die Ausgabe
+            wird trotzdem geschrieben. Außerdem: bei einem Dokument, das sich
+            nicht öffnen lässt, sofern der Lauf deswegen nicht abgebrochen
+            wird; bei einem Katalog von <option>-c</option>, der sich nicht
+            öffnen lässt, und bei einer Datei von <option>-f</option>, die
+            sich nicht anlegen lässt.</entry></row>
+          <row><entry>134</entry><entry>Das Programm wurde abgebrochen, mit den
+            Worten <literal>Unhandled exception</literal> (nicht behandelte
+            Ausnahme) und einer Aufrufliste: bei einem PDF, das sich nicht
+            schreiben lässt; bei einem PDF ohne jede Seite (dazu führt ein
+            Dokument, das sich nicht öffnen lässt, wenn das Stylesheet die
+            Seitenfolge in seiner Regel für <literal>root</literal>
+            erzeugt); bei Seiten, für die es kein Seitenmodell gibt (<xref linkend="pages-models"/>); bei einem Text, für den sich keine Schrift findet (<xref linkend="install-fonts-linux"/>); bei den Flow-Objekten aus <xref linkend="ref-classes-stops"/>. Die Zahl gilt für macOS und
+            Linux; unter Windows ist es eine andere.</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>Aufrufliste</primary><see>Ausnahme</see></indexterm><indexterm><primary>Ausnahme</primary></indexterm>Diese Läufe zeigen es; die Aufruflisten sind weggelassen:</para>
+    <screen>@@wlines 03-command/command-status.out 1 25@@</screen>
+    <para><indexterm><primary>Skript</primary></indexterm><indexterm><primary>Beendigungsstatus</primary><secondary>in einem Skript</secondary></indexterm>Ein Skript entfernt deshalb vor dem Lauf die alte Ausgabe und prüft
+      danach drei Dinge: den Status, ob etwas auf der Standardfehlerausgabe
+      kam und ob die Datei da ist.</para>
+    <programlisting language="sh">@@file 03-command/command-check.cmd@@</programlisting>
+    <para><indexterm><primary>PDF</primary><secondary>leeres, nach einem Fehler</secondary></indexterm>Bricht das Programm ab, weil es keine Seiten gibt, bleibt unter dem
+      Namen der Ausgabe eine leere Datei zurück.</para>
+  </section>
+
+  <section xml:id="command-environment">
+    <title>Die Umgebung</title>
+    <para><indexterm><primary>Umgebungsvariable</primary></indexterm>Diese Variablen liest das Programm:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <colspec colwidth="40*"/>
+        <colspec colwidth="60*"/>
+        <thead>
+          <row><entry>Variable</entry><entry>Was sie angibt</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><envar role="engine">SP_ENCODING</envar></entry><entry>die Kodierung, in der Dateien gelesen und geschrieben werden: <xref linkend="command-encoding"/></entry></row>
+          <row><entry><envar role="engine">SGML_CATALOG_FILES</envar></entry><entry>Kataloge, die zuletzt gelesen werden: <xref linkend="command-catalogs"/></entry></row>
+          <row><entry><envar role="engine">SP_USE_DOCUMENT_CATALOG</envar></entry><entry><literal>NO</literal>: kein Katalog neben dem Dokument: <xref linkend="command-catalogs"/></entry></row>
+          <row><entry><envar role="engine">SGML_SEARCH_PATH</envar></entry><entry>Verzeichnisse, in denen Dateien gesucht werden: <xref linkend="command-search"/></entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+</chapter>

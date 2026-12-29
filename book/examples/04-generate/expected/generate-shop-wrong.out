@@ -1,0 +1,3 @@
+dazzle:generate-wrong.xml:18:34:E: value 'cash' not allowed for attribute 'type'
+[exit 1]
+        $"Article Title={Title}, Price={Price}";

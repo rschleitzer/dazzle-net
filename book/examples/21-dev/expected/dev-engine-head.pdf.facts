@@ -1,0 +1,9 @@
+pages 1
+font Arial
+page 1: 595.3 x 841.9
+  text 72.0-91.4 y 81.9 Arial 10: "Tide"
+  text 72.0-94.2 y 93.9 Arial 10: "inner"
+  text 72.0-91.4 y 105.9 Arial 10: "Tide"
+  text 72.0-94.2 y 117.9 Arial 10: "inner"
+  text 297.6-329.9 y 117.9 Arial 10: "second"
+  link 72.0 96.0 19.5 x 12.0 opens https://example.org/

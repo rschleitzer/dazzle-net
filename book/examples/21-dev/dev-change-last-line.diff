@@ -1,0 +1,24 @@
+--- a/src/pdf/PdfCharacteristics.cs
++++ b/src/pdf/PdfCharacteristics.cs
+@@ -43,2 +43,4 @@
+     public Symbol Quadding { get; set; } = Symbol.symbolStart;
++    // last-line-quadding: that of a paragraph's last line ('relative: as quadding)
++    public Symbol LastLineQuadding { get; set; } = Symbol.symbolRelative;
+     public Symbol DisplayAlignment { get; set; } = Symbol.symbolStart;
+--- a/src/pdf/PdfFOTBuilder.cs
++++ b/src/pdf/PdfFOTBuilder.cs
+@@ -713,2 +713,3 @@
+         public override void setQuadding(Symbol q) => parent_.setQuadding(q);
++        public override void setLastLineQuadding(Symbol q) => parent_.setLastLineQuadding(q);
+         public override void setDisplayAlignment(Symbol a) => parent_.setDisplayAlignment(a);
+@@ -1123,2 +1124,3 @@
+     public override void setQuadding(Symbol quadding) => current_.Quadding = quadding;
++    public override void setLastLineQuadding(Symbol quadding) => current_.LastLineQuadding = quadding;
+     public override void setDisplayAlignment(Symbol alignment) => current_.DisplayAlignment = alignment;
+--- a/src/pdf/PdfLayout.cs
++++ b/src/pdf/PdfLayout.cs
+@@ -965,3 +965,3 @@
+         double x = area_.X + indent, extra = 0, fill = 0;
+-        var quadding = p.Quadding;
++        var quadding = last && p.LastLineQuadding != Symbol.symbolRelative ? p.LastLineQuadding : p.Quadding;
+         if (area_.Align.HasValue && quadding == Symbol.symbolStart)

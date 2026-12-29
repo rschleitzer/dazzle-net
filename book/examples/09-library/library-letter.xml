@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE letter [
+<!ELEMENT letter (para+)>
+<!ELEMENT para   (#PCDATA)>
+<!ATTLIST letter id ID #IMPLIED>
+<!ATTLIST para   id ID #IMPLIED>
+]>
+<letter id="all">
+<para>Dear reader,</para>
+<para id="offer">the café in the Straße is open again.</para>
+<para id="end">Yours — the baker</para>
+</letter>

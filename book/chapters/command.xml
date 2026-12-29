@@ -1,0 +1,807 @@
+<chapter xml:id="command">
+  <title>The Command Line</title>
+  <para>This chapter says what the command <command>dazzle</command>
+    takes, where it finds its files, what it writes and what it says when
+    something is wrong. It describes the program as it is: some options
+    come from the parser and the style engine underneath and are taken
+    without doing anything here, and that is said where it is so.</para>
+
+  <section xml:id="command-synopsis">
+    <title>How It Is Called</title>
+    <para><indexterm><primary>command line</primary></indexterm><indexterm><primary>option</primary><secondary>order</secondary></indexterm>Options come first, then the document:</para>
+    <programlisting language="sh">dazzle [option ...] [file ...]</programlisting>
+    <para>The common calls are these two, one for a PDF and one for text
+      files:</para>
+    <programlisting language="sh">dazzle -t pdf -o book.pdf -d print.dsl book.sgml
+dazzle -d generate.dsl model.sgml</programlisting>
+    <itemizedlist>
+      <listitem>
+        <para>The first argument that is no option ends the options. What
+          follows is read as part of the document, also if it begins with
+          a hyphen. An argument <literal>--</literal> ends the options
+          too, and so does an empty one, as a quoted variable of the shell
+          gives it that has no value.</para>
+      </listitem>
+      <listitem>
+        <para>The value of an option stands behind it as an argument of
+          its own or directly: <literal>-d print.dsl</literal> and
+          <literal>-dprint.dsl</literal> are the same. An option with a
+          long form takes its value behind an equals sign or as the next
+          argument: <literal>--catalog=my.cat</literal>. A long form is
+          written out in full.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>document</primary><secondary>in several files</secondary></indexterm><indexterm><primary>standard input</primary></indexterm>Several files are read one behind the other as one document:
+          a prolog in one file and the text in another, or an SGML
+          declaration before the document
+          (<xref linkend="command-xml"/>). A hyphen alone stands for the
+          standard input, and so does no file at all. The stylesheet
+          then has to be named with <option>-d</option>; without it the
+          run ends with <literal>ERROR: initSpecParser failed</literal>.
+          Behind <option>-d</option> a hyphen is the name of a
+          file.</para>
+      </listitem>
+      <listitem>
+        <para>Of <option>-t</option>, <option>-o</option> and
+          <option>-d</option> the last one given counts.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>option</primary><secondary>unknown</secondary></indexterm>An unknown option is not reported. It is passed over and
+      <emphasis>ends the options</emphasis>, so that the ones behind it
+      are taken for files. If the program says that it cannot open a file
+      called <literal>-d</literal>, look at the option before it:</para>
+    <screen>$ dazzle -Q -d command-text.dsl command-note.sgml
+dazzle:E: cannot open -d (File not found)
+dazzle:command-note.sgml:1:2:E: DOCTYPE declaration not allowed in document
+    instance
+$ dazzle -d command-text.dsl -Q command-note.sgml
+[exit 0]</screen>
+    <para>In the second call nothing but the document stood behind the
+      unknown option, and it was harmless.</para>
+  </section>
+
+  <section xml:id="command-options">
+    <title>The Options</title>
+    <para><indexterm><primary>option</primary><secondary>complete list</secondary></indexterm><indexterm><primary><option>-h</option></primary></indexterm><indexterm><primary><option>-v</option></primary></indexterm>All options the program takes, those one needs first:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <colspec colwidth="30*"/>
+        <colspec colwidth="20*"/>
+        <colspec colwidth="70*"/>
+        <thead>
+          <row><entry>Option</entry><entry>Value</entry><entry>What it does</entry></row>
+        </thead>
+        <tbody>
+          <row>
+            <entry><option>-t</option></entry>
+            <entry>sgml|xml|pdf</entry>
+            <entry>The output: <literal>sgml</literal> and <literal>xml</literal> are text, <literal>pdf</literal> is a PDF. Without it, <literal>sgml</literal>. <xref linkend="command-type"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-o</option></entry>
+            <entry>file</entry>
+            <entry>The PDF to write; <filename role="made">output.pdf</filename> without it. No effect on text. <xref linkend="command-output"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-d</option></entry>
+            <entry>stylesheet</entry>
+            <entry>The stylesheet, or one specification of it: <literal>file#id</literal>. <xref linkend="command-stylesheet"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-V</option></entry>
+            <entry>name, name=value</entry>
+            <entry>Nothing: it is taken, and no name is defined. <xref linkend="command-values"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-i</option>, <option>--include</option></entry>
+            <entry>name</entry>
+            <entry>Defines the parameter entity <replaceable>name</replaceable> as <literal>INCLUDE</literal>, in the document and in the stylesheet. <xref linkend="command-values"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-c</option>, <option>--catalog</option></entry>
+            <entry>file</entry>
+            <entry>Reads a catalog. May be given more than once. <xref linkend="command-catalogs"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-C</option>, <option>--catalogs</option></entry>
+            <entry></entry>
+            <entry>The files on the command line are catalogs; the document is what the entry <literal>DOCUMENT</literal> of the first names. <xref linkend="command-catalogs"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-D</option>, <option>--directory</option></entry>
+            <entry>directory</entry>
+            <entry>A directory to look for files in. May be given more than once. <xref linkend="command-search"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-R</option>, <option>--restricted</option></entry>
+            <entry></entry>
+            <entry>Reads only files in the directories of <option>-D</option>. <xref linkend="command-search"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-b</option>, <option>--encoding</option></entry>
+            <entry>name</entry>
+            <entry>The encoding text is written in. <xref linkend="command-encoding"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-w</option>, <option>--warning</option></entry>
+            <entry>type</entry>
+            <entry>Turns on a kind of warning; <literal>no-</literal><replaceable>type</replaceable> turns it off. <xref linkend="command-warnings"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-E</option>, <option>--max-errors</option></entry>
+            <entry>number</entry>
+            <entry>After a document with that many errors a line says so; 200 without it, 0 for never. Nothing is stopped. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-e</option>, <option>--open-entities</option></entry>
+            <entry></entry>
+            <entry>Messages say which entity they are in. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-g</option>, <option>--open-elements</option></entry>
+            <entry></entry>
+            <entry>Messages about the markup list the open elements. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-n</option>, <option>--error-numbers</option></entry>
+            <entry></entry>
+            <entry>Messages have their number. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-x</option>, <option>--references</option></entry>
+            <entry></entry>
+            <entry>Meant to name the clauses of the standard; adds a line of no use to a few messages.</entry>
+          </row>
+          <row>
+            <entry><option>-f</option>, <option>--error-file</option></entry>
+            <entry>file</entry>
+            <entry>Meant to write the messages to a file, but loses them. Do not use it. <xref linkend="command-messages"/>.</entry>
+          </row>
+          <row>
+            <entry><option>-v</option>, <option>--version</option></entry>
+            <entry></entry>
+            <entry>Prints the version of the parser, not of <command>dazzle</command>, and goes on.</entry>
+          </row>
+          <row>
+            <entry><option>-h</option>, <option>--help</option></entry>
+            <entry></entry>
+            <entry>Prints nothing and ends with status 0.</entry>
+          </row>
+          <row>
+            <entry><option>-a</option>, <option>--activate</option></entry>
+            <entry>name</entry>
+            <entry>Activates an SGML link type. No effect on the result.</entry>
+          </row>
+          <row>
+            <entry><option>-A</option>, <option>--architecture</option></entry>
+            <entry>name</entry>
+            <entry>Processes the document as an instance of an SGML architecture. With a name the document does not declare, the result is empty.</entry>
+          </row>
+          <row>
+            <entry><option>-G</option></entry>
+            <entry></entry>
+            <entry>Nothing seen: meant for tracing errors in the stylesheet.</entry>
+          </row>
+          <row>
+            <entry><option>-2</option></entry>
+            <entry></entry>
+            <entry>Meant for DSSSL-2 syntax in the stylesheet. Not needed for anything in this book.</entry>
+          </row>
+          <row>
+            <entry><option>-s</option></entry>
+            <entry></entry>
+            <entry>Meant for strict adherence to the standard. Not needed for anything in this book.</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+
+  <section xml:id="command-type">
+    <title>The Kind of Output</title>
+    <para><indexterm significance="preferred"><primary>output type</primary></indexterm><indexterm><primary><option>-t</option></primary></indexterm><literal>-t sgml</literal>, which holds without the option, and
+      <literal>-t xml</literal> write text by the flow object classes of
+      <xref linkend="generate"/>. They differ in three points: an empty
+      element is written <literal>&lt;br&gt;</literal> by the first and
+      <literal>&lt;br/&gt;</literal> by the second; a processing
+      instruction ends differently too; and only the second begins the
+      standard output with an XML declaration.
+      <literal>-t pdf</literal> sets pages. The names are written in
+      small letters.</para>
+    <para>Words behind the type, joined by hyphens as in
+      <literal>-t sgml-html</literal>, are taken, and nothing looks at
+      them. An unknown type is reported,
+      <literal>Error: Unknown output type</literal>, and the run goes on
+      with the type it had before, <literal>sgml</literal> if none was
+      given.</para>
+  </section>
+
+  <section xml:id="command-stylesheet">
+    <title>The Stylesheet</title>
+    <para><indexterm><primary>stylesheet</primary><secondary>on the command line</secondary></indexterm><indexterm><primary><option>-d</option></primary></indexterm>The stylesheet is what <option>-d</option> names. Without the
+      option it is the file with the name of the document and the ending
+      <filename role="made">.dsl</filename>: for
+      <filename role="made">book.sgml</filename> it is
+      <filename role="made">book.dsl</filename>. An ending of more than
+      four letters is not taken off:
+      <filename role="made">book.document</filename> wants
+      <filename role="made">book.document.dsl</filename>. Of several
+      files the last counts.</para>
+    <para><indexterm><primary>style-specification</primary></indexterm>A stylesheet may hold several specifications, each with an ID.
+      The one to run is named behind a <literal>#</literal>; without that
+      it is the first. A specification takes in others by its attribute
+      <literal>use</literal>:</para>
+    <programlisting language="dsssl">&lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN"&gt;
+&lt;style-sheet&gt;
+&lt;style-specification id="short" use="common"&gt;&lt;style-specification-body&gt;
+(root (say "short"))
+&lt;/style-specification-body&gt;&lt;/style-specification&gt;
+&lt;style-specification id="long" use="common"&gt;&lt;style-specification-body&gt;
+(root (say "long"))
+&lt;/style-specification-body&gt;&lt;/style-specification&gt;
+&lt;style-specification id="common"&gt;&lt;style-specification-body&gt;
+(declare-flow-object-class entity
+  "UNREGISTERED::James Clark//Flow Object Class::entity")
+(define (say what)
+  (make entity system-id: "command-specs.txt"
+    (literal "the " what " one
+")))
+&lt;/style-specification-body&gt;&lt;/style-specification&gt;
+&lt;/style-sheet&gt;</programlisting>
+    <programlisting language="sh">dazzle -d command-specs.dsl command-note.sgml
+cat command-specs.txt
+dazzle -d command-specs.dsl#long command-note.sgml
+cat command-specs.txt
+dazzle -d command-specs.dsl#none command-note.sgml
+echo "[exit $?]"</programlisting>
+    <screen>the short one
+the long one
+dazzle:E: no style-specification or external-specification with ID NONE
+[exit 0]</screen>
+    <para>In a shell where <literal>#</literal> begins a comment only at
+      the beginning of a word, as in most, no quotes are needed.</para>
+    <para>A definition counts before one of the same name in a specification
+      that <literal>use</literal> takes in; of two rules with the
+      same pattern the one taken in counts. <xref linkend="library-builtins"/>
+      and <xref linkend="docbook-dazy-recipe"/> have stylesheets that take
+      in others from files of their own.</para>
+  </section>
+
+  <section xml:id="command-values">
+    <title>Handing a Value to a Stylesheet</title>
+    <para><indexterm><primary><option>-V</option></primary></indexterm><indexterm><primary>variable</primary><secondary>from the command line</secondary></indexterm><indexterm><primary>parameter</primary><see>variable</see></indexterm>The option <option>-V</option> exists to define a name of the
+      stylesheet from outside. Here it has no effect, whether it is
+      given as <literal>-V name</literal>,
+      <literal>-V name=value</literal> or with a whole definition: no
+      name is defined, and no message says so. Beware of a test such as
+      <literal>(if draft ...)</literal>: a name nobody defined counts as
+      true, with <option>-V</option> and without it.</para>
+    <para><indexterm><primary><option>-i</option></primary></indexterm><indexterm><primary>marked section</primary></indexterm><indexterm><primary>parameter entity</primary></indexterm>What works is <option>-i</option>. A stylesheet is an SGML
+      document, and a part of it can stand in a marked section that is
+      read or passed over by a parameter entity:</para>
+    <programlisting language="dsssl">&lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN" [
+&lt;!ENTITY % draft "IGNORE"&gt;
+]&gt;
+&lt;style-sheet&gt;&lt;style-specification&gt;&lt;style-specification-body&gt;
+
+(declare-flow-object-class entity
+  "UNREGISTERED::James Clark//Flow Object Class::entity")
+
+(define heading "FINAL")
+&lt;![%draft;[(define heading "DRAFT")]]&gt;
+
+(root
+  (make entity system-id: "command-draft.txt"
+    (literal heading "
+")))
+
+&lt;/style-specification-body&gt;&lt;/style-specification&gt;&lt;/style-sheet&gt;</programlisting>
+    <para><literal>-i draft</literal> defines the entity as
+      <literal>INCLUDE</literal> before the stylesheet's own declaration,
+      and the first declaration of an entity counts. And of two definitions
+      of a name in one specification the last counts:</para>
+    <programlisting language="sh">dazzle -d command-draft.dsl command-note.sgml
+cat command-draft.txt
+dazzle -i draft -d command-draft.dsl command-note.sgml
+cat command-draft.txt</programlisting>
+    <screen>FINAL
+DRAFT</screen>
+    <para>The same option works on marked sections of the document. For a
+      value that is not one of a few, write it into the document, for
+      instance as an attribute of its top element, or let the script that
+      calls <command>dazzle</command> write a small file of definitions
+      that the stylesheet includes as an entity.</para>
+  </section>
+
+  <section xml:id="command-output">
+    <title>What Is Written, and Where</title>
+    <para><indexterm><primary>PDF</primary><secondary>name of the file</secondary></indexterm><indexterm><primary><filename role="made">output.pdf</filename></primary></indexterm><indexterm><primary><option>-o</option></primary></indexterm>With <literal>-t pdf</literal> one file is written, the one
+      <option>-o</option> names. Without the option it is
+      <filename role="made">output.pdf</filename> in the directory the
+      command is given in, not beside the document. An empty name is
+      reported, <literal>Error: Empty output filename</literal>, and
+      <filename role="made">output.pdf</filename> is written. A file of
+      that name is replaced. The directory must exist.</para>
+    <para><indexterm><primary>stylesheet</primary><secondary>without a page sequence</secondary></indexterm>If the stylesheet makes no page sequence, no PDF is written. No
+      message says so and the status is 0; a file of an earlier run stays
+      where it is and may be taken for the new one.</para>
+    <para><indexterm><primary>text file</primary></indexterm>With <literal>-t sgml</literal> and <literal>-t xml</literal>
+      the files are those the stylesheet makes with
+      <literal>entity</literal> and <literal>directory</literal>. A
+      relative name counts from the directory the command is given in.
+      <option>-o</option> has no effect.</para>
+    <para><indexterm><primary>standard output</primary></indexterm>Text a stylesheet makes outside every
+      <literal>entity</literal> goes to the standard output, and the end
+      of it is lost: it is written in pieces of 8192 bytes, and the last
+      piece, which is not full, never comes out. A short text does not
+      appear at all. Write to an <literal>entity</literal>; how such text
+      still gets into a pipe is in <xref linkend="generate-output"/>.</para>
+    <para><indexterm><primary>graphic</primary><secondary>file name</secondary></indexterm>The file name of an <literal>external-graphic</literal> that is
+      relative also counts from the directory the command is given in,
+      neither from the document nor from the stylesheet. A graphic that is
+      not found is left out without a message.</para>
+  </section>
+
+  <section xml:id="command-xml">
+    <title>XML Documents</title>
+    <para><indexterm><primary>XML</primary><secondary>on the command line</secondary></indexterm><indexterm><primary>SGML declaration</primary></indexterm><indexterm><primary><filename role="made">xml.dcl</filename></primary></indexterm>The parser reads SGML. That a document is XML is said by an SGML
+      declaration, the file <filename role="made">xml.dcl</filename>,
+      which comes with the program and is named before the
+      document:</para>
+    <programlisting language="sh">dazzle -t pdf -d book.dsl "$DAZZLE_SGML/xml.dcl" book.xml</programlisting>
+    <para>It lies in the directory
+      <filename role="made">sgml</filename> beside the program's own
+      files. <envar>DAZZLE_SGML</envar> stands here for
+      that directory; the program does not know the variable, set it
+      yourself or write the path. <xref linkend="install-tool-sgml"/> says where the program's files are. A copy of
+      <filename role="made">xml.dcl</filename> beside your documents does
+      as well.</para>
+    <para>Without the declaration the first thing the parser stumbles
+      over in most XML documents is the document type
+      declaration:</para>
+    <screen>dazzle:command-note.xml:4:19:E: omitted tag minimization parameter can be
+    omitted only if OMITTAG NO is specified
+dazzle:command-note.xml:5:24:E: omitted tag minimization parameter can be
+    omitted only if OMITTAG NO is specified
+[exit 1]</screen>
+    <para><indexterm><primary>document</primary><secondary>without a document type declaration</secondary></indexterm>A document without a document type declaration is processed, with
+      two errors and the status 1:</para>
+    <screen>dazzle:command-bare.xml:2:0:E: prolog can't be omitted unless CONCUR NO and
+    LINK EXPLICIT NO and either IMPLYDEF ELEMENT YES or IMPLYDEF DOCTYPE YES
+dazzle:command-bare.xml:2:0:E: no document type declaration; will parse
+    without validation
+[exit 1]</screen>
+    <para><indexterm><primary><option>-wno-valid</option></primary></indexterm><indexterm><primary>validation</primary></indexterm><option>-wno-valid</option> turns the validation off, and with
+      it these errors:</para>
+    <programlisting language="sh">dazzle -wno-valid -d command-text.dsl "$DAZZLE_SGML/xml.dcl" command-bare.xml</programlisting>
+    <para><indexterm><primary>catalog</primary><secondary><literal>SGMLDECL</literal></secondary></indexterm>The declaration can also be named by a catalog that lies in the
+      directory of the document, with a copy of
+      <filename role="made">xml.dcl</filename> beside it. The file
+      <filename role="made">catalog</filename> then has the line</para>
+    <programlisting language="sgml">SGMLDECL "xml.dcl"</programlisting>
+    <para>and the document is named alone on the command line. The
+      stylesheet must lie in another directory: the catalog beside it
+      holds for it too, and the stylesheet is not XML. For the same
+      reason such a line does not belong in a catalog given by
+      <option>-c</option> or by
+      <envar role="engine">SGML_CATALOG_FILES</envar>.</para>
+  </section>
+
+  <section xml:id="command-catalogs">
+    <title>Catalogs</title>
+    <para><indexterm significance="preferred"><primary>catalog</primary></indexterm><indexterm><primary>public identifier</primary><secondary>in a catalog</secondary></indexterm>A document type declaration names its DTD by a public identifier,
+      by a file name, or by both. A catalog is a text file that says which
+      file a public identifier stands for:</para>
+    <programlisting language="sgml">PUBLIC "-//Example//DTD Note//EN" "note.dtd"</programlisting>
+    <para>A relative file name in a catalog counts from the directory of
+      the catalog. These catalogs are read, and the first that knows an
+      identifier wins:</para>
+    <orderedlist>
+      <listitem>
+        <para>the catalog that comes with the program; it is put before
+          all others, so its identifiers cannot be led elsewhere;</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><option>-c</option></primary></indexterm>those given by <option>-c</option>, in their order;</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><envar role="engine">SP_USE_DOCUMENT_CATALOG</envar></primary></indexterm>a file called <filename role="made">catalog</filename> in the
+          directory of the document, and for the stylesheet one in the
+          directory of the stylesheet. With the environment variable
+          <envar role="engine">SP_USE_DOCUMENT_CATALOG</envar> set to
+          <literal>NO</literal> or <literal>0</literal> it is not
+          read;</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><envar role="engine">SGML_CATALOG_FILES</envar></primary></indexterm>those of the environment variable
+          <envar role="engine">SGML_CATALOG_FILES</envar>, in their order,
+          with a colon between them, on Windows a semicolon.</para>
+      </listitem>
+    </orderedlist>
+    <para>A catalog of the first two kinds must exist; one of the others
+      that is missing is passed over. In this script the document's DTD
+      is in three directories, each with a catalog, and each DTD says
+      where it is from:</para>
+    <programlisting language="sh">d=command-cat-b/command-public.sgml
+export SGML_CATALOG_FILES=command-cat-a/catalog
+dazzle -c command-cat-c/catalog -d command-text.dsl $d
+cat command-text.txt
+dazzle -d command-text.dsl $d
+cat command-text.txt
+SP_USE_DOCUMENT_CATALOG=no dazzle -d command-text.dsl $d
+cat command-text.txt</programlisting>
+    <screen>The DTD of directory c.
+The DTD of directory b.
+The DTD of directory a.</screen>
+    <para><indexterm><primary>system identifier</primary></indexterm>Where the declaration has a file name beside the public
+      identifier, the file name is taken, unless the catalog says
+      <literal>OVERRIDE YES</literal> before the entry. An identifier no
+      catalog knows is told by a message that ends a good deal further on
+      in errors about every element:</para>
+    <screen>dazzle:command-alone.sgml:2:48:W: cannot generate system identifier for public
+    text -//Example//DTD Note//EN
+dazzle:command-alone.sgml:2:48:E: reference to entity NOTE for which no system
+    identifier could be generated
+dazzle:command-alone.sgml:2:48: (invalid message)
+dazzle:command-alone.sgml:2:48:E: DTD did not contain element declaration for
+    document type name
+dazzle:command-alone.sgml:3:5:E: element 'NOTE' undefined</screen>
+    <para>The catalog that comes with the program knows these public
+      identifiers:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead>
+          <row><entry>Public identifier</entry><entry>What it is</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><literal>-//James Clark//DTD DSSSL Style Sheet//EN</literal></entry><entry>the document type of a stylesheet</entry></row>
+          <row><entry><literal>-//OpenJade//DTD DSSSL Style Sheet//EN</literal></entry><entry>the same</entry></row>
+          <row><entry><literal>ISO/IEC 10179:1996//DTD DSSSL Architecture//EN</literal></entry><entry>the DSSSL architecture, which the former refers to</entry></row>
+          <row><entry><literal>-//James Clark//DTD DSSSL Flow Object Tree//EN</literal></entry><entry>a flow object tree written as a document; the program does not write one</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>A DTD of DocBook is not among them:
+      <xref linkend="docbook"/>.</para>
+    <para><indexterm><primary><option>-C</option></primary></indexterm>With <option>-C</option> the file on the command line is a
+      catalog, and the document is the one its entry
+      <literal>DOCUMENT "book.sgml"</literal> names. Without
+      <option>-d</option> the stylesheet is then looked for by the name
+      of the catalog.</para>
+  </section>
+
+  <section xml:id="command-search">
+    <title>Where Files Are Looked For</title>
+    <para><indexterm><primary>file</primary><secondary>where it is looked for</secondary></indexterm><indexterm><primary>relative path</primary></indexterm>A name on the command line counts from the current directory. A
+      name inside a file, of a DTD or an entity, counts from the directory
+      of the file that has it.</para>
+    <para><indexterm><primary><option>-D</option></primary></indexterm><indexterm><primary><envar role="engine">SGML_SEARCH_PATH</envar></primary></indexterm><option>-D</option> names a directory to look for files in. The
+      directories of the environment variable
+      <envar role="engine">SGML_SEARCH_PATH</envar>, written like the
+      list of catalogs, come behind those of the option. Either of them
+      changes the rule: every relative name, also one inside a file or in
+      a catalog, is then looked for in the current directory and in these
+      directories, and <emphasis>no longer beside the file that has
+      it</emphasis>. So the program does not find its own DTD of a
+      stylesheet any more. Name the directory of its SGML files as
+      well:</para>
+    <programlisting language="sh">dazzle -D command-notes -d command-text.dsl command-found.sgml
+echo "[exit $?]"
+dazzle -D command-notes -D "$DAZZLE_SGML" -d command-text.dsl command-found.sgml
+echo "[exit $?]"
+cat command-text.txt</programlisting>
+    <screen>dazzle:command-text.dsl:2:72:E: cannot find style-sheet.dtd; tried ?
+dazzle:command-text.dsl:2:72:E: DTD did not contain element declaration for
+    document type name
+dazzle:command-text.dsl:3:12:E: element 'STYLE-SHEET' undefined
+dazzle:command-text.dsl:3:33:E: element 'STYLE-SPECIFICATION' undefined
+dazzle:command-text.dsl:3:59:E: element 'STYLE-SPECIFICATION-BODY' undefined
+[exit 0]
+[exit 0]
+Found.
+Two.</screen>
+    <para>The first call writes the same text, but with these messages at
+      every run. The directory of a document with a DTD beside it, and
+      those of your own catalogs, need a <option>-D</option> in the same
+      way. Without need for it, leave the option away.</para>
+    <para><indexterm><primary><option>-R</option></primary></indexterm><option>-R</option> is for a program that processes documents of
+      strangers. It refuses every file that does not lie in or below a
+      directory of <option>-D</option>, and every name with
+      <literal>..</literal> in it or a character other than letters,
+      digits, <literal>/</literal>, <literal>.</literal>,
+      <literal>-</literal> and <literal>_</literal>. It then needs a
+      <option>-D</option> for the documents, one for the stylesheets and
+      one for the program's SGML files, the last with its whole path. It
+      concerns the files the parser reads, not those that are written and
+      not the graphics of a PDF.</para>
+    <para><indexterm><primary>network</primary></indexterm><indexterm><primary>system identifier</primary></indexterm>A
+      name that begins with <literal>http://</literal> is fetched from
+      the network, and <emphasis><option>-R</option> does not prevent
+      it</emphasis>: a document can make the program call any such
+      address, and gets the answer as text. Where the documents are
+      strangers', run the program without access to the network. An address
+      with <literal>https://</literal> is not fetched; it is taken for
+      the name of a file.</para>
+  </section>
+
+  <section xml:id="command-encoding">
+    <title>Character Encoding</title>
+    <para><indexterm significance="preferred"><primary>character encoding</primary></indexterm><indexterm><primary>UTF-8</primary></indexterm><indexterm><primary><envar role="engine">SP_ENCODING</envar></primary></indexterm><indexterm><primary>encoding</primary><see>character encoding</see></indexterm><indexterm><primary>ISO 8859-1</primary></indexterm>Document, stylesheet, DTDs and catalogs are read in the encoding
+      the environment variable
+      <envar role="engine">SP_ENCODING</envar> names. Without it every
+      byte is a character, as in ISO 8859-1. The encoding an XML
+      declaration names is looked at only when the variable says
+      <literal>xml</literal>. For anything beyond ASCII set
+      the variable:</para>
+    <programlisting language="sh">export SP_ENCODING=utf-8</programlisting>
+    <para>The file of this script holds <quote>café –</quote> in
+      UTF-8:</para>
+    <programlisting language="sh">dazzle -d command-text.dsl command-coded.sgml
+echo "[exit $?]"
+SP_ENCODING=utf-8 dazzle -d command-text.dsl command-coded.sgml
+echo "[exit $?]"
+cat command-text.txt
+SP_ENCODING=utf-8 dazzle -b iso8859-1 -d command-text.dsl command-coded.sgml
+od -An -tx1 command-text.txt | tr -s ' '</programlisting>
+    <screen>dazzle:command-coded.sgml:6:16:E: non-SGML character 128
+dazzle:command-coded.sgml:6:17:E: non-SGML character 147
+[exit 1]
+[exit 0]
+café –
+ 63 61 66 e9 20 0a </screen>
+    <para><indexterm><primary>non-SGML character (message)</primary></indexterm>The message <literal>non-SGML character</literal> is the usual
+      sign that the variable is missing. It does not come with every
+      text: the two bytes of the <literal>é</literal> pass as two other
+      characters, which then stand in the PDF.</para>
+    <itemizedlist>
+      <listitem>
+        <para><literal>utf-8</literal> and <literal>xml</literal> are the
+          names that change something, in capitals or small letters. Every
+          other name, also <literal>utf8</literal> without the hyphen,
+          <literal>utf-16</literal> or a misspelled one, is taken for one
+          byte a character, without a message. A file in UTF-16 cannot be
+          read.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>XML declaration</primary></indexterm><literal>xml</literal> is UTF-8 for every file but one whose
+          XML declaration names another encoding. That file is read one
+          byte a character, which is right for
+          <literal>ISO-8859-1</literal> and wrong for the others, and
+          there is no message. Text files are written in UTF-8.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><option>-b</option></primary></indexterm>Text files are written in the same encoding.
+          <option>-b</option> names another for the output alone, by the
+          same names. When one byte is written for a character, a
+          character above U+00FF, like the dash in the example, is left
+          out without a message.</para>
+      </listitem>
+      <listitem>
+        <para>A PDF is not concerned: it holds whatever characters were
+          read.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><envar role="engine">SP_CHARSET_FIXED</envar></primary></indexterm><indexterm><primary><envar role="engine">SP_BCTF</envar></primary></indexterm><envar role="engine">SP_CHARSET_FIXED</envar> and
+          <envar role="engine">SP_BCTF</envar>, which one may know from
+          other programs of this family, have no effect here: the first
+          always counts as set.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="command-messages">
+    <title>Messages</title>
+    <para><indexterm><primary>message</primary><secondary>form</secondary></indexterm><indexterm><primary>standard error</primary></indexterm><indexterm><primary>error message</primary><see>message</see></indexterm>Messages go to the standard error, a line each, in this form:
+      <literal>program:file:line:column:severity: text</literal>. The
+      severity is <literal>E</literal> for an error,
+      <literal>W</literal> for a warning, <literal>I</literal> for
+      information and <literal>X</literal> for a reference to an ID that
+      is not there. File and place are missing where there is none, as when
+      a file cannot be opened. A line without a severity continues the
+      message before it, and <literal>(invalid message)</literal> in such
+      a line means nothing. Only a line that begins with
+      <literal>In entity</literal> belongs to the message behind
+      it. The program calls itself by the name of the
+      file that was started; run as
+      <literal>dotnet dazzle.dll</literal> it says
+      <literal>dotnet</literal>. A few messages of
+      <command>dazzle</command> itself begin with
+      <literal>Error:</literal> or <literal>ERROR:</literal> and have no
+      place.</para>
+    <para><indexterm><primary>line number of a message</primary></indexterm>The line of a message is mostly <emphasis>one too high</emphasis>:
+      12 for something in line 11. This holds for the first or only file
+      of the document, for the stylesheet, and for every DTD and entity
+      they take in from a file of its own. In a second or later file on
+      the command line, as an XML document behind
+      <filename role="made">xml.dcl</filename> is, the line is right. For an
+      expression of the stylesheet that goes wrong when it is evaluated,
+      the line does not help: it is the one where the text of the
+      specification ends. The file is right. A long stylesheet is
+      easier to search when its parts are files of their own.</para>
+    <para><indexterm><primary>error</primary><secondary>that is not reported</secondary></indexterm>Many mistakes in a stylesheet give no message: a misspelled
+      characteristic, a missing parenthesis, a call of a procedure nobody
+      defined. In a document, a reference to an ID that does not exist is
+      reported only with <option>-widref</option>
+      (<xref linkend="command-warnings"/>).</para>
+    <para><indexterm><primary><option>-n</option></primary></indexterm><indexterm><primary><option>-g</option></primary></indexterm><indexterm><primary><option>-e</option></primary></indexterm>Three options make a message say more: <option>-n</option> its
+      number, <option>-g</option> the elements that are open at the
+      place, <option>-e</option> the entity the place is in, with the
+      place in the entity instead of the one where it is
+      called:</para>
+    <screen>$ dazzle  -d command-text.dsl command-wrong.sgml
+dazzle:command-wrong.sgml:7:19:E: element 'B' undefined
+dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined
+$ dazzle -n -d command-text.dsl command-wrong.sgml
+dazzle:command-wrong.sgml:7:19:OpenSP.333:E: element 'B' undefined
+dazzle:command-wrong.sgml:8:2:OpenSP.333:E: element 'Q' undefined
+$ dazzle -g -d command-text.dsl command-wrong.sgml
+dazzle:command-wrong.sgml:7:19:E: element 'B' undefined
+dazzle:command-wrong.sgml:7:19: open elements: NOTE P[1] (#PCDATA[1])
+dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined
+dazzle:command-wrong.sgml:8:2: open elements: NOTE (P[1])
+$ dazzle -e -d command-text.dsl command-wrong.sgml
+In entity unit included from command-wrong.sgml:7:19
+dazzle:command-wrong.sgml:5:18:E: element 'B' undefined
+dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined
+[exit 1]</screen>
+    <para><indexterm><primary><option>-f</option></primary></indexterm><indexterm><primary>message</primary><secondary>in a file</secondary></indexterm>To keep the messages in a file, let the shell do it:</para>
+    <programlisting language="sh">dazzle -d book.dsl book.sgml 2> messages.txt</programlisting>
+    <para>The option <option>-f</option> does not serve: the file is
+      made, an older one of the name is emptied, and the last messages,
+      up to 8192 bytes and so mostly all of them, are not written to
+      it.</para>
+  </section>
+
+  <section xml:id="command-warnings">
+    <title>Warnings</title>
+    <para><indexterm><primary>warning</primary></indexterm><indexterm><primary><option>-w</option></primary></indexterm>More is looked at when <option>-w</option> asks for it. It holds
+      for the document and for the stylesheet, and may be given more than
+      once. <literal>-wno-</literal> before a type turns it off.</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>all</literal></term>
+        <listitem>
+          <para>what one mostly wants: <literal>mixed</literal>,
+            <literal>should</literal>, <literal>default</literal>,
+            <literal>undefined</literal>, <literal>sgmldecl</literal>,
+            <literal>empty</literal>, <literal>unused-map</literal>,
+            <literal>unused-param</literal>, each of which can be given
+            alone. It also reports one unused entity in the DTD of the
+            stylesheet that comes with the program; that is not your
+            mistake.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>min-tag</literal></term>
+        <listitem>
+          <para>tags that are abbreviated: <literal>empty</literal>,
+            <literal>unclosed</literal>, <literal>net</literal>. A start
+            tag that is not closed and a <literal>net</literal> tag are
+            then errors, not warnings.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>xml</literal></term>
+        <listitem>
+          <para>what an SGML document has that XML does not allow. It
+            speaks of the stylesheet as well, at length.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>idref</literal></term>
+        <listitem>
+          <para><indexterm><primary>ID</primary><secondary>that does not exist</secondary></indexterm><indexterm><primary><option>-widref</option></primary></indexterm>a reference to an ID that does not exist. It is an error,
+            with the severity <literal>X</literal> and the exit status
+            1.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>no-valid</literal></term>
+        <listitem>
+          <para><indexterm><primary><option>-wno-valid</option></primary></indexterm><indexterm><primary>validation</primary></indexterm>turns the validation off: elements and attributes that are
+            not declared are no errors
+            (<xref linkend="command-xml"/>).</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>An unknown type is reported, <literal>unknown warning
+      type</literal>, and the run goes on. Warnings do not change the exit
+      status; what is reported as an error does.</para>
+  </section>
+
+  <section xml:id="command-status">
+    <title>The Exit Status</title>
+    <para><indexterm significance="preferred"><primary>exit status</primary></indexterm>The status says whether the <emphasis>document</emphasis> had
+      errors. It does not say that the output is there or right:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <colspec colwidth="15*"/>
+        <colspec colwidth="85*"/>
+        <thead>
+          <row><entry>Status</entry><entry>When</entry></row>
+        </thead>
+        <tbody>
+          <row><entry>0</entry><entry>The document has no errors. Also: with
+            errors in the stylesheet; with a stylesheet that cannot be
+            opened; with <literal>-t pdf</literal> and no page sequence;
+            with an unknown output type or an empty name for
+            <option>-o</option>; with an <literal>entity</literal> whose
+            file cannot be made; with <option>-h</option>.</entry></row>
+          <row><entry>1</entry><entry>The document has errors, and the output
+            is written all the same. Also: a document that cannot be
+            opened, unless the run is aborted for it; a catalog of <option>-c</option> that
+            cannot, a file of <option>-f</option> that cannot be
+            made.</entry></row>
+          <row><entry>134</entry><entry>The program was aborted, with the
+            words <literal>Unhandled exception</literal> and a list of
+            calls: a PDF that cannot be written; a PDF without any page,
+            to which a document that cannot be opened leads if the
+            stylesheet makes the page sequence in its rule for
+            <literal>root</literal>; pages for which there is no page model (<xref linkend="pages-models"/>); a text for which no font is found (<xref linkend="install-fonts-linux"/>); the flow objects of <xref linkend="ref-classes-stops"/>.
+            The number is that of macOS and Linux; Windows has
+            another.</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>stack trace</primary><see>exception</see></indexterm><indexterm><primary>exception</primary></indexterm>These runs show it; the lists of calls are left out:</para>
+    <screen>$ dazzle -t pdf -o command-one.pdf -d command-page.dsl command-note.sgml
+[exit 0]
+$ dazzle -t pdf -o command-two.pdf -d command-page.dsl command-wrong.sgml
+dazzle:command-wrong.sgml:7:19:E: element 'B' undefined
+dazzle:command-wrong.sgml:8:2:E: element 'Q' undefined
+[exit 1]
+$ dazzle -t pdf -o command-three.pdf -d command-missing.dsl command-note.sgml
+dazzle:E: cannot open command-missing.dsl (File not found)
+[exit 0]
+$ dazzle -t pdf -o command-four.pdf -d command-text.dsl command-note.sgml
+[exit 0]
+$ dazzle -t text -d command-text.dsl command-note.sgml
+Error: Unknown output type: text
+[exit 0]
+$ dazzle -c command-missing.cat -d command-text.dsl command-note.sgml
+dazzle:E: cannot open command-missing.cat (File not found)
+dazzle:E: cannot open command-missing.cat (File not found)
+[exit 1]
+$ dazzle -t pdf -o command-five.pdf -d command-page.dsl command-missing.sgml
+dazzle:E: cannot open command-missing.sgml (File not found)
+Unhandled exception. System.InvalidOperationException: Cannot save a PDF
+    document with no pages.
+[exit 134]
+$ dazzle -t pdf -o command-missing/six.pdf -d command-page.dsl
+    command-note.sgml
+Unhandled exception. System.IO.DirectoryNotFoundException: Could not find a
+    part of the path './command-missing/six.pdf'.
+[exit 134]</screen>
+    <para><indexterm><primary>script</primary></indexterm><indexterm><primary>exit status</primary><secondary>in a script</secondary></indexterm>A script therefore removes the old output before the run and
+      afterwards looks at three things: the status, whether anything came
+      on the standard error, and whether the file is there.</para>
+    <programlisting language="sh">rm -f command-checked.pdf
+if dazzle -t pdf -o command-checked.pdf -d command-page.dsl command-note.sgml 2&gt; command-check.log &amp;&amp;
+   [ ! -s command-check.log ] &amp;&amp; [ -s command-checked.pdf ]
+then echo "good"
+else echo "failed"; cat command-check.log
+fi</programlisting>
+    <para><indexterm><primary>PDF</primary><secondary>empty, after an error</secondary></indexterm>After an abort for want of pages an empty file is left
+      under the name of the output.</para>
+  </section>
+
+  <section xml:id="command-environment">
+    <title>The Environment</title>
+    <para><indexterm><primary>environment variable</primary></indexterm>The variables the program reads:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <colspec colwidth="40*"/>
+        <colspec colwidth="60*"/>
+        <thead>
+          <row><entry>Variable</entry><entry>What it says</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><envar role="engine">SP_ENCODING</envar></entry><entry>the encoding files are read and written in: <xref linkend="command-encoding"/></entry></row>
+          <row><entry><envar role="engine">SGML_CATALOG_FILES</envar></entry><entry>catalogs, read last: <xref linkend="command-catalogs"/></entry></row>
+          <row><entry><envar role="engine">SP_USE_DOCUMENT_CATALOG</envar></entry><entry><literal>NO</literal>: no catalog beside the document: <xref linkend="command-catalogs"/></entry></row>
+          <row><entry><envar role="engine">SGML_SEARCH_PATH</envar></entry><entry>directories to look for files in: <xref linkend="command-search"/></entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+</chapter>

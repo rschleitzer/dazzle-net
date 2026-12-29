@@ -1,0 +1,250 @@
+<chapter xml:id="install-what">
+  <title>Was installiert wird</title>
+  <para>dazzle-net wendet unter .NET DSSSL-Stylesheets auf SGML- und
+    XML-Dokumente an. Es schreibt Text – Dateien in beliebigen Sprachen,
+    ganze Verzeichnisse davon –, oder es setzt Seiten und schreibt ein PDF.
+    Es gibt dazzle-net als Programm für die Kommandozeile und in Form von
+    Bibliotheken für ein eigenes Programm. Dieses Kapitel sagt, worin sie
+    sich unterscheiden, was sie jeweils brauchen und welche Versionen es
+    gibt. Die folgenden Kapitel zeigen, wie Sie das Werkzeug installieren
+    und die Bibliothek in ein Projekt aufnehmen, und sagen, woher die
+    Schriften kommen.</para>
+
+  <section xml:id="install-what-packages">
+    <title>Die drei Pakete</title>
+    <para><indexterm><primary>Paket</primary><secondary>die drei von dazzle-net</secondary></indexterm><indexterm><primary>Dazzle.Cli</primary></indexterm><indexterm significance="preferred"><primary>Dazzle.Pdf</primary></indexterm><indexterm significance="preferred"><primary>Dazzle (Paket)</primary></indexterm>Alles liegt auf nuget.org, in drei Paketen:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row>
+            <entry>Paket</entry>
+            <entry>Was es ist</entry>
+            <entry>Nehmen Sie es, wenn</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>Dazzle.Cli</entry>
+            <entry>ein .NET-Werkzeug, der Befehl
+              <command>dazzle</command>, mit den Backends für Text und
+              für PDF</entry>
+            <entry>Sie Stylesheets von einer Kommandozeile, einem Skript
+              oder einem Build aus anwenden
+              (<xref linkend="install-tool"/>)</entry>
+          </row>
+          <row>
+            <entry>Dazzle.Pdf</entry>
+            <entry>eine Bibliothek: ein Dokument und ein Stylesheet hinein,
+              ein PDF heraus</entry>
+            <entry>Ihr Programm PDFs erzeugt
+              (<xref linkend="install-project"/>)</entry>
+          </row>
+          <row>
+            <entry>Dazzle</entry>
+            <entry>eine Bibliothek: das Backend, das Text schreibt, mit der
+              Flow-Objekt-Klasse <literal>directory</literal></entry>
+            <entry>Sie ein Programm unmittelbar auf der DSSSL-Engine
+              OpenJade aufbauen und dieses Backend darin haben
+              wollen</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Die ersten beiden stehen für sich allein. Ein Backend ist der Teil hinter der Engine, der die Ausgabe schreibt; das Paket Dazzle enthält eines, das ein Programm der Engine übergibt; das Dokument zu
+      lesen und die Engine zu starten ist Aufgabe dieses Programms. Wer nur
+      Dateien erzeugen will, nimmt das Werkzeug.</para>
+  </section>
+
+  <section xml:id="install-what-needs">
+    <title>Was ein Rechner braucht</title>
+    <variablelist>
+      <varlistentry>
+        <term>Um das Werkzeug zu installieren oder ein Programm zu
+          bauen</term>
+        <listitem>
+          <para><indexterm><primary>SDK</primary></indexterm>Das .NET-SDK 10. Der Befehl
+            <command>dotnet tool</command> gehört zum SDK. Was diese Bücher
+            zeigen, wurde mit dem SDK 10.0.101 ausgeführt.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Um das Werkzeug oder ein mit einer Bibliothek gebautes
+          Programm auszuführen</term>
+        <listitem>
+          <para><indexterm significance="preferred"><primary>Laufzeitumgebung</primary></indexterm>Die .NET-Laufzeitumgebung 10, die das SDK mitbringt. Das
+            veröffentlichte Werkzeug 0.2.0 verlangt
+            <emphasis>10.0.13</emphasis> oder eine spätere 10.0; mit einer
+            älteren startet es nicht
+            (<xref linkend="install-tool-runtime"/>).</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Für PDF</term>
+        <listitem>
+          <para><indexterm><primary>Schrift</primary><secondary>für PDF benötigte</secondary></indexterm><indexterm><primary>TrueType-Schrift</primary></indexterm>Schriften als TrueType-Dateien. macOS und Windows haben, was
+            nötig ist; unter Linux müssen sie bereitgestellt werden
+            (<xref linkend="install-fonts-linux"/>).</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Mehr ist nicht nötig: kein TeX, kein Browser, keine native
+      Bibliothek.</para>
+  </section>
+
+  <section xml:id="install-what-versions">
+    <title>Die Versionen</title>
+    <para><indexterm><primary>Version</primary><secondary>auf nuget.org</secondary></indexterm>Diese Bücher beschreiben die Quellen, in denen sie liegen:
+      Dazzle.Pdf 0.14.0, Dazzle 0.1.1 und das Werkzeug, wie es aus demselben
+      Quellbaum gebaut wird. Auf nuget.org gibt es:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row>
+            <entry>Paket</entry>
+            <entry>Versionen</entry>
+            <entry>Abhängigkeiten der neuesten</entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>Dazzle.Cli</entry>
+            <entry>0.1.0 bis 0.1.3, 0.2.0</entry>
+            <entry>keine: Ein Werkzeug enthält alles, was es braucht.
+              0.2.0 enthält Dazzle.Pdf <emphasis>0.2.0</emphasis> mit
+              OpenJade 1.3.6</entry>
+          </row>
+          <row>
+            <entry>Dazzle.Pdf</entry>
+            <entry>0.1.1 bis 0.14.0</entry>
+            <entry>OpenJade 1.6.1, OpenSP 1.5.5, PDFsharp 6.2.4,
+              <literal>System.Security.Cryptography.Pkcs</literal>
+              8.0.2</entry>
+          </row>
+          <row>
+            <entry>Dazzle</entry>
+            <entry>0.1.0, 0.1.1</entry>
+            <entry>OpenJade 1.3.6, OpenSP 1.5.4</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm significance="preferred"><primary>OpenJade</primary></indexterm><indexterm><primary>OpenSP</primary></indexterm><indexterm significance="preferred"><primary>PDFsharp</primary></indexterm>OpenSP ist der Parser und OpenJade die DSSSL-Engine; beide sind
+      Portierungen der gleichnamigen Programme nach C#. PDFsharp schreibt
+      die PDF-Datei. Die Nummern der drei Pakete haben nichts miteinander zu
+      tun.</para>
+  </section>
+
+  <section xml:id="install-what-published">
+    <title>Was das veröffentlichte Werkzeug nicht kann</title>
+    <para><indexterm><primary>Werkzeug</primary><secondary>die veröffentlichte Version</secondary></indexterm><indexterm><primary>Version</primary><secondary>des PDF-Backends im Werkzeug</secondary></indexterm>Das Werkzeug auf nuget.org, 0.2.0, wurde mit dem PDF-Backend von
+      Dazzle.Pdf 0.2.0 gepackt. Das Werkzeug in den Quellen hat dieselbe
+      Nummer, 0.2.0, aber das Backend von 0.14.0. Das Backend für Text ist
+      in beiden dasselbe. Bei PDF ist das veröffentlichte Werkzeug hinter
+      dem Stand dieser Bücher zurück. Oft meldet es davon nichts, und wenn
+      es etwas meldet, nennt die Meldung den Grund nicht. Drei Stylesheets,
+      jedes einmal mit dem veröffentlichten und einmal mit dem aus den
+      Quellen gebauten Werkzeug ausgeführt:</para>
+    <screen>== install-pages.dsl, published
+error: unknownTopLevelForm
+[exit 0]
+no PDF
+== install-pages.dsl, this tree
+[exit 0]
+== install-columns.dsl, published
+error: unknownTopLevelForm
+[exit 0]
+== install-columns.dsl, this tree
+[exit 0]
+== install-link.dsl, published
+error: Invalid value for characteristic destination
+error: Invalid value for characteristic destination
+[exit 0]
+== install-link.dsl, this tree
+[exit 0]</screen>
+    <itemizedlist>
+      <listitem>
+        <para><filename>book/examples/01-install/install-pages.dsl</filename>
+          setzt eine <literal>page-sequence</literal> mit einem
+          Seitenmodell. Das veröffentlichte Werkzeug kennt
+          <literal>define-page-model</literal> nicht, schreibt kein PDF und
+          endet mit dem Status 0.</para>
+      </listitem>
+      <listitem>
+        <para><filename>book/examples/01-install/install-columns.dsl</filename>
+          setzt eine <literal>column-set-sequence</literal> aus zwei
+          Spalten. Das veröffentlichte Werkzeug schreibt ein PDF mit einer
+          einzigen.</para>
+      </listitem>
+      <listitem>
+        <para><filename>book/examples/01-install/install-link.dsl</filename>
+          macht jeden Absatz zu einem <literal>link</literal> auf eine
+          Adresse im Web. Das PDF des veröffentlichten Werkzeugs enthält den
+          Text, aber keinen Link.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Von den Erweiterungsmerkmalen (<xref linkend="ref-extensions"/>)
+      kennt das veröffentlichte Werkzeug <literal>min-row-height</literal>
+      und <literal>row-height</literal>. Ein Stylesheet, das ein anderes
+      deklariert, läuft ohne Meldung, und das Merkmal bleibt ohne Wirkung.
+      Dasselbe gilt für <literal>min-pre-line-spacing</literal> und
+      <literal>min-post-line-spacing</literal> und für
+      <literal>break-before: 'column</literal>. Meldet dieses Werkzeug einen
+      Fehler in den Ausdrücken eines Stylesheets, nennt es weder Datei noch
+      Zeile.</para>
+    <para>Das veröffentlichte Werkzeug genügt also, um Text zu erzeugen, und
+      für einfache PDFs: eine <literal>simple-page-sequence</literal> mit
+      Absätzen und Tabellen. Für alles andere im Benutzerhandbuch bauen Sie
+      das Werkzeug aus den Quellen (<xref linkend="install-tool-source"/>);
+      dafür genügen zwei Befehle. Die Bibliothek Dazzle.Pdf 0.14.0 auf
+      nuget.org ist auf dem neuesten Stand.</para>
+  </section>
+
+  <section xml:id="install-what-sibling">
+    <title>dazzle-net und dazzle, die Portierung nach Scaly</title>
+    <para><indexterm><primary>dazzle, die Portierung nach Scaly</primary></indexterm>Es gibt ein zweites Programm namens
+      <command>dazzle</command>, unter
+      <literal>https://github.com/rschleitzer/dazzle</literal>: dieselbe
+      Engine, portiert in die Sprache Scaly, mit einem eigenen PDF-Backend.
+      Gemeinsam sind beiden die Sprache der Stylesheets und die
+      Flow-Objekt-Klasse <literal>directory</literal>; gemeinsamen Code
+      haben sie nicht, und was sie setzen, stimmt nicht auf den Punkt genau
+      überein.</para>
+    <variablelist>
+      <varlistentry>
+        <term>Nehmen Sie dazzle-net,</term>
+        <listitem>
+          <para>wenn ein .NET-Programm das PDF selbst erzeugen soll, in
+            seinem eigenen Prozess und mit einem Paket von nuget.org; wenn
+            dieses Programm mit den Orten der Elemente auf der Seite
+            weiterarbeitet (<xref linkend="library-locations"/>); wenn das Projekt das .NET-SDK
+            ohnehin hat und ein Werkzeug in seinem Manifest weniger Mühe
+            macht als ein Programm, das zu installieren ist.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term>Nehmen Sie die Portierung nach Scaly,</term>
+        <listitem>
+          <para>wenn das Programm ohne Laufzeitumgebung auskommen soll: Es
+            wird fertig gebaut ausgeliefert, für macOS, Linux und Windows;
+            wenn RTF, TeX, MIF oder HTML geschrieben werden soll, wofür
+            dazzle-net kein Backend hat; unter Linux, wo die Portierung
+            die Schriften des Systems von selbst findet; für Fußnoten am Fuß
+            der Seite und eine Gliederung; für einen Sprachserver oder die
+            Engine in einer Webseite.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Beide Befehle heißen <command>dazzle</command>. Auf einem Rechner,
+      der beide hat, startet der, dessen Verzeichnis im
+      <envar role="system">PATH</envar> zuerst kommt. Einen Vergleich Punkt
+      für Punkt enthält <xref linkend="not-here"/>.</para>
+  </section>
+
+  <section xml:id="install-what-where">
+    <title>Quellen und Lizenz</title>
+    <para><indexterm><primary>Lizenz</primary></indexterm><indexterm><primary>Repository</primary></indexterm>Die Quellen liegen unter
+      <literal>https://github.com/rschleitzer/dazzle-net</literal> und
+      stehen unter der MIT-Lizenz (<filename>LICENSE</filename>). Für
+      OpenJade und OpenSP gilt die Lizenz der Originale.</para>
+  </section>
+</chapter>

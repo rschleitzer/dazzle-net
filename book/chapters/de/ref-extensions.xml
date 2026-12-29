@@ -1,0 +1,507 @@
+<appendix xml:id="ref-extensions">
+  <title>Erweiterungen</title>
+  <para><indexterm><primary>Erweiterung</primary></indexterm>DSSSL erlaubt einem Programm Flow-Objekt-Klassen und Merkmale, die
+    die Norm nicht kennt, jeweils mit einem öffentlichen Bezeichner als
+    Namen. dazzle-net hat acht solche Klassen, alle zum
+    Schreiben von Dateien, und neunzehn Merkmale, alle für das PDF. Dieser
+    Anhang enthält sie alle mit ihrer Deklaration; die Kapitel zeigen die
+    meisten davon im Einsatz.</para>
+
+  <section xml:id="ref-extensions-declaring">
+    <title>Eine Erweiterung deklarieren</title>
+    <para><indexterm><primary>öffentlicher Bezeichner</primary><secondary>einer Erweiterung</secondary></indexterm><indexterm><primary>Deklaration</primary></indexterm><indexterm><primary><literal>declare-characteristic</literal></primary></indexterm><indexterm><primary><literal>declare-flow-object-class</literal></primary></indexterm>Eine Erweiterung muss im Stylesheet deklariert sein, bevor sie etwas
+      bewirkt. Eine Deklaration verbindet einen Namen des Stylesheets mit
+      einem öffentlichen Bezeichner:
+      <literal>declare-flow-object-class</literal> nimmt diese beiden,
+      <literal>declare-characteristic</literal> noch ein Drittes, den
+      Anfangswert. Das Backend, das die Ausgabe schreibt, hat eine Tabelle
+      der Bezeichner, die es kennt, und die Engine schlägt den
+      deklarierten dort nach; er muss Buchstabe für Buchstabe
+      übereinstimmen. Der Name ist allein Sache des
+      Stylesheets: Jeder ist recht, der nicht zu denen der Norm gehört, und
+      der am Ende des Bezeichners ist nur der übliche.</para>
+    <programlisting language="dsssl">(declare-characteristic letter-spacing
+  "UNREGISTERED::Dazzle//Characteristic::letter-spacing" 0pt)
+(declare-characteristic wide
+  "UNREGISTERED::Dazzle//Characteristic::letter-spacing" 0pt)
+(declare-characteristic misspelt
+  "UNREGISTERED::Dazzle//Characteristic::leter-spacing" 0pt)
+
+(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 160pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    (make paragraph (literal "abcdef"))
+    (make paragraph letter-spacing: 5pt (literal "abcdef"))
+    (make paragraph wide: 5pt (literal "abcdef"))
+    (make paragraph misspelt: 5pt (literal "abcdef"))
+    (make paragraph undeclared: 5pt (literal "abcdef"))
+    (make paragraph letter-spacing: "5pt" (literal "abcdef"))))</programlisting>
+    <screen>dazzle:ref-extensions-declare.dsl:22:63:E: Invalid value for characteristic
+    letter-spacing
+[exit 0]</screen>
+    <screen>  text 40.0-70.0 y 49.9 Arial 10: "abcdef"
+  text 40.0-95.0 y 61.9 Arial 10: "a b c d e f"
+  text 40.0-95.0 y 73.9 Arial 10: "a b c d e f"
+  text 40.0-70.0 y 85.9 Arial 10: "abcdef"
+  text 40.0-70.0 y 97.9 Arial 10: "abcdef"
+  text 40.0-70.0 y 109.9 Arial 10: "abcdef"</screen>
+    <para>Die zweite und die dritte Zeile sind gesperrt, die dritte unter
+      dem anderen Namen. Die übrigen zeigen, was schiefgeht:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>öffentlicher Bezeichner</primary><secondary>falsch geschriebener</secondary></indexterm>Ein falsch geschriebener Bezeichner ist kein Fehler. Das Merkmal
+          ist dann eines, das das Programm nicht hat: Es darf angegeben
+          werden, nimmt jeden Wert an und bewirkt nichts. Bleibt eine
+          Erweiterung ohne Wirkung, ist ihr Bezeichner das Erste, was man
+          sich ansieht.</para>
+      </listitem>
+      <listitem>
+        <para>Dasselbe gilt für ein Merkmal, das gar nicht deklariert ist, und in Jade für die hier aufgeführten: Ein Stylesheet, das sie deklariert, läuft dort ohne sie.</para>
+      </listitem>
+      <listitem>
+        <para>Ein Wert der falschen Art, hier eine Zeichenkette statt einer
+          Länge, wird gemeldet, wenn das Merkmal bekannt ist, und nicht
+          verwendet.</para>
+      </listitem>
+      <listitem>
+        <para>Ist eine Flow-Objekt-Klasse nicht bekannt, ihres Bezeichners
+          wegen oder weil die Deklaration fehlt, so wird ihr Inhalt gesetzt
+          wie der einer <literal>sequence</literal>. Die Merkmale der
+          Klasse werden übergangen. Ein geerbtes Merkmal, das an ihr
+          angegeben ist, etwa <literal>font-size</literal>, gilt nur, bis
+          das nächste Flow-Objekt endet, ob es darin steht oder
+          dahinter.</para>
+      </listitem>
+      <listitem>
+        <para>Fehlt in einem <literal>declare-characteristic</literal> der
+          Anfangswert, so geht der Engine der Rest des Stylesheets
+          verloren, ohne Meldung.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>Merkmal</primary><secondary>als Erweiterung</secondary></indexterm>Jedes Erweiterungsmerkmal außer <literal>column-set</literal> wird
+      geerbt: An einem Flow-Objekt angegeben, gilt es für alles, was darin
+      steht. Der Anfangswert der Deklaration gilt für das ganze Dokument.
+      Eine Deklaration mit einem anderen als den hier gezeigten
+      Anfangswerten ist also ein Weg, einen Wert überall gelten zu lassen;
+      bei <literal>column-set</literal> bewirkt sie nichts. Im Wert eines
+      Merkmals liefert <literal>inherited-</literal> vor dem deklarierten
+      Namen den Wert von außen, wie bei den Merkmalen der Norm.</para>
+    <para>Die Tabellen der beiden Backends sind getrennt. Mit <option>-t sgml</option>
+      und <option>-t xml</option> bewirken die Merkmale nichts, und mit
+      <option>-t pdf</option> gelten die Klassen als unbekannt. Ein
+      Stylesheet darf Klassen und Merkmale deklarieren und für beide
+      Arten der Ausgabe verwendet werden. Eine Klasse ohne Inhalt aber, <literal>entity-ref</literal>,
+      <literal>empty-element</literal>, <literal>document-type</literal>
+      oder <literal>processing-instruction</literal>, setzt dann, was jedes
+      Flow-Objekt ohne Inhalt setzt: die Kinder des aktuellen
+      Elements.</para>
+  </section>
+
+  <section xml:id="ref-extensions-classes">
+    <title>Flow-Objekt-Klassen</title>
+    <para><indexterm><primary>Flow-Objekt-Klasse</primary><secondary>als Erweiterung</secondary></indexterm>Diese Klassen sind für <option>-t sgml</option> und
+      <option>-t xml</option>. Alle außer <literal>directory</literal>
+      haben die öffentlichen Bezeichner, die sie in Jade haben; Stylesheets
+      für Jade brauchen also keine Änderung. Wie die Klassen verwendet
+      werden, steht in <xref linkend="generate"/>. Die hier genannten
+      Merkmale werden nicht geerbt, und ihre Werte sind
+      Zeichenketten.</para>
+    <programlisting language="dsssl">(declare-flow-object-class directory
+  "UNREGISTERED::Dazzle//Flow Object Class::directory")
+(declare-flow-object-class entity
+  "UNREGISTERED::James Clark//Flow Object Class::entity")
+(declare-flow-object-class entity-ref
+  "UNREGISTERED::James Clark//Flow Object Class::entity-ref")
+(declare-flow-object-class element
+  "UNREGISTERED::James Clark//Flow Object Class::element")
+(declare-flow-object-class empty-element
+  "UNREGISTERED::James Clark//Flow Object Class::empty-element")
+(declare-flow-object-class document-type
+  "UNREGISTERED::James Clark//Flow Object Class::document-type")
+(declare-flow-object-class processing-instruction
+  "UNREGISTERED::James Clark//Flow Object Class::processing-instruction")
+(declare-flow-object-class formatting-instruction
+  "UNREGISTERED::James Clark//Flow Object Class::formatting-instruction")</programlisting>
+    <variablelist>
+      <varlistentry>
+        <term><literal>directory</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>directory</literal></primary></indexterm>legt das Verzeichnis <literal>path</literal> an, samt den
+            Verzeichnissen darüber, und nimmt auf, was hineingeschrieben
+            wird: <literal>system-id</literal> einer
+            <literal>entity</literal> und <literal>path</literal> eines
+            <literal>directory</literal> darin gelten von diesem
+            Verzeichnis aus.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>entity</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>entity</literal></primary></indexterm>schreibt ihren Inhalt in die Datei
+            <literal>system-id</literal>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>entity-ref</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>entity-ref</literal></primary></indexterm>schreibt eine Referenz auf die Entität
+            <literal>name</literal>. Die Klasse hat keinen Inhalt.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>element</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>element</literal></primary></indexterm>schreibt seinen Inhalt zwischen das Start-Tag und das End-Tag
+            eines Elements mit dem Namen <literal>gi</literal>. Es nimmt
+            auch <literal>attributes</literal> an, eine Liste, schreibt
+            aber keines der Attribute.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>empty-element</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>empty-element</literal></primary></indexterm>schreibt das eine Tag eines leeren Elements mit dem Namen
+            <literal>gi</literal>, für <option>-t xml</option> mit einem
+            Schrägstrich am Ende. Auch von seinen
+            <literal>attributes</literal> wird nichts geschrieben.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>document-type</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>document-type</literal></primary></indexterm>schreibt eine Dokumenttypdeklaration mit
+            <literal>name</literal>, <literal>public-id</literal> und
+            <literal>system-id</literal>, von denen die letzten beiden
+            fehlen dürfen.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>processing-instruction</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>processing-instruction</literal></primary></indexterm>schreibt eine Verarbeitungsanweisung mit dem Text
+            <literal>data</literal>, abgeschlossen, wie es SGML oder XML
+            verlangt.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>formatting-instruction</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>formatting-instruction</literal></primary></indexterm>schreibt den Text <literal>data</literal>, wie er ist, auch
+            seine Markup-Zeichen. Mit <option>-t pdf</option> setzt die
+            Klasse nichts.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Alle zusammen in einer Datei, geschrieben mit
+      <option>-t xml</option>:</para>
+    <programlisting language="dsssl">(root
+  (make directory path: "ref-extensions-made"
+    (make entity system-id: "page.xml"
+      (make document-type name: "page" system-id: "page.dtd")
+      (make processing-instruction data: "page break")
+      (make element gi: "page"
+        (literal "a &lt; b ")
+        (make entity-ref name: "who")
+        (make empty-element gi: "rule")
+        (make formatting-instruction data: "1 &lt; 2 &amp; 3")))))</programlisting>
+    <screen>&lt;!DOCTYPE page SYSTEM "page.dtd"&gt;&lt;?page break?&gt;
+&lt;page&gt;a &amp;lt; b &amp;who;&lt;rule/&gt;
+1 &lt; 2 &amp; 3&lt;/page&gt;</screen>
+  </section>
+
+  <section xml:id="ref-extensions-characteristics">
+    <title>Merkmale</title>
+    <para>Diese Merkmale sind für <option>-t pdf</option>. Hinter der Art
+      des Werts steht der Anfangswert, der in die Deklaration gehört, danach,
+      welches Flow-Objekt das Merkmal beachtet.</para>
+
+    <section xml:id="ref-extensions-text">
+      <title>Text und Zeilen</title>
+      <para>Was diese Merkmale bewirken, zeigen <xref linkend="text-letters"/> und <xref linkend="text-spacing-font"/>.</para>
+      <programlisting language="dsssl">(declare-characteristic letter-spacing
+  "UNREGISTERED::Dazzle//Characteristic::letter-spacing" 0pt)
+(declare-characteristic text-line-height
+  "UNREGISTERED::Dazzle//Characteristic::text-line-height" 0pt)
+(declare-characteristic text-descent
+  "UNREGISTERED::Dazzle//Characteristic::text-descent" 0pt)
+(declare-characteristic line-height-factor
+  "UNREGISTERED::Dazzle//Characteristic::line-height-factor" 0)</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>letter-spacing</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>letter-spacing</literal></primary></indexterm>eine Länge, 0pt; beachtet vom Text. Der Abstand, der hinter jedem Zeichen hinzukommt, auch hinter einem Leerzeichen und hinter dem letzten Zeichen. Eine negative Länge macht den Text schmaler.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>text-line-height</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>text-line-height</literal></primary></indexterm>eine Länge, 0pt; beachtet vom Text. Die Höhe, die dieser Text in einer Zeile braucht, anstelle der Höhe, die seine Schrift angibt; bei 0pt gilt die der Schrift. Sie zählt, wenn <literal>min-leading</literal> eine Länge ist oder <literal>line-height-factor</literal> nicht 0 ist.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>text-descent</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>text-descent</literal></primary></indexterm>eine Länge, 0pt; beachtet vom Text. Wie weit dieser Text unter die Grundlinie reichen muss, anstelle dessen, was seine Schrift angibt; bei 0pt gilt der Wert der Schrift.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>line-height-factor</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>line-height-factor</literal></primary></indexterm>eine ganze Zahl, 0; beachtet vom Absatz. In Tausendsteln: Die Höhe jeder Zeile ergibt sich aus der Höhe, die ihr eigener Text braucht, multipliziert mit diesem Faktor, und was über den Bedarf des Texts hinausgeht, liegt unter der Grundlinie. <literal>line-spacing</literal>, <literal>min-leading</literal>, <literal>min-pre-line-spacing</literal> und <literal>min-post-line-spacing</literal> zählen dann nicht. 0 schaltet das Merkmal aus.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+    </section>
+
+    <section xml:id="ref-extensions-justify">
+      <title>Zeilen im Blocksatz</title>
+      <para>Mit diesen Merkmalen nimmt eine Zeile im Blocksatz ein Wort mehr auf und verengt dafür ihre Wortzwischenräume (<xref linkend="text-squeeze"/>). Sie zählen nur bei <literal>quadding: 'justify</literal>.</para>
+      <programlisting language="dsssl">(declare-characteristic justify-squeeze
+  "UNREGISTERED::Dazzle//Characteristic::justify-squeeze" 0)
+(declare-characteristic justify-squeeze-word
+  "UNREGISTERED::Dazzle//Characteristic::justify-squeeze-word" 0)
+(declare-characteristic justify-squeeze-hyphen
+  "UNREGISTERED::Dazzle//Characteristic::justify-squeeze-hyphen" 0)</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>justify-squeeze</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>justify-squeeze</literal></primary></indexterm>eine ganze Zahl, 0; beachtet vom Absatz. Wie viel von seiner Breite jeder Wortzwischenraum abgeben darf, in Tausendsteln. Bei 0 wird keine Zeile verdichtet, gleich was die anderen beiden angeben.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>justify-squeeze-word</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>justify-squeeze-word</literal></primary></indexterm>eine ganze Zahl, 0; beachtet vom Absatz. Die Zeile gibt insgesamt höchstens so viele Tausendstel des Worts ab, das nicht hineinpasst, gemessen mit dem Wortzwischenraum davor. 0 heißt: keine solche Grenze.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>justify-squeeze-hyphen</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>justify-squeeze-hyphen</literal></primary></indexterm>eine ganze Zahl, 0; beachtet vom Absatz. An einem weichen Trennzeichen gibt die Zeile höchstens so viele Tausendstel der Silbe vor dem Trennstrich ab, und zwar von der zweiten Silbe eines Worts an. 0 heißt: keine solche Grenze.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+    </section>
+
+    <section xml:id="ref-extensions-hyphenation">
+      <title>Silbentrennung</title>
+      <para>Innerhalb eines Worts endet eine Zeile nur an einem weichen Trennzeichen, und diese Merkmale sagen, wann sie es darf (<xref linkend="text-hyphenation"/>). <literal>hyphenation-ladder-count</literal>, das zu ihnen gehört, ist ein Merkmal der Norm und wird nicht deklariert.</para>
+      <programlisting language="dsssl">(declare-characteristic hyphenation-zone
+  "UNREGISTERED::Dazzle//Characteristic::hyphenation-zone" 0pt)
+(declare-characteristic hyphenation-zone-space?
+  "UNREGISTERED::Dazzle//Characteristic::hyphenation-zone-space?" #f)
+(declare-characteristic hyphenation-zone-indent?
+  "UNREGISTERED::Dazzle//Characteristic::hyphenation-zone-indent?" #f)
+(declare-characteristic hyphenation-stretch
+  "UNREGISTERED::Dazzle//Characteristic::hyphenation-stretch" 0)
+(declare-characteristic hyphenation-next-char?
+  "UNREGISTERED::Dazzle//Characteristic::hyphenation-next-char?" #f)</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>hyphenation-zone</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-zone</literal></primary></indexterm>eine Länge, 0pt; beachtet vom Absatz. Ein Wort wird nur getrennt, wenn in der Zeile mehr Platz als diese Länge übrig ist, gemessen von der Stelle, an der das Wort beginnen würde. 0pt heißt: keine solche Grenze.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>hyphenation-zone-space?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-zone-space?</literal></primary></indexterm>ein Wahrheitswert, <literal>#f</literal>; beachtet vom Absatz. Mit <literal>#t</literal> beginnt der Platz für <literal>hyphenation-zone</literal> am Ende des Worts davor, der Wortzwischenraum zählt also mit.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>hyphenation-zone-indent?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-zone-indent?</literal></primary></indexterm>ein Wahrheitswert, <literal>#f</literal>; beachtet vom Absatz. Mit <literal>#t</literal> wird der Einzug der Zeile, bei einer ersten Zeile samt deren eigenem Einzug, zu diesem Platz hinzugezählt.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>hyphenation-stretch</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-stretch</literal></primary></indexterm>eine ganze Zahl, 0; beachtet vom Absatz. In einem Absatz im Blocksatz und anstelle der Trennzone: Ein Wort wird nur getrennt, wenn die Zeile ohne das Wort jeden Wortzwischenraum um mehr als so viele Tausendstel eines Wortzwischenraums dehnen würde. 0 heißt: keine solche Grenze.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>hyphenation-next-char?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>hyphenation-next-char?</literal></primary></indexterm>ein Wahrheitswert, <literal>#f</literal>; beachtet vom Absatz. Mit <literal>#t</literal> wird ein Wort nur getrennt, wenn auch das Zeichen hinter dem weichen Trennzeichen, an die Stelle des Trennstrichs gesetzt, noch in die Zeile passen würde.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+      <para>Die beiden Merkmale, die den Platz verändern, jeweils ein
+        Absatz ohne das Merkmal und einer damit. Die Zeilen sind 95 Punkt breit; <quote>a word</quote> und der
+        Wortzwischenraum dahinter lassen 62,2 Punkt übrig, mit dem
+        Wortzwischenraum sind es 65 Punkt. Die letzten beiden Absätze sind
+        um 5 Punkt eingezogen, dort bleiben 57,2 Punkt. Ein Wort, das eine
+        Zeile beginnt, wird in jedem Fall getrennt:</para>
+      <programlisting language="dsssl">    (make display-group break-before: 'page end-indent: 125pt
+      (make paragraph hyphenation-zone: 63pt words)
+      (make paragraph hyphenation-zone: 63pt hyphenation-zone-space?: #t words)
+      (make paragraph start-indent: 5pt hyphenation-zone: 60pt words)
+      (make paragraph start-indent: 5pt
+        hyphenation-zone: 60pt hyphenation-zone-indent?: #t words))))</programlisting>
+      <screen>  text 40.0-70.0 y 49.9 Arial 10: "a word"
+  text 40.0-132.8 y 61.9 Arial 10: "incomprehensibilities"
+  text 40.0-133.9 y 73.9 Arial 10: "a word incomprehen-"
+  text 40.0-75.0 y 85.9 Arial 10: "sibilities"
+  text 45.0-75.0 y 97.9 Arial 10: "a word"
+  text 45.0-125.6 y 109.9 Arial 10: "incomprehensibili-"
+  text 45.0-60.5 y 121.9 Arial 10: "ties"
+  text 45.0-122.3 y 133.9 Arial 10: "a word incompre-"
+  text 45.0-96.7 y 145.9 Arial 10: "hensibilities"</screen>
+    </section>
+
+    <section xml:id="ref-extensions-graphic">
+      <title>Eine Grafik in einer Zeile</title>
+      <para>Wie eine Grafik in einer Zeile steht, sagt <xref linkend="tables-graphics-inline"/>.</para>
+      <programlisting language="dsssl">(declare-characteristic grows-line?
+  "UNREGISTERED::Dazzle//Characteristic::grows-line?" #t)</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>grows-line?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>grows-line?</literal></primary></indexterm>ein Wahrheitswert, <literal>#t</literal>; beachtet von einer <literal>external-graphic</literal>, die nicht abgesetzt ist. Ob die Grafik ihre Zeile höher macht, wenn sie nicht hineinpasst. Mit <literal>#f</literal> bleibt die Zeile so hoch, wie ihr Text es verlangt, und die Grafik ragt über sie hinaus.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+    </section>
+
+    <section xml:id="ref-extensions-rows">
+      <title>Tabellenzeilen</title>
+      <para>Die Norm hat keine Höhe für eine Tabellenzeile (<xref linkend="tables-heights"/>).</para>
+      <programlisting language="dsssl">(declare-characteristic min-row-height
+  "UNREGISTERED::Dazzle//Characteristic::min-row-height" 0pt)
+(declare-characteristic row-height
+  "UNREGISTERED::Dazzle//Characteristic::row-height" 0pt)</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>min-row-height</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>min-row-height</literal></primary></indexterm>eine Länge, 0pt; beachtet von den Zellen der Tabellenzeile. Die Tabellenzeile ist mindestens so hoch. Eine Tabelle in einer Zelle erbt die Höhe (<xref linkend="tables-nested"/>).</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>row-height</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>row-height</literal></primary></indexterm>eine Länge, 0pt; beachtet von den Zellen der Tabellenzeile. Die Tabellenzeile ist genau so hoch, und <literal>min-row-height</literal> zählt nicht; was darin höher ist, ragt über ihre Unterkante hinaus. Bei 0pt ist sie so hoch, wie die Zellen es verlangen.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+    </section>
+
+    <section xml:id="ref-extensions-deprecated">
+      <title>Veraltet: Spalten und Ränder der ersten Seite</title>
+      <para><indexterm><primary>veraltetes Merkmal</primary></indexterm>Diese vier Merkmale sind älter als die Seitenmodelle und gelten als
+        veraltet: Eine <literal>column-set-sequence</literal> und eine
+        <literal>page-sequence</literal> leisten mit den Begriffen der Norm
+        dasselbe (<xref linkend="pages-columns"/>,
+        <xref linkend="pages-models"/>). Die vier wirken noch; ein neues
+        Stylesheet verwendet sie nicht.</para>
+      <programlisting language="dsssl">(declare-characteristic column-set
+  "UNREGISTERED::Dazzle//Characteristic::column-set" "")
+(declare-characteristic balance-columns?
+  "UNREGISTERED::Dazzle//Characteristic::balance-columns?" #f)
+(declare-characteristic first-page-top-margin
+  "UNREGISTERED::Dazzle//Characteristic::first-page-top-margin" 0pt)
+(declare-characteristic first-page-bottom-margin
+  "UNREGISTERED::Dazzle//Characteristic::first-page-bottom-margin" 0pt)</programlisting>
+      <variablelist>
+        <varlistentry>
+          <term><literal>column-set</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>column-set</literal></primary></indexterm>eine Zeichenkette, <literal>""</literal>; beachtet von der <literal>display-group</literal>, an der es angegeben ist, nicht von den Gruppen darin. Die Spalten, in denen die Gruppe ihren Inhalt setzt, als Zahlen in Punkt: wo die erste Spalte beginnt, von der linken Kante des Satzspiegels aus, und ihre Breite, dann für jede weitere Spalte der Zwischenraum davor und ihre Breite. Eine einzelne Spalte macht den Text nur schmaler. Eine Zeichenkette, die nicht aus Paaren von Zahlen besteht oder eine Spalte ohne Breite enthält, ergibt keine Spalten; auch eine Gruppe in einem Spaltensatz, in einer Tabellenzelle, in einer Kopf- oder in einer Fußzeile hat keine.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>balance-columns?</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>balance-columns?</literal></primary></indexterm>ein Wahrheitswert, <literal>#f</literal>; beachtet von derselben <literal>display-group</literal>. Mit <literal>#t</literal> werden die Spalten auf der letzten Seite des Spaltensatzes ungefähr gleich lang, wie mit <literal>balance?</literal> in einem Spaltensatzmodell.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>first-page-top-margin</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>first-page-top-margin</literal></primary></indexterm>eine Länge, 0pt; beachtet von der <literal>simple-page-sequence</literal>. Der obere Rand der ersten Seite der Seitenfolge; bei 0pt ist er wie auf den übrigen. Die Kopfzeile behält die Stelle, die <literal>top-margin</literal> ihr gibt.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term><literal>first-page-bottom-margin</literal></term>
+          <listitem>
+            <para><indexterm><primary><literal>first-page-bottom-margin</literal></primary></indexterm>eine Länge, 0pt; beachtet von der <literal>simple-page-sequence</literal>. Dasselbe für den unteren Rand und die Fußzeile.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+      <para>Eine erste Seite, die 50 Punkt tiefer beginnt als die übrigen,
+        fünf Zeilen in zwei Spalten und eine einzelne Spalte mit einem
+        Versatz:</para>
+      <programlisting language="dsssl">(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    first-page-top-margin: 90pt first-page-bottom-margin: 60pt
+    (line "the first page")
+    (make display-group break-before: 'page
+      column-set: "0 100 20 100" balance-columns?: #t
+      (line "one") (line "two") (line "three") (line "four") (line "five"))
+    (make display-group column-set: "30 160" space-before: 6pt
+      (line "one column, 30pt further in"))</programlisting>
+      <screen>pages 3
+font Arial
+page 1: 300.0 x 200.0
+  text 40.0-97.8 y 99.9 Arial 10: "the first page"
+page 2: 300.0 x 200.0
+  text 40.0-56.7 y 49.9 Arial 10: "one"
+  text 40.0-55.5 y 61.9 Arial 10: "two"
+  text 40.0-62.8 y 73.9 Arial 10: "three"
+  text 160.0-177.2 y 49.9 Arial 10: "four"
+  text 160.0-175.6 y 61.9 Arial 10: "five"
+  text 70.0-189.0 y 91.9 Arial 10: "one column, 30pt further in"</screen>
+    </section>
+  </section>
+
+  <section xml:id="ref-extensions-procedures">
+    <title>Prozeduren</title>
+    <para><indexterm><primary>externe Prozedur</primary></indexterm><indexterm><primary><literal>external-procedure</literal></primary></indexterm>Eine Prozedur, die über die Norm hinausgeht, wird nicht deklariert,
+      sondern angefordert: <literal>(external-procedure "...")</literal>
+      liefert die Prozedur mit diesem öffentlichen Bezeichner und
+      <literal>#f</literal> für eine, die die Engine nicht hat. Sie hat
+      fünf, jede unter
+      <literal>UNREGISTERED::James Clark//Procedure::</literal> und ihrem
+      Namen:</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>if-first-page</literal>, <literal>if-front-page</literal></term>
+        <listitem>
+          <para>wählen in einer Kopf- oder Fußzeile zwischen zwei Sosofos
+            (<xref linkend="pages-headers"/>).</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>all-element-number</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>all-element-number</literal></primary></indexterm>die Nummer des aktuellen Elements unter allen Elementen des
+            Dokuments, gezählt von 1 an.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>read-entity</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>read-entity</literal></primary></indexterm>der Text einer Datei, die ihr Argument nennt, als
+            Zeichenkette. Nur der Befehl hat diese Prozedur: Ruft ein
+            Programm sie über die Bibliothek auf, liefert sie
+            nichts.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>debug</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>debug</literal></primary></indexterm>gibt ihr Argument zurück. In Jade gibt sie es auch aus; hier
+            gibt sie nichts aus.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+  </section>
+</appendix>

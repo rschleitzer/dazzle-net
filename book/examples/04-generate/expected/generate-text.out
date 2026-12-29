@@ -1,0 +1,16 @@
+SGML:
+== generate-text-1.txt
+Fish &amp; chipsFriday is fish day.
+Come <em>early</em>
+.
+== generate-text-2.txt
+Fish & chipsFriday is fish day.
+Come early.
+XML:
+== generate-text-1.txt
+Fish &amp; chipsFriday is fish day.Come 
+<em>early</em>
+.
+== generate-text-2.txt
+Fish & chipsFriday is fish day.
+Come early.

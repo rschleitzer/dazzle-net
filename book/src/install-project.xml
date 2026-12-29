@@ -1,0 +1,168 @@
+<chapter xml:id="install-project">
+  <title>The Library in a Project</title>
+  <para>The package Dazzle.Pdf puts the PDF backend into a program of
+    your own. The program names a document, a stylesheet and a file; the
+    parser, the style engine and the page layout run in its
+    process.</para>
+
+  <section xml:id="install-project-add">
+    <title>Adding the Package</title>
+    <para><indexterm><primary>Dazzle.Pdf</primary></indexterm><indexterm><primary>package</primary><secondary>in a project</secondary></indexterm>The project's target is <literal>net10.0</literal> or later.
+      In its directory:</para>
+    <programlisting language="sh">dotnet add package Dazzle.Pdf</programlisting>
+    <para>writes this line into the project file, with the newest version
+      nuget.org has. It can be written by hand as well:</para>
+    <programlisting language="xml">@@lines 01-install/install-project.out 1 1@@</programlisting>
+    <para><indexterm><primary><classname>DssslProcessor</classname></primary></indexterm>OpenJade, OpenSP and PDFsharp come along by themselves. The
+      namespace is <literal>Dazzle.Pdf</literal>, and what a program calls
+      is the class <classname>DssslProcessor</classname>
+      (<xref linkend="library"/>).</para>
+  </section>
+
+  <section xml:id="install-project-first">
+    <title>A First Program</title>
+    <para>With the document and the stylesheet of
+      <xref linkend="install-tool-check"/> in the directory the program
+      is started in:</para>
+    <programlisting language="csharp">@@file 01-install/install-program.cs@@</programlisting>
+    <screen>@@exp 01-install/install-program.out@@</screen>
+    <para><command>dotnet run</command> builds it and runs it. The library
+      is given the XML document alone: it adds the declaration
+      <filename role="made">xml.dcl</filename> by itself. The program looks
+      at the length of the file for a reason: there are errors that leave
+      an empty file and throw nothing;
+      <xref linkend="install-project-sgml"/> has one of them.</para>
+  </section>
+
+  <section xml:id="install-project-file">
+    <title>A Program of One File</title>
+    <para><indexterm><primary>file-based program</primary></indexterm>The SDK 10 runs a single C# file without a project. The package is
+      named in the file:</para>
+    <programlisting language="csharp">@@file 01-install/install-file.txt@@</programlisting>
+    <para>With the file saved as
+      <filename role="made">letter.cs</filename>:</para>
+    <programlisting language="sh">dotnet run letter.cs</programlisting>
+    <screen>@@exp 01-install/install-file.out@@</screen>
+    <para><indexterm><primary><literal>PublishAot</literal></primary></indexterm>The second line switches off the compilation to native code,
+      which is on by default for a program of one file. Without the line
+      <command>dotnet run</command> works too, with the warning NU1903
+      (<xref linkend="install-tool-warnings"/>); but what
+      <command>dotnet publish letter.cs</command> makes writes an empty
+      PDF, for the reason given in
+      <xref linkend="install-project-single"/>.</para>
+  </section>
+
+  <section xml:id="install-project-sgml">
+    <title>The Directory sgml Goes Along</title>
+    <para><indexterm><primary>directory <filename role="made">sgml</filename></primary><secondary>of a program</secondary></indexterm><indexterm><primary>deploying a program</primary></indexterm>The package brings six files that are not code. A build lays them
+      into <filename role="made">sgml</filename> beside the program, and
+      <command>dotnet publish</command> takes them along. After a build
+      and a publication of the program above,
+      <filename role="made">sgml</filename> holds:</para>
+    <screen>@@lines 01-install/install-project.out 3 8@@</screen>
+    <para>and the published directory, the libraries aside:</para>
+    <screen>@@lines 01-install/install-project.out 9 14@@</screen>
+    <para>Deploy the directory as a whole. Without
+      <filename role="made">sgml</filename> the program runs and throws
+      nothing, and its PDF is empty. This program asks for a catalog that
+      does not exist, which comes to the same:</para>
+    <programlisting language="csharp">@@file 01-install/install-missing.cs@@</programlisting>
+    <screen>@@exp 01-install/install-missing.out@@</screen>
+    <para><indexterm><primary>catalog</primary></indexterm>The last line of the program is the check that is worth making when
+      a program starts:
+      <methodname>DssslProcessor.BundledCatalogPath</methodname> says
+      where the library looks.</para>
+  </section>
+
+  <section xml:id="install-project-transitive">
+    <title>A Library Between the Program and Dazzle.Pdf</title>
+    <para><indexterm><primary>transitive reference</primary></indexterm>Often it is a library of yours that refers to Dazzle.Pdf, and the
+      program refers to the library. If it does so as a project, with
+      <literal>ProjectReference</literal>, the directory
+      <filename role="made">sgml</filename> reaches the program, in a
+      build and in a publication. If the library is a
+      <emphasis>package</emphasis>, the assemblies reach the program and
+      the directory does not: NuGet does not pass content files on, unless
+      it is told to. The program then writes an empty file:</para>
+    <screen>@@lines 01-install/install-transitive.out 1 3@@</screen>
+    <para><indexterm><primary><literal>PrivateAssets</literal></primary></indexterm>Two things mend it. The library says in its project file that
+      nothing of the reference is private to it, and is packed
+      again:</para>
+    <programlisting language="xml">@@lines 01-install/install-transitive.out 5 5@@</programlisting>
+    <screen>@@lines 01-install/install-transitive.out 6 7@@</screen>
+    <para>Or, where the library is not yours to change, the program refers
+      to Dazzle.Pdf itself, beside the library.</para>
+  </section>
+
+  <section xml:id="install-project-single">
+    <title>One File, and Native Code</title>
+    <para><indexterm significance="preferred"><primary><literal>PublishSingleFile</literal></primary></indexterm><indexterm significance="preferred"><primary>native compilation</primary></indexterm>With <literal>PublishSingleFile</literal> or
+      <literal>PublishAot</literal> the assemblies become part of the
+      program and have no place of their own any more. The library, which
+      looks beside its assembly, then looks for
+      <filename role="made">sgml/catalog</filename> in the directory the
+      program is started in, and the build warns of it with IL3000.
+      The directory <filename role="made">sgml</filename> itself is still
+      laid beside the program. Say where it is:</para>
+    <programlisting language="csharp">@@file 01-install/install-catalog.cs@@</programlisting>
+    <para>The program of <xref linkend="install-project-first"/> and this
+      one, each published in both ways and run:</para>
+    <screen>@@exp 01-install/install-single.out@@</screen>
+    <para>The same line does no harm in an ordinary build.</para>
+  </section>
+
+  <section xml:id="install-project-both">
+    <title>Dazzle and Dazzle.Pdf Together</title>
+    <para><indexterm><primary>Dazzle (package)</primary></indexterm><indexterm><primary>OpenJade</primary></indexterm>The package Dazzle is built against OpenJade 1.3.6, Dazzle.Pdf
+      against 1.6.1. A project with Dazzle alone, and the same project
+      after Dazzle.Pdf was added, resolve to:</para>
+    <screen>@@exp 01-install/install-both.out@@</screen>
+    <para>A program has one OpenJade, and NuGet takes the higher version,
+      without a warning. That is in order: the tool is put together in the
+      same way, with the backend for text running on 1.6.1. A project with
+      Dazzle alone has the older engine, 1.3.6, unless it refers to
+      OpenJade 1.6.1 itself. Its assembly is called
+      <literal>Dazzle.Core</literal> and its namespace
+      <literal>Dazzle</literal>. It brings no directory
+      <filename role="made">sgml</filename>.</para>
+  </section>
+
+  <section xml:id="install-project-checkout">
+    <title>Building Against Sources</title>
+    <para><indexterm><primary>building against a checkout</primary></indexterm>To try a change to dazzle-net in a program, refer to the project in
+      place of the package; the directory
+      <filename role="made">sgml</filename> comes along here
+      too:</para>
+    <programlisting language="xml">&lt;ProjectReference Include="../dazzle-net/src/pdf/Dazzle.Pdf.csproj" /></programlisting>
+    <para><indexterm><primary><literal>OpenJadeSource</literal></primary></indexterm>The engine can be taken from sources as well.
+      <filename>src/pdf/Dazzle.Pdf.csproj</filename> knows a property,
+      <literal>OpenJadeSource</literal>, that names a checkout of
+      <literal>https://github.com/rschleitzer/openjade-net</literal>; its
+      projects <literal>src/OpenSP/OpenSP.csproj</literal> and
+      <literal>src/OpenJade/OpenJade.csproj</literal> then stand in for
+      the two packages:</para>
+    <programlisting language="sh">dotnet build src/pdf/Dazzle.Pdf.csproj -p:OpenJadeSource=$PWD/../openjade-net</programlisting>
+    <para>Give the path in full: a relative one counts from
+      <filename>src/pdf/</filename>, not from the directory the command is
+      given in. A wrong one shows as the warning MSB9008, <quote>the
+      referenced project ... does not exist</quote>, followed by errors
+      about types that are not found.
+      <xref linkend="dev-packages"/> says more.</para>
+  </section>
+
+  <section xml:id="install-project-update">
+    <title>Updating and Removing</title>
+    <para><indexterm><primary>package</primary><secondary>updating and removing it</secondary></indexterm><indexterm><primary>updating</primary></indexterm><indexterm><primary>uninstalling</primary></indexterm><command>dotnet add package Dazzle.Pdf</command> once more raises
+      the reference to the newest version;
+      <command>dotnet list package --outdated</command> says whether there
+      is one. The version decides how pages come out: a new one may break a
+      line or a page elsewhere, and NuGet takes the version the
+      reference names, so nothing changes until you raise it -- or until
+      another package of the project asks for a higher one.
+      <command>dotnet remove package Dazzle.Pdf</command> takes it out; a
+      directory <filename role="made">sgml</filename> from an earlier build
+      stays in the output directory, and
+      <command>dotnet clean</command> leaves it there too: delete it by
+      hand.</para>
+  </section>
+</chapter>

@@ -1,0 +1,10 @@
+pages 2
+font Arial
+page 1: 200.0 x 108.0
+  text 20.0-31.1 y 43.9 Arial 10: "26"
+  text 110.0-121.1 y 57.9 Arial 10: "40"
+  text 110.0-121.1 y 77.9 Arial 10: "20"
+page 2: 200.0 x 108.0
+  text 20.0-31.1 y 43.9 Arial 10: "26"
+  text 20.0-31.1 y 83.9 Arial 10: "40"
+  text 110.0-121.1 y 47.9 Arial 10: "30"

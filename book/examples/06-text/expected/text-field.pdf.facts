@@ -1,0 +1,9 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-55.6 y 29.9 Arial 10: "a"
+  text 90.0-120.0 y 29.9 Arial 10: "behind"
+  text 67.2-72.8 y 41.9 Arial 10: "a"
+  text 90.0-120.0 y 41.9 Arial 10: "behind"
+  text 84.4-120.0 y 53.9 Arial 10: "abehind"
+  text 50.0-160.1 y 65.9 Arial 10: "wider than its fieldbehind"

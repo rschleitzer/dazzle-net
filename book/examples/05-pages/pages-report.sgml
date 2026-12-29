@@ -1,0 +1,15 @@
+<!DOCTYPE report [
+<!ELEMENT report  - - (chapter+)>
+<!ELEMENT chapter - - (title, para+)>
+<!ATTLIST chapter id ID #IMPLIED>
+<!ELEMENT (title|para) - - (#PCDATA)>
+]>
+<report>
+<chapter id="tides"><title>Tides</title>
+<para>The sea rises and falls twice a day.</para>
+<para>The moon draws it.</para></chapter>
+<chapter id="harbours"><title>Harbours</title>
+<para>A harbour is deep or it is dry.</para></chapter>
+<chapter id="ships"><title>Ships</title>
+<para>A ship waits for the tide.</para></chapter>
+</report>

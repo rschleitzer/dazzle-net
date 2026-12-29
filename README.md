@@ -6,8 +6,17 @@ style engine — the C# port of James Clark's original — and adds two things
 the original does not have: a flow object class for writing whole directory
 trees, and a PDF backend.
 
-What the packages add to DSSSL, where they read the standard where it leaves room, and which of its
-optional parts they have, is described in [`docs/dazzle.xml`](docs/dazzle.xml) (DocBook).
+## The books
+
+*The dazzle-net Book* is three handbooks, in English and German, to read at
+[scaly.io](https://scaly.io/dazzle-net/book/) and as PDF: **Installation**, the
+**User's Guide** (the command line, generating files, pages, text, tables,
+DocBook, the library; appendices with every flow object class, characteristic
+and extension, and what is not here) and the **Developer's Guide**. The
+stylesheets and programs they show, and what these print and set, are run and
+compared again by `book/examples/run.sh`. Their sources are in `book/`;
+[`book/README.md`](https://github.com/rschleitzer/dazzle-net/blob/main/book/README.md)
+says how they are set.
 
 ## Packages
 
@@ -24,19 +33,27 @@ All target .NET 10.
 ```
 dotnet tool install -g Dazzle.Cli
 
-dazzle -t pdf -o book.pdf -d stylesheet.dsl document.xml
+dazzle -t pdf -o letter.pdf -d letter.dsl letter.sgml
 ```
 
-```
-Usage: dazzle [options] DSSSL-spec document
-  -t type    Output type (sgml, xml, pdf)
-  -o file    Output file
-  -d spec    DSSSL specification
-  -V var     Define variable
-  -c catalog Use SGML catalog
-```
+| Option | |
+|---|---|
+| `-t type` | what is written: `sgml` (without the option), `xml` or `pdf` |
+| `-o file` | the PDF, `output.pdf` without it; nothing with the other two, whose files the stylesheet names |
+| `-d file` | the stylesheet; without it the document's name with `.dsl` |
+| `-c catalog` | an SGML catalog, after the one that comes with the tool |
 
-The DTDs of the DSSSL architecture and a catalog for them come with the tool.
+An XML document wants the SGML declaration for XML before it, `xml.dcl` from
+the tool's `sgml` directory: `dazzle -t pdf -d letter.dsl .../sgml/xml.dcl
+letter.xml`. Files are read as ISO 8859-1 unless the environment says
+`SP_ENCODING=utf-8`. The DTDs of the DSSSL architecture and a catalog for them
+come with the tool. An error in the stylesheet is told on the standard error
+and leaves the exit status 0. `-V` is taken and has no effect.
+
+The tool on nuget.org, Dazzle.Cli 0.2.0, was packed with Dazzle.Pdf 0.2.0:
+page models, links and most of the extension characteristics below are in the
+library and in a tool built from this repository, not in that one. The book
+*Installation* says how to build and install it.
 
 ## Generating files: the `directory` flow object class
 
@@ -68,14 +85,17 @@ broken into lines, tables are set row by row, and the flow object tree is laid
 out twice so that `current-node-page-number-sosofo` knows its page. It sets
 simple page sequences with headers and footers, page sequences and column sets
 of the full page model (below), paragraphs and
-`paragraph-break`, display groups, boxes, line fields, leaders, `score`, rules,
-external graphics and tables (spanned columns and rows, borders of the table
+`paragraph-break`, display groups, boxes (their content, no border), line fields, leaders, `score`, rules,
+external graphics, links to addresses outside the document and tables (spanned columns and rows, borders of the table
 and its cells, header rows again on every page, tables in cells) — enough to set
 a book with the DocBook print stylesheets.
 
-An error in the stylesheet fails the run (`DssslProcessingException`, with the
-place in the stylesheet), and so does what the backend cannot set although the
-language allows it.
+From the library, an error the engine finds in the stylesheet fails the run
+(`DssslProcessingException`, with the file and a line, which is mostly not that
+of the mistake but the end of the expression or of the stylesheet), and so does
+what the backend cannot set although the language allows it. Not everything is
+found: a name nobody defined, a characteristic nobody knows and a missing
+parenthesis pass without a message.
 
 The characteristics mean what ISO/IEC 10179 says, as the RTF backend of Jade has
 them:
@@ -96,7 +116,7 @@ them:
   area — the top of a page, a table cell;
 - the cell margins are the distance between the edges of a cell and its content;
 - `score` draws its line after (`'after`), through or before the text, or at a
-  length below it, over the spaces only with `score-spaces?: #t`;
+  length below it, over the spaces too unless `score-spaces?: #f`;
 - `input-whitespace-treatment: 'preserve` keeps every space, and where `lines:`
   wraps a line still breaks at them; the spaces where a line is broken for its
   width stay at the end of that line, as XSL's `suppress-at-line-break` has it,
@@ -108,7 +128,8 @@ them:
 - an external graphic takes its `scale`: `'max-uniform` (the initial value) the
   largest uniform scale within `max-width` and `max-height`, `'max` each direction
   on its own, numbers as they are; a graphic may overflow its line;
-- a line field in a `score` is scored over its whole width;
+- a line field in a `score` is scored as far as its text goes, one that is
+  empty or has its text at its end over its whole width;
 - the backgrounds of table cells lie under the contents and borders of every
   table on the page;
 - a line breaks only once it holds something: a first word wider than the line
@@ -116,12 +137,12 @@ them:
   are in different runs;
 - `break-before: 'column` and `break-after: 'column` go on in the next column of
   a column set (below), and outside one on a new page;
-- a table row is as high as its cells ask: the style of a `table-row` reaches the
-  backend with its cells, and a table in a cell does not take on the height of
-  the row around it.
+- a table row is as high as its cells ask, and `min-row-height` and `row-height`
+  (below) are inherited: a table in a cell has the height of the row around it
+  for its own rows, unless it says 0pt.
 
-One deviation: the initial `input-whitespace-treatment` is `'collapse`, not
-`'preserve`.
+Two deviations: the initial `input-whitespace-treatment` is `'collapse`, not
+`'preserve`, and the initial `score-spaces?` is `#t`, not `#f`.
 
 Header and footer parts are set as blocks across the width of the page body,
 `center-` and `right-` parts aligned to the middle and the end; they stand at
@@ -129,7 +150,11 @@ Header and footer parts are set as blocks across the width of the page body,
 and without these in the middle of the margin.
 
 The fonts come from PDFsharp's font resolver: the one the program sets in
-`GlobalFontSettings.FontResolver`, else the system's fonts.
+`GlobalFontSettings.FontResolver`; else, on Windows, the six families PDFsharp
+finds there itself, and on macOS the `.ttf` files of the font directories, by
+their names. A family that is not found is set in Arial without a message. On
+Linux those directories do not exist: a program there brings a resolver, or the
+machine gets fonts in `/Library/Fonts`.
 
 From a program:
 
@@ -141,13 +166,14 @@ DssslProcessor.GeneratePdf("document.xml", "stylesheet.dsl", "document.pdf");
 byte[] pdf = DssslProcessor.GeneratePdfBytes("document.xml", "stylesheet.dsl");
 ```
 
-A third overload writes to a `Stream`. All take an optional path to an SGML
+A third overload writes to a `Stream` that can seek. All take an optional path to an SGML
 catalog; without one the bundled catalog is used.
 
 `GeneratePdfWithLocations` also says where the elements that have an ID (an
 attribute declared `ID` in the document's DTD) begin: the page, counted from 1,
-and the top left of the element's first line, or of the content of its table
-cell, in points from the top left of the page. A program that draws on the PDF
+and the top of the element's first line, or of the content of its table cell,
+at the left edge of the area it stands in (an indent is not counted), in points
+from the top left of the page. A program that draws on the PDF
 afterwards can place things relative to an element, the way word processors
 anchor a frame to a paragraph:
 
@@ -158,7 +184,8 @@ PdfElementLocation where = result.Locations["intro"];   // where.Page, where.X, 
 
 The locations come from the marks the backend sets for every element processed
 in the initial processing mode, the same marks `current-node-page-number-sosofo`
-reads; an element processed only in a named mode has none. The top of a first
+reads; an element processed only in a named mode has none, and as
+a rule neither has one whose own rule makes a page sequence. The top of a first
 line is below the element's `space-before`.
 
 ### The full page model
@@ -173,7 +200,8 @@ page takes the k-th initial model, the pages after them go round the repeat
 models. `column-set-sequence` takes `column-set-model` and the display
 characteristics; its content flows down a column into the next, from the last
 into the first column of the next page, and the set ends below its longest
-column. Everything else of the page model is an error where it is written.
+column. Most else of the page model is an error. A `simple-page-sequence` and a
+`page-sequence` may stand in one document.
 
 ```scheme
 (define-page-model first
@@ -194,8 +222,9 @@ column. Everything else of the page model is an error where it is written.
                    (process-children)))
 ```
 
-A column-set-sequence in a table cell, a header or a footer, and `span` other
-than 1 in a column set, are errors.
+A column-set-sequence in a table cell, a header or a footer is an error, and so,
+from the library, is a `span` other than 1 in a column set; the tool passes the
+`span` over without a word.
 
 ### Extension characteristics
 
@@ -221,8 +250,10 @@ characteristic, which a stylesheet declares and then specifies on a
 | `first-page-top-margin` | length | the top margin of the first page of a `simple-page-sequence` (0pt: as the others; deprecated: `page-sequence`) |
 | `first-page-bottom-margin` | length | its bottom margin (0pt: as the others; deprecated: `page-sequence`) |
 
-The last four are deprecated since 0.6.0 and stay for one version: the full page
-model above does the same in the terms of the standard.
+The last four are deprecated since 0.6.0 but still work: the full page model
+above does the same in the terms of the standard. Thirteen more, for lines,
+hyphenation, justified text, letters and graphics in a line, are in the appendix
+*Extensions* of the User's Guide.
 
 DSSSL sets columns in the full page model, which the backend did not have
 before 0.6.0. A `display-group` that specifies `column-set` sets its content in

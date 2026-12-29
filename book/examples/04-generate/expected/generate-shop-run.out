@@ -1,0 +1,5 @@
+Customer Name=Ada, Since=05/01/2024, Orders=1
+Order Article=Article Title=Pen, Price=1.20, Quantity=3
+Customer: 3 fields
+Order: 2 fields
+Article: 2 fields

@@ -1,0 +1,7 @@
+<!DOCTYPE letter [
+<!ELEMENT letter - O (para+)>
+<!ELEMENT para   - O (#PCDATA)>
+]>
+<letter>
+<para>Dear reader,
+<para>end tags may be left out here.

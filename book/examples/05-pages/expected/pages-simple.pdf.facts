@@ -1,0 +1,17 @@
+pages 3
+font Arial
+page 1: 300.0 x 200.0
+  text 40.0-74.2 y 63.0 Arial 14: "Tides"
+  text 40.0-195.6 y 81.9 Arial 10: "The sea rises and falls twice a day."
+  text 40.0-125.0 y 93.9 Arial 10: "The moon draws it."
+  text 124.4-175.6 y 182.9 Arial 10: "Not for sale"
+page 2: 300.0 x 200.0
+  text 40.0-97.6 y 63.0 Arial 14: "Harbours"
+  text 40.0-167.8 y 81.9 Arial 10: "A harbour is deep or it is dry."
+  text 40.0-45.6 y 29.9 Arial 10: "2"
+  text 130.3-169.7 y 29.9 Arial 10: "A Report"
+page 3: 300.0 x 200.0
+  text 40.0-75.0 y 63.0 Arial 14: "Ships"
+  text 40.0-146.1 y 81.9 Arial 10: "A ship waits for the tide."
+  text 130.3-169.7 y 29.9 Arial 10: "A Report"
+  text 254.4-260.0 y 29.9 Arial 10: "3"

@@ -1,0 +1,10 @@
+pages 1
+font Arial
+page 1: 200.0 x 100.0
+  rect 20.0 20.0 160.0 x 12.0 #bfbfff
+  rect 20.0 32.0 160.0 x 12.0 #bfbfff
+  text 20.0-62.3 y 29.9 Arial 10: "outer one"
+  line 20.0 20.0 - 180.0 20.0 width 1
+  rect 20.0 32.0 160.0 x 12.0 #bfbf7f
+  text 20.0-42.2 y 41.9 Arial 10: "inner"
+  line 20.0 32.0 - 180.0 32.0 width 1

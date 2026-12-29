@@ -1,0 +1,58 @@
+startNode (root)
+  setFontSize 12000
+  startSimplePageSequence
+    pageNumber, in slot 8
+    pageNumber, in slot 9
+    pageNumber, in slot 10
+    pageNumber, in slot 11
+    endAllSimplePageSequenceHeaderFooter
+    startNode doc
+      startNode p
+        setStartIndent 10000
+        startParagraph, spaceBefore 6000
+          characters "Ebb"
+        endParagraph
+      endNode
+      startNode p
+        setStartIndent 10000
+        startParagraph, spaceBefore 6000
+          characters "Flood"
+        endParagraph
+      endNode
+      startTable
+        setBorderPresent False
+        tableBeforeRowBorder (and three more)
+        setBorderPresent False
+        setBorderPresent False
+        setBorderPresent False
+        startTableRow
+          startSequence
+            startTableCell, column 0
+              setColor 255 0 0
+              tableCellBeforeRowBorder
+              setBorderPresent False
+              tableCellAfterRowBorder
+              setBorderPresent False
+              tableCellBeforeColumnBorder
+              setBorderPresent False
+              tableCellAfterColumnBorder
+              characters "Tide"
+            endTableCell
+          endSequence
+          startSequence
+            startTableCell, column 1, missing
+              setBorderPresent False
+              tableCellBeforeRowBorder
+              setBorderPresent False
+              tableCellAfterRowBorder
+              setBorderPresent False
+              tableCellBeforeColumnBorder
+              setBorderPresent False
+              tableCellAfterColumnBorder
+            endTableCell
+          endSequence
+        endTableRow
+      endTable
+    endNode
+  endSimplePageSequence
+endNode

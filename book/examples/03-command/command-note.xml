@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<!DOCTYPE note [
+<!ELEMENT note (p+)>
+<!ELEMENT p    (#PCDATA)>
+]>
+<note><p>One.</p><p>Two.</p></note>

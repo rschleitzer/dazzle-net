@@ -1,0 +1,4 @@
+dazzle:command-note.xml:4:19:E: omitted tag minimization parameter can be omitted only if OMITTAG NO is specified
+dazzle:command-note.xml:5:24:E: omitted tag minimization parameter can be omitted only if OMITTAG NO is specified
+[exit 1]
+[exit 0]

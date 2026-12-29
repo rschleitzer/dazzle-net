@@ -1,0 +1,8 @@
+pages 1
+font Arial
+page 1: 300.0 x 400.0
+  text 50.0-67.2 y 29.9 Arial 10 #bf0000: "red,"
+  text 70.0-89.5 y 29.9 Arial 10 #7f7f7f: "gray"
+  rect 60.0 32.0 160.0 x 12.0 #e5e5e5
+  text 68.0-121.4 y 41.9 Arial 10: "on a ground"
+  text 50.0-133.9 y 53.9 Arial 10: "a word without one"

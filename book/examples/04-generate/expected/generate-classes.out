@@ -1,0 +1,11 @@
+<?render draft>
+<!DOCTYPE note SYSTEM "note.dtd"><note><title>Fish &amp; chips</title>
+<mark>
+&signature;</note>
+<!-- <&> as it is -->
+== xml
+<?render draft?>
+<!DOCTYPE note SYSTEM "note.dtd"><note><title>Fish &amp; chips</title>
+<mark/>
+&signature;</note>
+<!-- <&> as it is -->

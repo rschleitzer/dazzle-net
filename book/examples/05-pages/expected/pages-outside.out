@@ -1,0 +1,9 @@
+dazzle:pages-outside.dsl:9:13:E: notSupportedInPageModel: decorate in region
+dazzle:pages-outside.dsl:18:13:E: notSupportedInPageModel: justify? in column-subset
+dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: keep on a column-set-sequence
+dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: fill-out #t
+dazzle:pages-outside.dsl:36:61:E: invalidPageModel: missing: x-origin of column
+dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic column-set-model
+dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic column-set-model
+dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic column-set-model
+[exit 0]

@@ -1,0 +1,820 @@
+<chapter xml:id="library">
+  <title>Aus einem Programm</title>
+  <para>Das Paket <literal>Dazzle.Pdf</literal> setzt ein PDF aus einem
+    .NET-Programm heraus: Ein Dokument und ein Stylesheet gehen hinein, ein
+    PDF kommt heraus. Dieses Kapitel beschreibt die Schnittstelle, sagt, was
+    ein Programm bekommt, wenn etwas nicht stimmt, und zeigt, was der Befehl
+    von selbst tut und ein Programm selbst tun muss. Wie das Paket in ein
+    Projekt kommt, steht in <xref linkend="install-project"/>. Die Programme
+    in diesem Kapitel sind vollständig; jedes wurde kompiliert und
+    ausgeführt. Sie setzen diesen Brief:</para>
+  <programlisting language="xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE letter [
+&lt;!ELEMENT letter (para+)&gt;
+&lt;!ELEMENT para   (#PCDATA)&gt;
+&lt;!ATTLIST letter id ID #IMPLIED&gt;
+&lt;!ATTLIST para   id ID #IMPLIED&gt;
+]&gt;
+&lt;letter id="all"&gt;
+&lt;para&gt;Dear reader,&lt;/para&gt;
+&lt;para id="offer"&gt;the café in the Straße is open again.&lt;/para&gt;
+&lt;para id="end"&gt;Yours — the baker&lt;/para&gt;
+&lt;/letter&gt;</programlisting>
+  <para>mit diesem Stylesheet:</para>
+  <programlisting language="dsssl">&lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN"&gt;
+&lt;style-sheet&gt;
+&lt;style-specification&gt;
+&lt;style-specification-body&gt;
+(define salutation-size 14pt)
+
+(element letter
+  (make simple-page-sequence
+    page-width: 148mm
+    page-height: 105mm
+    left-margin: 20mm
+    right-margin: 20mm
+    top-margin: 20mm
+    bottom-margin: 20mm
+    font-family-name: "Arial"
+    font-size: 11pt
+    line-spacing: 14pt
+    (process-children)))
+
+(element para
+  (make paragraph
+    space-after: 8pt
+    font-size: (if (first-sibling?) salutation-size 11pt)
+    (process-children)))
+&lt;/style-specification-body&gt;
+&lt;/style-specification&gt;
+&lt;/style-sheet&gt;</programlisting>
+
+  <section xml:id="library-calls">
+    <title>Die Aufrufe</title>
+    <para><indexterm><primary>Bibliothek</primary></indexterm><indexterm><primary><classname>DssslProcessor</classname></primary></indexterm><indexterm><primary><methodname>GeneratePdf</methodname></primary></indexterm>Es gibt eine einzige statische Klasse,
+      <classname>DssslProcessor</classname>, im Namensraum
+      <literal>Dazzle.Pdf</literal>. Ihre Methoden unterscheiden sich darin,
+      wohin das PDF geht:</para>
+    <programlisting language="csharp">using System.Text;
+using Dazzle.Pdf;
+
+// to a file
+DssslProcessor.GeneratePdf("library-letter.xml", "library-letter.dsl", "library-first.pdf");
+
+// to a stream
+using (var stream = File.Create("library-stream.pdf"))
+    DssslProcessor.GeneratePdf("library-letter.xml", "library-letter.dsl", stream);
+
+// to memory
+byte[] pdf = DssslProcessor.GeneratePdfBytes("library-letter.xml", "library-letter.dsl");
+
+Console.WriteLine(Encoding.ASCII.GetString(pdf, 0, 5));
+Console.WriteLine(pdf.Length == new FileInfo("library-first.pdf").Length);</programlisting>
+    <screen>%PDF-
+True</screen>
+    <informaltable>
+      <tgroup cols="2">
+        <colspec colwidth="1*"/><colspec colwidth="1*"/>
+        <thead>
+          <row><entry>Methode</entry><entry>Wohin das PDF geht</entry></row>
+        </thead>
+        <tbody>
+          <row>
+            <entry><methodname>GeneratePdf</methodname> mit einem
+              <literal>string</literal> als drittem Argument</entry>
+            <entry>in die Datei mit diesem Pfad</entry>
+          </row>
+          <row>
+            <entry><methodname>GeneratePdf</methodname> mit einem
+              <literal>Stream</literal></entry>
+            <entry>in den Stream; er bleibt offen, und der Aufrufer schließt
+              ihn; der Stream muss wahlfreien Zugriff zulassen</entry>
+          </row>
+          <row>
+            <entry><methodname>GeneratePdfBytes</methodname></entry>
+            <entry>zurück an den Aufrufer, als <literal>byte[]</literal></entry>
+          </row>
+          <row>
+            <entry><methodname>GeneratePdfWithLocations</methodname></entry>
+            <entry>zurück an den Aufrufer, zusammen mit den Orten der
+              Elemente (<xref linkend="library-locations"/>)</entry>
+          </row>
+          <row>
+            <entry><methodname>BundledCatalogPath</methodname></entry>
+            <entry>erzeugt kein PDF, sondern liefert den Pfad des Katalogs,
+              der mit dem Paket kommt</entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para><indexterm><primary>Stream</primary></indexterm><indexterm><primary><methodname>GeneratePdfBytes</methodname></primary></indexterm>Ein Stream ohne wahlfreien Zugriff, etwa die Antwort eines Webservers
+      oder ein Stream, der komprimiert, beendet den Aufruf mit einer
+      <code>NotSupportedException</code>. Nehmen Sie in einem
+      solchen Fall <methodname>GeneratePdfBytes</methodname>, und schreiben
+      Sie die Bytes in den Stream.</para>
+    <para>Die ersten beiden Argumente sind immer der Pfad des Dokuments und
+      der Pfad des Stylesheets. Beide sind Pfade von Dateien; einen Aufruf,
+      der einen Text entgegennimmt, gibt es nicht. Ein relativer Pfad gilt
+      vom aktuellen Verzeichnis des Programms aus, ebenso der relative
+      Pfad eines Bildes in einem Stylesheet. Das letzte Argument jedes
+      Aufrufs, der ein PDF erzeugt, ist der Pfad eines Katalogs; es darf
+      fehlen (<xref linkend="library-catalog"/>).</para>
+    <para><indexterm><primary>Umgebungsvariable</primary></indexterm>Die Aufrufe wissen nichts von den Optionen des Befehls. Auch die
+      Variablen, die dem Befehl eine Kodierung vorgeben,
+      <envar role="engine">SP_ENCODING</envar> und ihre Verwandten, beachtet
+      das Paket nicht.</para>
+  </section>
+
+  <section xml:id="library-errors">
+    <title>Fehler</title>
+    <para><indexterm><primary><classname>DssslProcessingException</classname></primary></indexterm><indexterm><primary>Meldung</primary><secondary>in einem Programm</secondary></indexterm><indexterm><primary>Ausnahme</primary></indexterm>Sobald der Parser oder die Engine etwas zu melden hat, scheitert der
+      Aufruf mit einer <classname>DssslProcessingException</classname>, bei
+      einer Warnung ebenso wie bei einem Fehler. Das ist strenger als der
+      Befehl, der die Meldung ausgibt und weitermacht. Der Text der Ausnahme
+      besteht aus einer ersten Zeile, die sagt, welcher von drei Schritten
+      gescheitert ist, und den Meldungen dieses Schritts, jede in einer
+      eigenen Zeile, mit Datei, Zeile und Spalte, wenn es eine Stelle gibt.
+      Die Schritte sind das Dokument, das Lesen des Stylesheets und die
+      Verarbeitung. Ein Schritt mit einer Meldung ist der letzte: Steckt ein
+      Fehler im Dokument, wird das Stylesheet nicht mehr angesehen. Was beim
+      Setzen der Seiten scheitert, etwa an einer Schrift, die es nicht gibt,
+      oder an einer Seite ohne Modell, führt ebenfalls zu einer
+      <classname>DssslProcessingException</classname>; deren Text ist ein Satz
+      ohne diese erste Zeile und ohne Stelle.</para>
+    <para>Das folgende Programm macht acht Fehler und gibt aus, was es
+      bekommt:</para>
+    <programlisting language="csharp">using Dazzle.Pdf;
+
+Directory.CreateDirectory("library-wrong");
+var sheet = File.ReadAllText("library-letter.dsl");
+var letter = File.ReadAllText("library-letter.xml");
+
+// a document that is not valid, stylesheets with a mistake each, a document without pages
+Write("tags.xml", letter.Replace("&lt;para id=\"end\"&gt;", "&lt;par id=\"end\"&gt;"));
+Write("value.dsl", sheet.Replace("space-after: 8pt", "space-after: 'wide"));
+Write("bare.dsl", "(element letter (process-children))\n");
+Write("string.dsl", sheet.Replace("(process-children)))\n&lt;/style", "(literal 7)))\n&lt;/style"));
+Write("nothing.dsl", sheet.Replace("(process-children)))\n\n(element para", "(empty-sosofo)))\n\n(element para"));
+Write("nopage.dsl", sheet.Replace("(element letter\n", "(element memo\n"));
+
+Try("tags.xml", "../library-letter.dsl");
+Try("gone.xml", "../library-letter.dsl");
+Try("../library-letter.xml", "gone.dsl");
+Try("../library-letter.xml", "bare.dsl");
+Try("../library-letter.xml", "value.dsl");
+Try("../library-letter.xml", "string.dsl");
+Try("../library-letter.xml", "nothing.dsl");
+Try("../library-letter.xml", "nopage.dsl");
+
+void Write(string name, string text) =&gt; File.WriteAllText(Path.Combine("library-wrong", name), text);
+
+void Try(string document, string stylesheet)
+{
+    Console.WriteLine($"-- {document}, {stylesheet}");
+    try
+    {
+        var pdf = DssslProcessor.GeneratePdfBytes("library-wrong/" + document, "library-wrong/" + stylesheet);
+        Console.WriteLine($"no exception, {(pdf.Length == 0 ? "no bytes" : "a PDF")}");
+    }
+    catch (Exception e)
+    {
+        Console.WriteLine($"{e.GetType().Name}: {e.Message}");
+    }
+}</programlisting>
+    <screen>-- tags.xml, ../library-letter.dsl
+DssslProcessingException: XML document parsing failed:
+library-wrong/tags.xml:11:8:E: there is no attribute id
+library-wrong/tags.xml:11:13:E: element 'par' undefined
+library-wrong/tags.xml:11:37:E: end tag for element 'para' which is not open
+library-wrong/tags.xml:12:8:W: end tag for 'par' omitted, but OMITTAG NO
+-- gone.xml, ../library-letter.dsl
+DssslProcessingException: XML document parsing failed:
+E: cannot open library-wrong/gone.xml (File not found)
+&lt;program&gt;/out/sgml/xml.dcl:180:2:E: document end in prolog
+-- ../library-letter.xml, gone.dsl
+DssslProcessingException: DSSSL stylesheet parsing failed:
+E: cannot open library-wrong/gone.dsl (File not found)
+-- ../library-letter.xml, bare.dsl
+DssslProcessingException: DSSSL stylesheet parsing failed:
+library-wrong/bare.dsl:2:0:E: invalid character '(' in prolog
+library-wrong/bare.dsl:2:36:E: document end in prolog
+-- ../library-letter.xml, value.dsl
+DssslProcessingException: DSSSL stylesheet parsing failed:
+library-wrong/value.dsl:25:24:E: Invalid value for characteristic space-after
+-- ../library-letter.xml, string.dsl
+DssslProcessingException: DSSSL processing failed:
+library-wrong/string.dsl:25:17:E: notAString: argument 0:
+    OpenJade.Style.IntegerObj
+library-wrong/string.dsl:25:17:E: notAString: argument 0:
+    OpenJade.Style.IntegerObj
+library-wrong/string.dsl:25:17:E: notAString: argument 0:
+    OpenJade.Style.IntegerObj
+-- ../library-letter.xml, nothing.dsl
+InvalidOperationException: Cannot save a PDF document with no pages.
+-- ../library-letter.xml, nopage.dsl
+no exception, no bytes</screen>
+    <para>Zeile und Spalte stehen nur als Zahlen im Text der Ausnahme; eigene
+      Eigenschaften hat sie dafür nicht. Bei einem Stylesheet ist die angegebene
+      Stelle selten die des Fehlers: Die Zeile ist um eins zu hoch, und oft
+      ist es die Zeile, in der der ganze Ausdruck oder das Stylesheet endet
+      (<xref linkend="command-messages"/>). Ein Fehler in einer Regel wird
+      jedes Mal gemeldet, wenn die Regel verwendet wird.</para>
+    <para>Zwei der acht Fehler führen nicht zu einer
+      <classname>DssslProcessingException</classname>:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>PDF</primary><secondary>ohne eine Seite</secondary></indexterm>Eine Seitenfolge, in der nichts gesetzt wird, hat keine Seite, und
+          PDFsharp weigert sich, eine solche Datei zu schreiben. Seine
+          <code>InvalidOperationException</code> kommt unverändert beim
+          Aufrufer an. Fangen Sie <literal>Exception</literal> ab, wenn die
+          Dokumente nicht Ihre eigenen sind: Auch die Engine kann mit einer
+          Ausnahme der Laufzeitumgebung abbrechen, zum Beispiel bei einer
+          <literal>table-cell</literal> außerhalb einer Tabelle.</para>
+      </listitem>
+      <listitem>
+        <para>Wenn keine Regel eine Seitenfolge erzeugt, wird nichts
+          geschrieben und nichts gemeldet: Das Array ist leer, die Datei hat
+          kein einziges Byte. Ein Programm prüft darum die Länge.</para>
+      </listitem>
+    </itemizedlist>
+    <para><indexterm><primary>Fehler</primary><secondary>der nicht gemeldet wird</secondary></indexterm>Nicht jeder Fehler in einem Stylesheet hat eine Meldung zur Folge.
+      Ein Name, der nirgends definiert ist, oder eine fehlende Klammer kann
+      die Regel kosten, in der der Fehler steckt, oder den Rest des
+      Stylesheets, und der Aufruf gelingt trotzdem. Solche Fälle zeigt <xref linkend="generate-silent"/>. Ein neues Stylesheet beurteilt man
+      also nach seinen Seiten und nicht danach, dass keine Ausnahme
+      kam.</para>
+    <section xml:id="library-errors-file">
+      <title>Was mit der Datei geschieht</title>
+      <para><indexterm><primary>PDF</primary><secondary>leeres, nach einem Fehler</secondary></indexterm>Der Aufruf, der einen Pfad entgegennimmt, legt die Datei an, bevor
+        er irgendetwas liest. Scheitert er danach, ist die Datei da, aber
+        leer, und was vorher darin stand, ist weg. Wenn ein älteres PDF
+        einen gescheiterten Lauf überstehen muss, lassen Sie sich die Bytes
+        geben, und schreiben Sie die Datei selbst:</para>
+      <programlisting language="csharp">using Dazzle.Pdf;
+
+File.WriteAllText("library-file.pdf", "yesterday's letter");
+try
+{
+    DssslProcessor.GeneratePdf("library-letter.xml", "library-gone.dsl", "library-file.pdf");
+}
+catch (DssslProcessingException)
+{
+    Console.WriteLine($"library-file.pdf has {new FileInfo("library-file.pdf").Length} bytes");
+}
+
+// the bytes first, the file only when there are any
+File.WriteAllText("library-file.pdf", "yesterday's letter");
+try
+{
+    var pdf = DssslProcessor.GeneratePdfBytes("library-letter.xml", "library-gone.dsl");
+    if (pdf.Length &gt; 0)
+        File.WriteAllBytes("library-file.pdf", pdf);
+}
+catch (DssslProcessingException e)
+{
+    Console.WriteLine(e.Message);
+}
+Console.WriteLine($"library-file.pdf holds: {File.ReadAllText("library-file.pdf")}");
+File.Delete("library-file.pdf");</programlisting>
+      <screen>library-file.pdf has 0 bytes
+DSSSL stylesheet parsing failed:
+E: cannot open library-gone.dsl (File not found)
+library-file.pdf holds: yesterday's letter</screen>
+    </section>
+  </section>
+
+  <section xml:id="library-catalog">
+    <title>Der Katalog und die Deklaration für XML</title>
+    <para><indexterm><primary>Katalog</primary><secondary>in einem Programm</secondary></indexterm><indexterm><primary><methodname>BundledCatalogPath</methodname></primary></indexterm>Ein Katalog sagt, in welcher Datei ein öffentlicher Bezeichner zu
+      finden ist. Das Paket bringt einen mit, im Verzeichnis
+      <filename role="made">sgml</filename> neben seiner Assembly, zusammen
+      mit dem Dokumenttyp der Stylesheets; er wird genommen, wenn kein
+      anderer genannt ist. Wo er liegt, sagt
+      <methodname>BundledCatalogPath</methodname>.</para>
+    <para>Ein eigener Katalog <emphasis>ersetzt</emphasis> den
+      mitgelieferten; er wird nicht zusätzlich gelesen. Daraus folgt
+      zweierlei:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Er muss auch den Dokumenttyp der Stylesheets nennen, sonst
+          lässt sich kein Stylesheet lesen. Kopieren Sie das mitgelieferte
+          Verzeichnis, und fügen Sie Ihre Zeilen in die Kopie der Datei
+          <filename role="made">catalog</filename> ein.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><filename role="made">xml.dcl</filename></primary></indexterm><indexterm><primary>XML</primary><secondary>in einem Programm</secondary></indexterm>Neben ihm muss eine Datei
+          <filename role="made">xml.dcl</filename> liegen. Das Paket liest
+          diese Datei aus dem Verzeichnis des Katalogs vor jedem Dokument:
+          Sie ist die SGML-Deklaration, die den Parser dazu bringt, XML zu
+          lesen.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Ein Dokument, dessen Dokumenttypdeklaration eine Datei nennt oder,
+      wie die des Briefs, alles zwischen ihren eckigen Klammern enthält,
+      braucht keinen eigenen Katalog. Achten Sie auf den Pfad eines
+      Katalogs: Gibt es keine Datei dieses Namens, weist keine Ausnahme
+      darauf hin, und das PDF hat kein einziges Byte.</para>
+    <section xml:id="library-sgml">
+      <title>Ein Dokument in SGML</title>
+      <para><indexterm><primary>SGML</primary><secondary>in einem Programm</secondary></indexterm>Weil die Deklaration für XML immer gelesen wird, wird auch jedes
+        Dokument als XML gelesen, und eines in SGML scheitert, sobald es ein
+        Tag auslässt. Der Ausweg ist ein Verzeichnis, in dem
+        <filename role="made">xml.dcl</filename> leer ist. Dann steht nichts
+        vor dem Dokument, und der Parser nimmt die Deklaration, die in SGML
+        ohne Angabe gilt:</para>
+      <programlisting language="csharp">using Dazzle.Pdf;
+
+// a directory with the files of the package, and an xml.dcl that is empty:
+// no declaration for XML is read before the document, and it is SGML
+var bundled = Path.GetDirectoryName(DssslProcessor.BundledCatalogPath())!;
+Directory.CreateDirectory("library-dtds");
+foreach (var file in Directory.GetFiles(bundled))
+    File.Copy(file, Path.Combine("library-dtds", Path.GetFileName(file)), true);
+File.WriteAllText("library-dtds/xml.dcl", "");
+
+Try(null);
+Try("library-dtds/catalog");
+
+void Try(string? catalog)
+{
+    try
+    {
+        DssslProcessor.GeneratePdf("library-letter.sgml", "library-letter.dsl", "library-sgml.pdf", catalog);
+        Console.WriteLine("library-sgml.pdf");
+    }
+    catch (DssslProcessingException e)
+    {
+        Console.WriteLine(e.Message);
+    }
+}</programlisting>
+      <para>Der Brief in SGML:</para>
+      <programlisting language="sgml">&lt;!DOCTYPE letter [
+&lt;!ELEMENT letter - O (para+)&gt;
+&lt;!ELEMENT para   - O (#PCDATA)&gt;
+]&gt;
+&lt;letter&gt;
+&lt;para&gt;Dear reader,
+&lt;para&gt;end tags may be left out here.</programlisting>
+      <para>Der erste Versuch nimmt den mitgelieferten Katalog, der zweite die
+        Kopie:</para>
+      <screen>XML document parsing failed:
+library-letter.sgml:7:5:E: element 'para' not allowed here
+library-letter.sgml:7:37:W: end tag for 'para' omitted, but OMITTAG NO
+library-letter.sgml:7:37:W: end tag for 'para' omitted, but OMITTAG NO
+library-letter.sgml:7:37:W: end tag for 'letter' omitted, but OMITTAG NO
+library-sgml.pdf</screen>
+      <para>Ein Dokument, das eine eigene Deklaration braucht, bringt sie in
+        seinen ersten Zeilen mit, oder sie liegt in der Datei
+        <filename role="made">xml.dcl</filename> dieses
+        Verzeichnisses.</para>
+    </section>
+  </section>
+
+  <section xml:id="library-encodings">
+    <title>Kodierungen</title>
+    <para><indexterm><primary>Zeichenkodierung</primary><secondary>in einem Programm</secondary></indexterm><indexterm><primary>XML-Deklaration</primary></indexterm>Dateien werden als UTF-8 gelesen, mit oder ohne
+      Bytereihenfolge-Markierung. Ein Dokument kann in seiner
+      XML-Deklaration eine andere Kodierung angeben;
+      <literal>ISO-8859-1</literal> funktioniert. Das folgende Programm
+      schreibt den Brief viermal und setzt ihn jedes Mal:</para>
+    <programlisting language="csharp">using System.Text;
+using Dazzle.Pdf;
+
+var letter = File.ReadAllText("library-letter.xml");
+var sheet = File.ReadAllText("library-letter.dsl").Replace("(process-children)))\n&lt;/", "(literal \"» \") (process-children)))\n&lt;/");
+File.WriteAllText("library-coded.dsl", sheet, new UTF8Encoding(false));
+
+Set("UTF-8", new UTF8Encoding(false));
+Set("ISO-8859-1", Encoding.Latin1);
+Set("UTF-16", Encoding.Unicode);
+
+// the declaration says one encoding, the file is in another
+Set("UTF-8", Encoding.Latin1);
+
+void Set(string declared, Encoding encoding)
+{
+    var text = letter.Replace("UTF-8", declared).Replace("—", "-");
+    File.WriteAllText("library-coded.xml", text, encoding);
+    Console.WriteLine($"-- it says {declared}, it is {encoding.WebName}");
+    try
+    {
+        var pdf = DssslProcessor.GeneratePdfBytes("library-coded.xml", "library-coded.dsl");
+        File.WriteAllBytes($"library-{declared}-{encoding.WebName}.pdf", pdf);
+    }
+    catch (DssslProcessingException e)
+    {
+        Console.WriteLine(string.Join("\n", e.Message.Split('\n').Take(2)));
+    }
+}</programlisting>
+    <screen>-- it says UTF-8, it is utf-8
+-- it says ISO-8859-1, it is iso-8859-1
+-- it says UTF-16, it is utf-16
+XML document parsing failed:
+library-coded.xml:2:0:E: non-SGML character 0
+-- it says UTF-8, it is iso-8859-1</screen>
+    <para><indexterm><primary>UTF-16</primary></indexterm>UTF-16 wird nicht gelesen. Und zum letzten Fall kommt keine Meldung,
+      obwohl er falsch ist: Eine Datei, die UTF-8 angibt und in einer anderen
+      Kodierung vorliegt, wird genommen, wie sie ist; auf der Seite sind die
+      Buchstaben mit diakritischen Zeichen ersetzt, und ein Leerzeichen oder
+      ein Zeilenende danach geht verloren. In einem Stylesheet gibt es keine
+      Stelle, an der man eine Kodierung angeben könnte: Schreiben Sie es in
+      UTF-8.</para>
+  </section>
+
+  <section xml:id="library-builtins">
+    <title>Prozeduren und Variablen: ein Stylesheet über einem anderen</title>
+    <para><indexterm><primary>Prozedur</primary><secondary>in der Bibliothek fehlende</secondary></indexterm><indexterm><primary><literal>map</literal></primary></indexterm>Ein Teil der Sprache ist selbst in DSSSL geschrieben und steht in der
+      Datei <filename>src/pdf/sgml/builtins.dsl</filename>: unter anderem
+      <literal>cadr</literal> und seine Verwandten, <literal>map</literal>,
+      <literal>reduce</literal>, die Vergleiche
+      <literal>string&gt;?</literal> und
+      <literal>string-ci=?</literal> sowie
+      <literal>node-list-filter</literal>,
+      <literal>node-list-reduce</literal>,
+      <literal>node-list-last</literal> und die meisten anderen Prozeduren
+      für Knotenlisten. Der Befehl liest diese Datei vor jedem Stylesheet,
+      die Bibliothek nicht. Ein Stylesheet, das einen dieser Namen
+      verwendet, funktioniert mit dem Befehl; aus einem Programm heraus
+      geht es schief, denn dort ist der Name nirgends definiert. Meist kommt
+      keine Meldung: Die Regel mit <literal>map</literal> fällt weg,
+      <literal>(string&gt;? "a" "b")</literal> zählt als wahr. Oder es
+      kommt eine, die von etwas anderem handelt. Die Datei wird mit dem
+      Paket ausgeliefert, und ein Stylesheet kann sie einbinden.</para>
+    <para><indexterm><primary>Variable</primary><secondary>von einem Programm vorgegebene</secondary></indexterm>Außerdem will ein Programm dem Stylesheet oft einen Wert übergeben.
+      Dafür gibt es kein Argument, und auch die Option
+      <option>-V</option> des Befehls würde nicht helfen
+      (<xref linkend="command-values"/>). Beides erledigt ein kleines
+      Stylesheet, das vom Programm geschrieben und über das eigentliche
+      gelegt wird. Das eigentliche ist dieses:</para>
+    <programlisting language="dsssl">&lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN"&gt;
+&lt;style-sheet&gt;
+&lt;style-specification&gt;
+&lt;style-specification-body&gt;
+(define heading "To whom it may concern")
+
+(element letter
+  (make simple-page-sequence
+    page-width: 148mm
+    page-height: 105mm
+    left-margin: 20mm
+    top-margin: 20mm
+    font-family-name: "Arial"
+    font-size: 11pt
+    line-spacing: 14pt
+    (make paragraph
+      font-weight: 'bold
+      (literal heading))
+    (make paragraph
+      (literal (cadr '("first" "second" "third"))
+               ": "
+               (apply string-append (map (lambda (s) (string-append "[" s "]"))
+                                         '("a" "b")))))))
+&lt;/style-specification-body&gt;
+&lt;/style-specification&gt;
+&lt;/style-sheet&gt;</programlisting>
+    <para>Das Programm:</para>
+    <programlisting language="csharp">using Dazzle.Pdf;
+
+// the stylesheet by itself: cadr and map are not known here, and the rule is lost
+Console.WriteLine($"{DssslProcessor.GeneratePdfBytes("library-letter.xml", "library-list.dsl").Length} bytes");
+
+// a stylesheet over it, written by the program: definitions of its own before
+// it, and behind it the procedures the command has by itself
+File.WriteAllText("library-over.dsl", Over("library-list.dsl", ("heading", "To the baker")));
+DssslProcessor.GeneratePdf("library-letter.xml", "library-over.dsl", "library-over.pdf");
+
+static string Over(string stylesheet, params (string Name, string Value)[] definitions)
+{
+    var sgml = Path.GetDirectoryName(DssslProcessor.BundledCatalogPath());
+    var defines = definitions.Select(d =&gt;
+        $"(define {d.Name} \"{string.Concat(d.Value.Select(c =&gt; $"\\U-{(int)c:X4};"))}\")");
+    return $"""
+        &lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN" [
+        &lt;!ENTITY sheet    SYSTEM "{Path.GetFullPath(stylesheet)}" CDATA DSSSL&gt;
+        &lt;!ENTITY builtins SYSTEM "{Path.Combine(sgml!, "builtins.dsl")}" CDATA DSSSL&gt;
+        ]&gt;
+        &lt;style-sheet&gt;
+        &lt;style-specification use="sheet builtins"&gt;
+        &lt;style-specification-body&gt;
+        {string.Join("\n", defines)}
+        &lt;/style-specification-body&gt;
+        &lt;/style-specification&gt;
+        &lt;external-specification id="sheet" document="sheet"&gt;
+        &lt;style-specification id="builtins"&gt;
+        &lt;style-specification-body content="builtins"&gt;
+        &lt;/style-specification&gt;
+        &lt;/style-sheet&gt;
+        """;
+}</programlisting>
+    <screen>0 bytes</screen>
+    <para>Für sich allein erzeugt das Stylesheet nichts: Seine einzige Regel
+      verwendet <literal>cadr</literal> und <literal>map</literal>. Mit dem
+      Stylesheet darüber ist die Seite da, und die Überschrift hat den Text,
+      den das Programm vorgibt:</para>
+    <screen>  text 56.7-122.1 y 68.4 Arial,Bold 11: "To the baker"
+  text 56.7-122.7 y 82.4 Arial 11: "second: [a][b]"</screen>
+    <para>So funktioniert es:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>Stylesheet</primary><secondary>über einem anderen</secondary></indexterm>Das Attribut <literal>use</literal> nennt mit ihren IDs die
+          Teile, auf denen dieses Stylesheet aufsetzt. Eine Definition im
+          oberen Stylesheet setzt sich gegen eine Definition desselben
+          Namens im unteren durch.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Regel</primary></indexterm>Bei Regeln ist es umgekehrt: Haben beide eine Regel für dasselbe
+          Element, wird die untere genommen. Eine Regel des oberen
+          Stylesheets greift nur, wenn ihr Muster spezifischer ist, also
+          <literal>(element (letter para) ...)</literal> gegenüber
+          <literal>(element para ...)</literal>. Legen Sie darum als
+          Definition an, was sich ändern lassen soll.</para>
+      </listitem>
+      <listitem>
+        <para>Vom Wert wird jedes Zeichen als <literal>\U-</literal> mit
+          seiner hexadezimalen Nummer geschrieben. Dann kann ein
+          Anführungszeichen, ein umgekehrter Schrägstrich oder ein
+          <literal>&lt;</literal> im Wert keinen Schaden anrichten.</para>
+      </listitem>
+      <listitem>
+        <para>Die Pfade in den beiden Entitätsdeklarationen sind hier
+          absolut. Ein relativer gilt von dem Verzeichnis aus, in dem das
+          Stylesheet liegt, das ihn enthält.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Eine Zahl wird geschrieben, wie sie ist, ohne die
+      Anführungszeichen, eine Länge mit ihrer Einheit, ein Wahrheitswert als
+      <literal>#t</literal> oder <literal>#f</literal>. Größere Daten gehören
+      in das Dokument: Schreiben Sie sie dort als Element oder als
+      Attribut.</para>
+  </section>
+
+  <section xml:id="library-locations">
+    <title>Wo ein Element auf der Seite steht</title>
+    <para><indexterm><primary>Ort eines Elements</primary></indexterm><indexterm><primary><methodname>GeneratePdfWithLocations</methodname></primary></indexterm><indexterm><primary><classname>PdfElementLocation</classname></primary></indexterm><methodname>GeneratePdfWithLocations</methodname> liefert ein
+      <classname>PdfResult</classname> mit zwei Eigenschaften:
+      <property>Pdf</property>, die Bytes, und
+      <property>Locations</property>, ein Dictionary, das der ID eines
+      Elements eine <classname>PdfElementLocation</classname> zuordnet.
+      Darin stehen die Nummer der Seite, <property>Page</property>, die von 1
+      an zählt, gleich welche Nummer auf der Seite gedruckt ist, sowie
+      <property>X</property> und <property>Y</property>, in Punkt von der
+      linken oberen Ecke der Seite aus. <property>Y</property> ist die
+      Oberkante der ersten Zeile des Elements. <property>X</property> ist die
+      linke Kante der Fläche, in der das Element steht, also des
+      Satzspiegels, einer Spalte oder des Inhalts einer Tabellenzelle, ohne
+      den Einzug am Anfang; bei einem Element, das innerhalb eines Absatzes
+      beginnt, ist es die Position in der Zeile.</para>
+    <para>Damit kann ein Programm etwas in das fertige PDF zeichnen, das zu
+      einem Element gehört. Das folgende zeichnet einen Balken in den Rand
+      neben einem Absatz. PDFsharp, das mit dem Paket kommt, öffnet die Bytes
+      dafür noch einmal:</para>
+    <programlisting language="csharp">using Dazzle.Pdf;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf.IO;
+
+PdfResult result = DssslProcessor.GeneratePdfWithLocations("library-letter.xml", "library-letter.dsl");
+
+foreach (var (id, place) in result.Locations)
+    Console.WriteLine(FormattableString.Invariant($"{id}: page {place.Page}, {place.X:0.0} from the left, {place.Y:0.0} from the top"));
+
+// a bar in the margin beside the paragraph "offer"
+var offer = result.Locations["offer"];
+using var pdf = PdfReader.Open(new MemoryStream(result.Pdf), PdfDocumentOpenMode.Modify);
+using (var page = XGraphics.FromPdfPage(pdf.Pages[offer.Page - 1]))
+    page.DrawRectangle(XBrushes.Firebrick, offer.X - 10, offer.Y, 3, 14);
+pdf.Save("library-marked.pdf");</programlisting>
+    <screen>offer: page 1, 56.7 from the left, 78.7 from the top
+end: page 1, 56.7 from the left, 100.7 from the top</screen>
+    <para>Einen Ort haben:</para>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>ID</primary><secondary>eines Elements mit einem Ort</secondary></indexterm>Elemente mit einer ID, das heißt mit einem Attribut, das die DTD
+          als <literal>ID</literal> deklariert. Auf den Namen des Attributs
+          kommt es nicht an; in einem Dokument ohne eine solche Deklaration
+          gibt es keine Orte.</para>
+      </listitem>
+      <listitem>
+        <para>Von diesen die Elemente, die im Anfangsmodus verarbeitet
+          werden. Eines, das nur innerhalb von <literal>with-mode</literal>
+          vorkommt, hat keinen Ort.</para>
+      </listitem>
+      <listitem>
+        <para>Nicht aber ein Element, dessen eigene Regel die Seitenfolge
+          erzeugt: Der Brief hat die ID <literal>all</literal> und fehlt in
+          der Ausgabe oben. Der Ort wird vermerkt, bevor es die Seitenfolge
+          gibt. Geben Sie dem ersten Element darin eine ID. Nur bei der
+          ersten Seitenfolge eines Dokuments hilft auch irgendein
+          <literal>declare-initial-value</literal> oder
+          <literal>declare-characteristic</literal> im Stylesheet: Dann hat
+          das Element seinen Ort.</para>
+      </listitem>
+      <listitem>
+        <para>Auch nicht ein leeres Element, hinter dem in seiner Seitenfolge
+          nichts mehr kommt.</para>
+      </listitem>
+    </itemizedlist>
+    <para><property>Y</property> liegt unterhalb des
+      <literal>space-before</literal> des Elements. Wo ein Element endet,
+      wird nicht mitgeteilt, wohl aber, wo das nächste beginnt.</para>
+  </section>
+
+  <section xml:id="library-many">
+    <title>Viele Dokumente, auch mehrere gleichzeitig</title>
+    <para><indexterm><primary>Thread</primary></indexterm><indexterm><primary>Serverprogramm</primary></indexterm>Jeder Aufruf baut einen eigenen Parser, eine eigene Engine und einen
+      eigenen Umbruch auf und behält nichts davon: Weder das Stylesheet noch
+      ein Dokumenttyp wird für den nächsten Aufruf aufbewahrt. Was zwischen
+      zwei Aufrufen bleibt, ist die Einstellung der Schriften und das, was
+      PDFsharp von den Schriftdateien behält. Nichts muss geöffnet,
+      geschlossen oder freigegeben werden. Der erste Aufruf eines Programms
+      dauert viel länger als die übrigen, weil die Laufzeitumgebung den Code
+      kompiliert und die Schriften gelesen werden.</para>
+    <para>Aufrufe dürfen gleichzeitig in mehreren Threads laufen:</para>
+    <programlisting language="csharp">using System.Collections.Concurrent;
+using Dazzle.Pdf;
+
+var letter = File.ReadAllText("library-letter.xml");
+Directory.CreateDirectory("library-letters");
+for (int i = 1; i &lt;= 40; i++)
+    File.WriteAllText($"library-letters/{i}.xml", letter.Replace("reader", $"reader {i}"));
+
+// the first one alone: it finds the fonts for all that follow
+DssslProcessor.GeneratePdfBytes("library-letters/1.xml", "library-letter.dsl");
+
+var failed = new ConcurrentBag&lt;string&gt;();
+var done = new ConcurrentBag&lt;int&gt;();
+Parallel.For(1, 41, i =&gt;
+{
+    try
+    {
+        byte[] pdf = DssslProcessor.GeneratePdfBytes($"library-letters/{i}.xml", "library-letter.dsl");
+        if (pdf.Length &gt; 0)
+            done.Add(i);
+    }
+    catch (DssslProcessingException e)
+    {
+        failed.Add($"{i}: {e.Message}");
+    }
+});
+Console.WriteLine($"{done.Count} set, {failed.Count} failed");</programlisting>
+    <screen>40 set, 0 failed</screen>
+    <para>Weder die Engine noch das Backend hat Variablen, die alle Aufrufe
+      gemeinsam nutzen und ändern. Ausgenommen ist, was bei der ersten
+      Verwendung einmal eingerichtet wird: Tabellen des Parsers und der
+      Font-Resolver. Dabei können sich zwei erste Aufrufe im selben
+      Augenblick in die Quere kommen; darum macht das Programm zuerst einen
+      einzelnen Aufruf und startet danach die Threads. Jeder Aufruf braucht
+      eine eigene Ausgabe. Das aktuelle Verzeichnis gehört dem ganzen
+      Programm: Wechseln Sie es nicht, solange Aufrufe laufen.</para>
+  </section>
+
+  <section xml:id="library-fonts">
+    <title>Schriften</title>
+    <para><indexterm><primary>Schrift</primary><secondary>in einem Programm</secondary></indexterm><indexterm><primary>Font-Resolver</primary></indexterm>Die Schriften kommen von PDFsharp. Hat das Programm vor dem ersten
+      Aufruf in <code>GlobalFontSettings.FontResolver</code> einen
+      Font-Resolver eingetragen, wird dieser gefragt. Sonst legt der erste
+      Aufruf fest, woher die Schriften kommen. Unter Windows sucht PDFsharp
+      selbst; es kennt sechs Familien des Systems und keine andere Schrift.
+      Auf den übrigen Systemen werden die
+      <literal>.ttf</literal>-Dateien in den Schriftverzeichnissen von macOS
+      genommen und über ihre Namen gefunden.
+      Die Einstellung gilt für das ganze Programm, auch für das, was es
+      selbst mit PDFsharp tut, und was erst nach der ersten Verwendung
+      eingestellt wird, kommt womöglich zu spät.
+      <xref linkend="install-fonts"/> beschreibt all das, mit einem
+      Programm, das eigene Schriftdateien mitbringt; eben das braucht ein
+      Server unter Linux.</para>
+  </section>
+
+  <section xml:id="library-beneath">
+    <title>Die Klassen darunter</title>
+    <para><indexterm><primary><classname>PdfFOTBuilder</classname></primary></indexterm><indexterm><primary><classname>PdfRenderer</classname></primary></indexterm><classname>DssslProcessor</classname> besteht aus etwa zweihundert
+      Zeilen, die auf öffentlichen Klassen aufsetzen. Ein Programm kann eine
+      andere Anordnung brauchen – ein Dokument, das einmal geparst und mit
+      zwei Stylesheets gesetzt wird, oder einen Parser mit eingeschalteten
+      Warnungen. Es kann dann die Klassen des Parsers und der Engine aus den
+      Paketen OpenSP und OpenJade nehmen und die folgenden
+      dahinterschalten:</para>
+    <variablelist>
+      <varlistentry>
+        <term><classname>PdfFOTBuilder</classname></term>
+        <listitem>
+          <para>das Backend, mit dem die Engine spricht. Es wird mit einem
+            Messenger der Engine und einem Dateinamen erzeugt;
+            <methodname>PdfFOTBuilder.GetExtensions</methodname> ist die
+            Tabelle der Erweiterungen, die die Engine bekommt;
+            <methodname>PdfFOTBuilder.Finish</methodname> setzt die Seiten
+            und schreibt sie, in einen Stream oder in die Datei dieses
+            Namens. Danach stehen in
+            <property>ElementLocations</property> die Orte der Elemente.
+            <property>Errors</property> zählt auf, was das Backend nicht
+            setzen kann; ein Programm, das die Engine selbst steuert, sieht
+            dort vor <methodname>Finish</methodname> nach.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><classname>PdfRenderer</classname></term>
+        <listitem>
+          <para>setzt eine Liste von <classname>PdfPageSequence</classname>
+            und schreibt das PDF. Diese Liste erstellt der Builder. Die
+            Klassen des Baums, <classname>PdfParagraph</classname>,
+            <classname>PdfTable</classname> und die anderen, sind ebenfalls
+            öffentlich; ein Programm könnte also Seiten ohne ein Stylesheet
+            erzeugen. Sie sind aber für das Backend gemacht und ändern sich
+            mit ihm.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para><xref linkend="dev-overview"/> verfolgt einen Lauf durch diese
+      Klassen.</para>
+  </section>
+
+  <section xml:id="library-text">
+    <title>Text aus einem Programm schreiben</title>
+    <para><indexterm><primary>Dazzle (Paket)</primary></indexterm><indexterm><primary><classname>TransformFOTBuilder</classname></primary></indexterm>Für Textdateien gibt es keine solche Schnittstelle. Das Paket
+      <literal>Dazzle</literal> enthält nur das Backend,
+      <classname>TransformFOTBuilder</classname>, und dieses Backend ist für
+      einen Befehl gemacht: Es verlangt eine Anwendung der Engine, von der es
+      die Standardausgabe und die Kodierung der Dateien übernimmt. Der
+      übliche Weg, aus einem Build oder einem Programm heraus Dateien zu
+      erzeugen, ist der Aufruf des Befehls
+      <command>dazzle</command>.</para>
+    <para>Ohne einen zweiten Prozess geht es so: Das Programm leitet eine
+      Anwendung von der Klasse <code>DssslApp</code> der Engine ab, deren
+      einzige abstrakte Methode das Backend zurückgibt, und führt sie mit den
+      Argumenten des Befehls aus:</para>
+    <programlisting language="csharp">using Dazzle;
+using Dazzle.Pdf;
+using OpenJade.Style;
+using OpenSP;
+
+System.Environment.SetEnvironmentVariable("SP_ENCODING", "utf-8");
+
+var catalog = DssslProcessor.BundledCatalogPath();
+var declaration = Path.Combine(Path.GetDirectoryName(catalog)!, "xml.dcl");
+
+int status = new Writer().run(["-c", catalog, "-d", "library-files.dsl", declaration, "library-letter.xml"]);
+
+Console.WriteLine($"status {status}");
+Console.Write(File.ReadAllText("library-out/letter.txt"));
+
+// the application the backend asks for: the engine's own, with this backend in it
+class Writer : DssslApp
+{
+    public Writer() : base(72000) { }
+
+    public override FOTBuilder? makeFOTBuilder(out FOTBuilder.ExtensionTableEntry[]? extensions)
+    {
+        extensions = TransformFOTBuilder.GetExtensions();
+        return new TransformFOTBuilder(this, false, []);
+    }
+}</programlisting>
+    <para>Das Stylesheet:</para>
+    <programlisting language="dsssl">&lt;!DOCTYPE style-sheet PUBLIC "-//James Clark//DTD DSSSL Style Sheet//EN"&gt;
+&lt;style-sheet&gt;
+&lt;style-specification&gt;
+&lt;style-specification-body&gt;
+(declare-flow-object-class entity
+  "UNREGISTERED::James Clark//Flow Object Class::entity")
+(declare-flow-object-class directory
+  "UNREGISTERED::Dazzle//Flow Object Class::directory")
+
+(element letter
+  (make directory
+    path: "library-out"
+    (make entity
+      system-id: "letter.txt"
+      (process-children))))
+
+(element para
+  (sosofo-append (process-children) (literal "\U-000D;")))
+&lt;/style-specification-body&gt;
+&lt;/style-specification&gt;
+&lt;/style-sheet&gt;</programlisting>
+    <screen>status 0
+Dear reader,
+the café in the Straße is open again.
+Yours — the baker</screen>
+    <para>Was man dazu wissen muss:</para>
+    <itemizedlist>
+      <listitem>
+        <para>Das Programm verhält sich wie der Befehl, nicht wie
+          <classname>DssslProcessor</classname>: Meldungen gehen an die
+          Standardfehlerausgabe, der Status ist bei den meisten Fehlern in
+          einem Stylesheet 0 (<xref linkend="command-status"/>), und die
+          Kodierung wird aus der Umgebung übernommen.</para>
+      </listitem>
+      <listitem>
+        <para>Das Paket <literal>Dazzle</literal> hat keinen Katalog und
+          keine Dokumenttypen. Das Programm oben nimmt sie aus
+          <literal>Dazzle.Pdf</literal>, das es ebenfalls verwendet; mit
+          ihnen kommen die Prozeduren aus
+          <filename role="made">builtins.dsl</filename>. Ein Projekt mit
+          beiden Paketen beschreibt
+          <xref linkend="install-project-both"/>.</para>
+      </listitem>
+      <listitem>
+        <para>Erzeugen Sie für jeden Lauf eine neue Anwendung.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+</chapter>

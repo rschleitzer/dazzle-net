@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!DOCTYPE letter [
+<!ELEMENT letter (p+)>
+<!ELEMENT p (#PCDATA)>
+]>
+<letter>
+<p>Dear reader,</p>
+<p>the tool is here, and it sets a page.</p>
+</letter>

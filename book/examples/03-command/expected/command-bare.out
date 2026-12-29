@@ -1,0 +1,6 @@
+dazzle:command-bare.xml:2:0:E: prolog can't be omitted unless CONCUR NO and LINK EXPLICIT NO and either IMPLYDEF ELEMENT YES or IMPLYDEF DOCTYPE YES
+dazzle:command-bare.xml:2:0:E: no document type declaration; will parse without validation
+[exit 1]
+[exit 0]
+One.
+Two.

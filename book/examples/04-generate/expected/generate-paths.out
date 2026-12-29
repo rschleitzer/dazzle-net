@@ -1,0 +1,8 @@
+ERROR: could not open file 'generate-out/missing/two.txt'
+[exit 0]
+generate-out/inner.txt: inside
+generate-out/outer.txt: before after
+generate-out/readme.txt: one again
+generate-out/source/Five.cs: five
+generate-out/source/Four.cs: four
+generate-out/source/model/Three.cs: three

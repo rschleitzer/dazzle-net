@@ -1,0 +1,620 @@
+<chapter xml:id="tables">
+  <title>Tabellen, Linien und Grafiken</title>
+  <para><indexterm significance="preferred"><primary>Tabelle</primary></indexterm>Dieses Kapitel handelt davon, was ein PDF außer Text enthält: Tabellen
+    mit ihren Rahmenlinien, einzelne Linien und Bilder aus Dateien. Alles
+    gilt für <option>-t pdf</option>. Die Kenndaten der PDFs werden so
+    gezeigt wie in <xref linkend="pages"/>: Ein <literal>line</literal> ist
+    eine Rahmenlinie oder eine Linie, von einem Punkt zu einem anderen, ein
+    <literal>rect</literal> eine gefüllte Fläche und ein
+    <literal>image</literal> eine Grafik, beide mit der Position ihrer linken
+    oberen Ecke und mit ihrer Größe.</para>
+
+  <section xml:id="tables-first">
+    <title>Eine erste Tabelle</title>
+    <para><indexterm significance="preferred"><primary>Tabellenzeile</primary></indexterm><indexterm significance="preferred"><primary>Tabellenzelle</primary></indexterm>Eine <literal>table</literal> enthält Zeilen, eine
+      <literal>table-row</literal> enthält Zellen, und eine
+      <literal>table-cell</literal> enthält, was zu lesen sein soll. Eine
+      <literal>table-column</literal> vor den Zeilen gibt an, wie breit
+      eine Spalte ist, und ein <literal>table-part</literal> um die Zeilen
+      herum gibt ihnen einen Kopf und einen Fuß. Zeilen und Zellen genügen.
+      Aus diesem Dokument</para>
+    <programlisting language="sgml">@@flines 07-tables/tables-first.sgml 6 10@@</programlisting>
+    <para>wird mit den folgenden Regeln eine Tabelle:</para>
+    <programlisting language="dsssl">@@flines 07-tables/tables-first.dsl 14 30@@</programlisting>
+    <screen>@@exp 07-tables/tables-first.pdf.facts@@</screen>
+    <para>Die Tabelle ist 150 Punkt breit und ihre erste Spalte doppelt so
+      breit wie die zweite. Sie hat eine Linie oben, eine unten und eine
+      unter dem Kopf. Eine Textzeile ist hier 12 Punkt hoch, und mit den
+      beiden Rändern ist eine Tabellenzeile 16 Punkt hoch.</para>
+    <para><indexterm><primary>Tabellenzelle</primary><secondary>leere</secondary></indexterm><indexterm><primary><literal>empty-sosofo</literal></primary></indexterm><indexterm><primary>Flow-Objekt</primary><secondary>ohne Inhalt</secondary></indexterm>Eine Zelle nimmt Blöcke ebenso auf wie Text; Text braucht keinen
+      Absatz. Der Inhalt einer leeren Zelle ist
+      <literal>(empty-sosofo)</literal>: Eine
+      <literal>(make table-cell)</literal> ganz ohne Inhalt enthält wie
+      jedes Flow-Objekt die Kinder des aktuellen Elements.</para>
+  </section>
+
+  <section xml:id="tables-widths">
+    <title>Die Breite der Tabelle und ihrer Spalten</title>
+    <para><indexterm><primary>Tabelle</primary><secondary>Breite</secondary></indexterm><indexterm><primary><literal>table-width</literal></primary></indexterm>Eine Tabelle ist so breit, wie ihre <literal>table-width</literal> es
+      angibt; der Wert ist eine Länge. Ohne diese Angabe ist sie so breit wie
+      der Platz, der ihr zur Verfügung steht, also der Satzspiegel, eine
+      Spalte oder eine Zelle, abzüglich des <literal>start-indent</literal>
+      und des <literal>end-indent</literal>, die dort gelten. Auch
+      <literal>#f</literal>, das in der Norm die kleinste Breite verlangt,
+      die der Inhalt braucht, ergibt die volle Breite: Der Inhalt einer
+      Tabelle bestimmt nie ihre Breite.</para>
+    <para><indexterm><primary>Tabellenspalte</primary><secondary>Breite</secondary></indexterm><indexterm><primary><literal>table-unit</literal></primary></indexterm>Die <literal>width</literal> einer
+      <literal>table-column</literal> ist eine Länge oder eine Anzahl von
+      Tabelleneinheiten. Zuerst werden die Längen abgezogen; was von der
+      Breite der Tabelle übrig bleibt, wird auf die Einheiten verteilt. Eine
+      Spalte ohne Breite oder ohne <literal>table-column</literal> zählt als
+      eine Einheit; in einer Tabelle, die nichts über ihre Spalten angibt,
+      sind also alle Spalten gleich breit.</para>
+    <programlisting language="dsssl">@@flines 07-tables/tables-widths.dsl 12 55@@</programlisting>
+    <para>Der Platz ist 200 Punkt breit, von 50 bis 250. Die Zellen beginnen
+      bei:</para>
+    <informaltable>
+      <tgroup cols="3">
+        <thead>
+          <row><entry>Tabelle</entry><entry>Zellen beginnen bei</entry><entry>Grund</entry></row>
+        </thead>
+        <tbody>
+          <row><entry>1</entry><entry>50; 80; 136,7</entry><entry>30 pt, dann 170 pt in drei Einheiten: 56,7 pt und 113,3 pt</entry></row>
+          <row><entry>2</entry><entry>50; 150</entry><entry>zwei Einheiten von je 100 pt</entry></row>
+          <row><entry>3</entry><entry>50; 80</entry><entry>keine Einheit nimmt den Rest auf: Die Tabelle ist 80 pt breit, nicht 180 pt</entry></row>
+          <row><entry>4</entry><entry>50; 80; 170</entry><entry>für die Einheit bleibt nichts übrig: Die dritte Spalte hat keine Breite, und die Tabelle ist breiter, als sie sein soll</entry></row>
+          <row><entry>5</entry><entry>50; 190; 230</entry><entry>40 pt für die zweite, 20 pt für die dritte, der Rest für die erste</entry></row>
+          <row><entry>6</entry><entry>50; 116,7; 183,3</entry><entry>eine Breite zusammen mit <literal>n-columns-spanned</literal> wird übergangen</entry></row>
+          <row><entry>7</entry><entry>50; 150</entry><entry>die volle Breite</entry></row>
+          <row><entry>8</entry><entry>70; 155</entry><entry>170 pt zwischen den Einzügen</entry></row>
+          <row><entry>9</entry><entry>150; 200</entry><entry>100 pt am Ende des Platzes</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>(In Tabelle 8 steht der Text noch einmal 20 Punkt weiter innen, bei
+      90 und 175: Der Inhalt einer Zelle erbt den Einzug der Tabelle. Siehe <xref linkend="tables-margins"/>.)</para>
+    <para><indexterm><primary><literal>display-alignment</literal></primary></indexterm>Wo eine Tabelle steht, die schmaler ist als ihr Platz, bestimmt
+      <literal>display-alignment</literal>: am Anfang
+      (<literal>'start</literal>), in der Mitte
+      (<literal>'center</literal>) oder am Ende
+      (<literal>'end</literal>).</para>
+    <para><indexterm><primary>Tabellenspalte</primary><secondary>Nummer</secondary></indexterm>Eine <literal>table-column</literal> gilt für die Spalte nach der
+      zuletzt genannten oder für diejenige, die ihre
+      <literal>column-number</literal> angibt, von 1 an gezählt. Die Breiten
+      gelten für die ganze Tabelle, auch wenn sie in einem
+      <literal>table-part</literal> stehen; von zwei Breiten für dieselbe
+      Spalte zählt die letzte.</para>
+
+    <section xml:id="tables-widths-computed">
+      <title>Berechnete Breiten</title>
+      <para><indexterm><primary>Länge</primary><secondary>berechnete</secondary></indexterm><indexterm><primary><literal>display-size</literal></primary></indexterm><literal>(table-unit 2)</literal> nimmt eine ganze Zahl, und das
+        Ergebnis lässt sich nur unverändert angeben. Weder damit noch mit
+        <literal>(display-size)</literal> lässt sich rechnen: Hat eines der
+        nicht geerbten Merkmale dieses Kapitels
+        (<literal>width</literal>, <literal>table-width</literal>,
+        <literal>length</literal>, <literal>max-width</literal>,
+        <literal>max-height</literal>) einen solchen Wert, so wird das
+        Flow-Objekt ohne Meldung weggelassen. Auch
+        <literal>(display-size)</literal> allein ergibt nichts: Die Länge
+        gilt als nicht angegeben, bei den meisten dieser Merkmale mit der
+        Meldung <quote>Invalid value for characteristic</quote> (ungültiger
+        Wert für ein Merkmal).</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-computed.dsl 15 20@@</programlisting>
+      <screen>@@lines 07-tables/tables-computed.pdf.facts 3 6@@</screen>
+      <para>Die erste <literal>table-column</literal> geht verloren; die
+        zweite wird dadurch zur ersten, und die erste Spalte ist 50 Punkt
+        breit. Die erste Linie geht ganz verloren. Die zweite, aus einer
+        Länge berechnet, ist da.</para>
+    </section>
+
+    <section xml:id="tables-widths-style">
+      <title>Merkmale an einer Spalte</title>
+      <para><indexterm><primary>Tabellenspalte</primary><secondary>Merkmale</secondary></indexterm>Ein geerbtes Merkmal an einer <literal>table-column</literal>, etwa
+        <literal>quadding</literal>, wirkt auf die Zellen der Spalte. Dabei
+        ist dreierlei zu beachten:</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-column-style.dsl 12 33@@</programlisting>
+      <screen>@@lines 07-tables/tables-column-style.pdf.facts 4 15@@</screen>
+      <itemizedlist>
+        <listitem>
+          <para>Was die letzte <literal>table-column</literal> angibt, die
+            das Merkmal hat, gilt in der ersten Zeile hinter den Spalten auch
+            für jede Spalte, die es nicht angibt. In der dritten Tabelle, die
+            eine einzige Zeile hat, werden alle drei Spalten mit
+            <literal>'end</literal> gesetzt; in einer zweiten Zeile wäre es
+            nur die Spalte, die es angibt. Ein Merkmal wird deshalb an jeder
+            Spalte angegeben oder an keiner.</para>
+        </listitem>
+        <listitem>
+          <para>Die Spalten gehören zu dem Tabellenteil, in dem sie stehen. In
+            einer Tabelle mit einem <literal>table-part</literal> stehen sie
+            in diesem, wie in der zweiten Tabelle. Von Spalten vor dem
+            Tabellenteil, wie in der vierten, bleiben nur die Breiten
+            erhalten, und was die letzte angibt, gilt für alle.</para>
+        </listitem>
+        <listitem>
+          <para>Eine Zelle, die sich über zwei Spalten erstreckt, übernimmt
+            von keiner der beiden <literal>table-column</literal> etwas. Für
+            sie gilt, was an einer mit
+            <literal>n-columns-spanned: 2</literal> angegeben ist, die dort
+            beginnt, wo die Zelle beginnt, und sonst, in der ersten Zeile,
+            was die letzte Spalte angibt.</para>
+        </listitem>
+      </itemizedlist>
+      <para>Die Angabe an der Zeile geht der an der Spalte vor, und die an
+        der Zelle geht beiden vor.</para>
+    </section>
+  </section>
+
+  <section xml:id="tables-parts">
+    <title>Kopf, Fuß und Seiten</title>
+    <para><indexterm significance="preferred"><primary>Tabellenkopf</primary></indexterm><indexterm><primary><literal>label</literal></primary></indexterm>Die Zeilen des Kopfs kommen in eine
+      <literal>sequence</literal> mit <literal>label: 'header</literal>
+      innerhalb eines <literal>table-part</literal>, die des Fußes in eine
+      mit <literal>label: 'footer</literal>:</para>
+    <programlisting language="dsssl">@@flines 07-tables/tables-parts.dsl 12 21@@</programlisting>
+    <para>Auf Seiten, die Platz für fünf Zeilen haben, ergibt das
+      zwei Seiten:</para>
+    <screen>@@exp 07-tables/tables-parts.pdf.facts@@</screen>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>Tabellenkopf</primary><secondary>wiederholter</secondary></indexterm>Die Zeilen des Kopfs stehen am Anfang und noch einmal auf jeder
+          weiteren Seite, auf der Zeilen des Tabellenkörpers gesetzt werden.
+          In einem Spaltensatz stehen sie in jeder Spalte wieder.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Tabellenfuß</primary></indexterm>Die Zeilen des Fußes stehen nur einmal da, nach der letzten Zeile
+          des Tabellenkörpers, nicht am Ende der Seiten davor. Ist hinter der
+          letzten Zeile kein Platz für sie, stehen sie allein auf einer neuen
+          Seite, ohne den Kopf.</para>
+      </listitem>
+      <listitem>
+        <para>Die Rahmenlinie über der Tabelle wird nur auf ihrer ersten
+          Seite gezeichnet, die unter ihr nur auf ihrer letzten. Am
+          Seitenumbruch steht keine.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Tabellenteil</primary></indexterm>Eine Tabelle darf mehrere Teile haben, sie hat aber nur einen Kopf
+          und einen Fuß: Zuerst kommen die Zeilen der Köpfe aller Teile, dann
+          die Körper, dann die Zeilen aller Füße. Für zwei Tabellen, die
+          aufeinander folgen, erzeugt man zwei Flow-Objekte
+          <literal>table</literal>.</para>
+      </listitem>
+      <listitem>
+        <para>An einem <literal>table-part</literal> selbst wird nichts
+          gelesen: kein Abstand, kein Umbruch, kein Zusammenhalt.</para>
+      </listitem>
+      <listitem>
+        <para>Auch <literal>table-part-omit-middle-header?</literal>,
+          <literal>table-part-omit-middle-footer?</literal> und
+          <literal>border-omit-at-break?</literal> werden nicht
+          gelesen.</para>
+      </listitem>
+    </itemizedlist>
+
+    <section xml:id="tables-breaks">
+      <title>Wo eine Tabelle geteilt wird</title>
+      <para><indexterm><primary>Tabellenzeile</primary><secondary>am Ende einer Seite</secondary></indexterm><indexterm><primary>Seitenumbruch</primary></indexterm>Ein Seitenumbruch liegt zwischen zwei Tabellenzeilen, nie innerhalb
+        einer Zeile. Zeilen, über die sich eine gemeinsame Zelle erstreckt,
+        bleiben beisammen. Sonst hält nichts die Zeilen zusammen:
+        <literal>keep</literal> an der Tabelle wird nicht gelesen, und es
+        kann vorkommen, dass am Ende einer Seite nur der Kopf steht, der auf
+        der nächsten dann wiederkehrt.</para>
+      <para>Eine Zeile, die höher ist als der Satzspiegel, wird nicht geteilt.
+        Sie beginnt auf einer eigenen Seite und ragt über die Unterkante des
+        Satzspiegels hinaus; was nicht mehr auf das Papier passt, ist nicht
+        zu sehen. Hat die Tabelle einen Kopf, so steht davor sogar eine
+        Seite, die nur den Kopf enthält:</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-breaks.dsl 16 36@@</programlisting>
+      <screen>@@lines 07-tables/tables-breaks.pdf.facts 3 28@@</screen>
+      <para>Seite 4 ist 100 Punkt hoch, und ihre letzte Zeile stünde bei
+        101,9. Langer Text gehört deshalb in mehrere Tabellenzeilen oder in
+        gar keine Tabelle. Eine Tabelle in einer Zelle hilft nicht: Sie ist
+        ein Teil ihrer Zeile.</para>
+      <para><indexterm><primary>Tabelle</primary><secondary>Abstand und Umbrüche</secondary></indexterm>Für die Tabelle als Ganzes gelten <literal>space-before</literal>,
+        <literal>space-after</literal>, <literal>break-before</literal> und
+        <literal>break-after</literal> wie für jeden Block
+        (<xref linkend="pages-breaks"/>). Ein Absatz vor ihr mit
+        <literal>keep-with-next?: #t</literal> bleibt bei ihrer ersten Zeile,
+        also bei der des Kopfs, wenn sie einen hat;
+        <literal>keep-with-next?</literal> an der Tabelle bewirkt
+        nichts.</para>
+    </section>
+  </section>
+
+  <section xml:id="tables-cells">
+    <title>Zellen</title>
+    <para><indexterm><primary>Tabellenzelle</primary><secondary>Spalte</secondary></indexterm><indexterm><primary><literal>column-number</literal></primary></indexterm>Eine Zelle steht in der Spalte nach der vorigen Zelle, die erste einer
+      Zeile in der ersten Spalte. <literal>column-number</literal> stellt sie
+      in eine andere, und die Zellen danach schließen sich dort an.</para>
+    <para><indexterm><primary>Tabellenzelle</primary><secondary>über mehrere Spalten oder Zeilen</secondary></indexterm><indexterm><primary><literal>n-rows-spanned</literal></primary></indexterm><indexterm><primary><literal>n-columns-spanned</literal></primary></indexterm>Mit <literal>n-columns-spanned</literal> und
+      <literal>n-rows-spanned</literal> erstreckt sie sich über mehrere
+      Spalten und Zeilen. In den Zeilen darunter wird eine Zelle, die sich
+      über mehrere Zeilen erstreckt, nicht mitgezählt: Die nächste Zelle muss
+      ihre <literal>column-number</literal> angeben, sonst wird sie auf jene
+      andere Zelle gesetzt.</para>
+    <programlisting language="dsssl">@@flines 07-tables/tables-spans.dsl 15 29@@</programlisting>
+    <screen>@@lines 07-tables/tables-spans.pdf.facts 4 7@@</screen>
+    <screen>@@lines 07-tables/tables-spans.pdf.facts 20 22@@</screen>
+    <para>In der ersten Tabelle steht <literal>c</literal> neben
+      <literal>a</literal>. In der zweiten steht <literal>g</literal> in der
+      Spalte von <literal>e</literal>, in der unteren Hälfte der Zelle von
+      <literal>e</literal>.</para>
+    <para><indexterm><primary>Tabellenzelle</primary><secondary>fehlende</secondary></indexterm>Eine Zeile muss nicht alle Spalten füllen. Eine Spalte, die sie
+      auslässt, erhält eine leere Zelle mit den Rahmenlinien und dem
+      Hintergrund, die die Zeile verlangt, allerdings nur so weit, wie eine
+      frühere Zeile desselben Tabellenteils oder die Zeile selbst reicht.
+      In</para>
+    <programlisting language="dsssl">@@flines 07-tables/tables-columns.dsl 18 25@@</programlisting>
+    <para>ist die Linie über der ersten Zeile so lang wie deren einzige
+      Zelle, und die Linie über der dritten geht über alle drei Spalten. Die
+      Spalten lassen sich in beliebiger Reihenfolge füllen, wie es die letzte
+      Zeile tut.</para>
+    <para><indexterm><primary><literal>starts-row?</literal></primary></indexterm><indexterm><primary><literal>ends-row?</literal></primary></indexterm>Zellen dürfen auch unmittelbar in einer Tabelle stehen. Sie füllen eine
+      Zeile, bis eine Zelle <literal>ends-row?: #t</literal> oder
+      <literal>starts-row?: #t</literal> hat. Bei einer Zelle oder einer
+      Spalte außerhalb jeder Tabelle bricht das Programm ab
+      (<xref linkend="ref-classes-stops"/>).</para>
+
+    <section xml:id="tables-margins">
+      <title>Ränder und Ausrichtung</title>
+      <para><indexterm><primary>Zellenrand</primary></indexterm><indexterm><primary><literal>cell-before-row-margin</literal></primary></indexterm><indexterm><primary><literal>cell-after-row-margin</literal></primary></indexterm><indexterm><primary><literal>cell-before-column-margin</literal></primary></indexterm><indexterm><primary><literal>cell-after-column-margin</literal></primary></indexterm>Die vier Zellenränder sind die Abstände zwischen den Kanten der Zelle
+        und ihrem Inhalt: <literal>cell-before-row-margin</literal> oben,
+        <literal>cell-after-row-margin</literal> unten,
+        <literal>cell-before-column-margin</literal> links und
+        <literal>cell-after-column-margin</literal> rechts. Ohne Angabe hat
+        jeder den Wert 0pt. Sie werden vererbt und lassen sich deshalb
+        einmal für alle Zellen an der Tabelle angeben.</para>
+      <para><indexterm><primary>Einzug</primary><secondary>in einer Tabelle</secondary></indexterm>Auch die Einzüge werden vererbt. Eine Tabelle mit einem
+        <literal>start-indent</literal> beginnt weiter innen, und was in
+        ihren Zellen steht, ist in jeder Zelle noch einmal eingezogen. Ein
+        <literal>start-indent: 0pt</literal> an den Zeilen oder den Zellen
+        hebt das auf.</para>
+      <para><indexterm><primary><literal>cell-row-alignment</literal></primary></indexterm>Waagerecht richtet sich der Inhalt der Zelle nach dem
+        <literal>quadding</literal> seiner Absätze. Ist die Zelle höher als
+        ihr Inhalt, bestimmt <literal>cell-row-alignment</literal>, wo der
+        Inhalt steht: <literal>'start</literal>, der Anfangswert, stellt ihn
+        nach oben, <literal>'center</literal> in die Mitte und
+        <literal>'end</literal> nach unten.</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-margins.dsl 19 50@@</programlisting>
+      <screen>@@lines 07-tables/tables-margins.pdf.facts 4 22@@</screen>
+      <para><indexterm><primary>Abstand davor und danach</primary><secondary>in einer Zelle</secondary></indexterm><indexterm><primary><literal>conditional?</literal></primary></indexterm>Der Abstand vor dem ersten Block einer Zelle und der nach ihrem
+        letzten entfallen wie am Anfang einer Seite, wenn sie nicht mit
+        <literal>conditional?: #f</literal> erzeugt sind. Die Zeile mit
+        <literal>h</literal> ist 12 Punkt hoch, die mit <literal>i</literal>
+        24 Punkt.</para>
+    </section>
+
+    <section xml:id="tables-backgrounds">
+      <title>Hintergründe</title>
+      <para><indexterm><primary>Hintergrund</primary><secondary>einer Zelle</secondary></indexterm><indexterm><primary><literal>cell-background?</literal></primary></indexterm>Eine Zelle wird mit ihrer <literal>background-color</literal>
+        gefüllt, wenn <literal>cell-background?</literal> den Wert
+        <literal>#t</literal> hat. Beide Merkmale werden vererbt: An einer
+        Zeile angegeben, füllen sie die Zeile, an der Tabelle jede Zelle.
+        Ohne <literal>cell-background?</literal> steht die Farbe wie bei
+        einem Absatz nur hinter den Textzeilen.</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-backgrounds.dsl 14 34@@</programlisting>
+      <screen>@@lines 07-tables/tables-backgrounds.pdf.facts 4 13@@</screen>
+      <para>Die Tabellenzeilen sind 20 Punkt hoch. Die ersten drei Flächen
+        sind die Zellen, die 12 Punkt hohen Flächen die Textzeilen. Die
+        vierte Zelle der ersten Zeile, leer und ohne
+        <literal>cell-background?</literal>, hat weder das eine noch das
+        andere. Die Zellen aller Zeilen einer Seite werden gefüllt, bevor
+        irgendetwas von einer Tabelle geschrieben wird; der Hintergrund einer
+        Zeile verdeckt deshalb nicht die Rahmenlinie der Zeile
+        darüber.</para>
+    </section>
+
+    <section xml:id="tables-heights">
+      <title>Die Höhe einer Tabellenzeile</title>
+      <para><indexterm><primary>Tabellenzeile</primary><secondary>Höhe</secondary></indexterm><indexterm><primary><literal>min-row-height</literal></primary></indexterm><indexterm><primary><literal>row-height</literal></primary></indexterm>Eine Tabellenzeile ist so hoch wie ihre höchste Zelle: der Inhalt
+        mit den Rändern darüber und darunter. Eine andere Höhe kennt die Norm
+        nicht. dazzle-net hat dafür zwei Erweiterungsmerkmale, die ein
+        Stylesheet deklariert (<xref linkend="ref-extensions-rows"/>):
+        <literal>min-row-height</literal> ist die Mindesthöhe,
+        <literal>row-height</literal> die genaue Höhe, gleichgültig, was die
+        Zellen brauchen.</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-heights.dsl 12 31@@</programlisting>
+      <screen>@@lines 07-tables/tables-heights.pdf.facts 4 17@@</screen>
+      <para>Die erste Tabellenzeile ist 20 Punkt hoch, die zweite so hoch wie
+        ihre drei Textzeilen. In der dritten, die 20 Punkt hoch ist, ragen
+        die Textzeilen in die nächste Tabellenzeile hinein: Abgeschnitten
+        wird nichts. Auch eine Zelle kann eine Höhe verlangen; es zählt der
+        größte Wert einer Tabellenzeile.</para>
+      <para>Erstreckt sich eine Zelle über mehrere Zeilen und ist sie höher
+        als alle zusammen, so wird die letzte davon höher, es sei denn,
+        diese hat eine <literal>row-height</literal>.</para>
+    </section>
+
+    <section xml:id="tables-nested">
+      <title>Eine Tabelle in einer Zelle</title>
+      <para><indexterm><primary>Tabelle</primary><secondary>in einer Zelle</secondary></indexterm>Eine Zelle darf eine Tabelle enthalten, mit eigenem Kopf, eigenen
+        Rahmenlinien und eigenen Spalten. Die Tabelle ist so breit wie die
+        Zelle, abzüglich deren Ränder und der Einzüge. Was vererbt wird,
+        gelangt auch in sie hinein: Zellenränder, Rahmenlinien der Zellen und
+        Einzüge der äußeren Tabelle gelten für die innere, ebenso eine
+        <literal>min-row-height</literal> oder eine
+        <literal>row-height</literal>, es sei denn, die innere Tabelle gibt
+        etwas anderes an, bei den Höhen 0pt.</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-nested.dsl 15 38@@</programlisting>
+      <screen>@@lines 07-tables/tables-nested.pdf.facts 4 22@@</screen>
+      <para><indexterm><primary>Tabellenkopf</primary><secondary>Tabelle darin</secondary></indexterm>In einer Zeile des Kopfs oder des Fußes funktioniert das nicht. Die
+        innere Tabelle geht dort verloren, und ihre Zeilen werden zu Zeilen
+        im Kopf der äußeren: In der zweiten Tabelle stehen
+        <literal>c</literal> und <literal>d</literal> unter
+        <literal>b</literal>, nicht daneben. Hat eine solche innere Tabelle
+        einen eigenen Kopf, bricht das Programm ab. Von einem
+        <literal>link</literal> in einer Zeile des Kopfs oder des Fußes
+        erscheint der Text, aber er ist kein Link.</para>
+      <para><indexterm><primary>Rahmenlinie</primary><secondary>einer Tabelle in einer Zelle</secondary></indexterm>Rahmenlinien der Zellen, die an einer inneren Tabelle oder an ihren
+        Zeilen angegeben sind, werden auch an der Zelle um sie herum
+        gezeichnet, anstelle der Rahmenlinien, die diese Zelle selbst hat.
+        Sind sie an den Zellen der inneren Tabelle angegeben, bleiben sie
+        dort. Im folgenden Beispiel
+        nimmt die zweite innere Tabelle die Höhe zurück, die dritte hat ihre
+        Rahmenlinie an der Tabelle und die vierte an ihren Zellen:</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-nested-inherits.dsl 14 39@@</programlisting>
+      <screen>@@exp 07-tables/tables-nested-inherits.pdf.facts@@</screen>
+    </section>
+  </section>
+
+  <section xml:id="tables-borders">
+    <title>Rahmenlinien</title>
+    <para><indexterm significance="preferred"><primary>Rahmenlinie</primary></indexterm><indexterm><primary><literal>table-border</literal></primary></indexterm><indexterm><primary><literal>before-row-border</literal></primary></indexterm><indexterm><primary><literal>after-row-border</literal></primary></indexterm><indexterm><primary><literal>before-column-border</literal></primary></indexterm><indexterm><primary><literal>after-column-border</literal></primary></indexterm>Eine Rahmenlinie ist eine Linie entlang einer Seite einer Tabelle oder
+      einer Zelle. Ohne Angabe gibt es keine. Eine Tabelle hat
+      <literal>before-row-border</literal> oben,
+      <literal>after-row-border</literal> unten,
+      <literal>before-column-border</literal> links und
+      <literal>after-column-border</literal> rechts;
+      <literal>table-border</literal> steht für jede der vier, die nicht
+      angegeben ist. Eine Zelle hat
+      <literal>cell-before-row-border</literal>,
+      <literal>cell-after-row-border</literal>,
+      <literal>cell-before-column-border</literal> und
+      <literal>cell-after-column-border</literal>. Die vier der Tabelle
+      gehören nur zu dieser einen Tabelle; <literal>table-border</literal>
+      und die der Zellen werden vererbt. Für ein Gitter gibt man sie deshalb
+      an der Tabelle an.</para>
+    <para>Der Wert ist <literal>#t</literal>, <literal>#f</literal> oder eine
+      Rahmenlinie, erzeugt mit <literal>(make table-border)</literal>, die
+      eine eigene <literal>line-thickness</literal>, eine eigene
+      <literal>color</literal> und einen eigenen
+      <literal>line-dash</literal> angeben kann
+      (<xref linkend="tables-rules"/>). Was sie nicht angibt, und bei
+      <literal>#t</literal> alles, kommt von der Tabelle oder der Zelle, an der sie steht; bei der Stärke birgt das eine Falle (<xref linkend="tables-thickness"/>):</para>
+    <programlisting language="dsssl">@@flines 07-tables/tables-borders.dsl 15 45@@</programlisting>
+    <screen>@@lines 07-tables/tables-borders.pdf.facts 4 22@@</screen>
+    <itemizedlist>
+      <listitem>
+        <para><indexterm><primary>Rahmenlinie</primary><secondary>Farbe</secondary></indexterm>Eine Rahmenlinie ohne eigene Farbe hat die Farbe des Texts ihrer
+          Zelle oder ihrer Tabelle.</para>
+      </listitem>
+      <listitem>
+        <para>Eine <literal>(make table-border)</literal>, die weder
+          <literal>line-thickness</literal> noch <literal>color</literal>,
+          <literal>line-dash</literal> oder
+          <literal>border-present?</literal> angibt, zeichnet nichts. Für
+          eine einfache Linie ist der Wert <literal>#t</literal>.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><literal>border-present?</literal></primary></indexterm>Mit <literal>border-present?: #f</literal> wird keine Rahmenlinie
+          gezeichnet, ebenso wenig wie mit <literal>#f</literal> selbst als
+          Wert oder mit einer Stärke von 0pt.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>Rahmenlinie</primary><secondary>Platz dafür</secondary></indexterm>Eine Rahmenlinie nimmt keinen Platz ein. Sie wird auf der Kante
+          gezeichnet, nach jeder Seite mit der Hälfte ihrer Stärke, und nichts
+          rückt ihretwegen beiseite. Eine dicke braucht einen
+          Zellenrand.</para>
+      </listitem>
+    </itemizedlist>
+
+    <section xml:id="tables-meeting">
+      <title>Wo zwei Rahmenlinien aufeinandertreffen</title>
+      <para><indexterm><primary>Rahmenlinie</primary><secondary>auf derselben Kante</secondary></indexterm><indexterm><primary><literal>border-priority</literal></primary></indexterm>Zwei Rahmenlinien auf derselben Kante werden beide gezeichnet, eine
+        über die andere. <literal>border-priority</literal>,
+        <literal>border-alignment</literal> und
+        <literal>border-omit-at-break?</literal> werden nicht gelesen. Oben
+        liegt die zuletzt gezeichnete; gezeichnet werden nacheinander:</para>
+      <orderedlist>
+        <listitem><para>die Rahmenlinien der Zellen einer Zeile, Zelle für
+          Zelle, jeweils die Linie oben, unten, links und
+          rechts;</para></listitem>
+        <listitem><para>bei der ersten Zeile die Rahmenlinie über der Tabelle,
+          dann bei jeder Zeile die linke und die rechte Rahmenlinie der
+          Tabelle;</para></listitem>
+        <listitem><para>die nächste Zeile; Zeilen, über die sich eine
+          gemeinsame Zelle erstreckt, zählen als eine;</para></listitem>
+        <listitem><para>am Schluss die Rahmenlinie unter der
+          Tabelle.</para></listitem>
+      </orderedlist>
+      <programlisting language="dsssl">@@flines 07-tables/tables-meeting.dsl 15 31@@</programlisting>
+      <screen>@@lines 07-tables/tables-meeting.pdf.facts 4 14@@</screen>
+      <para>Liegt eine dünne Linie auf einer dicken, bleibt die dicke auf
+        beiden Seiten zu sehen. Am einfachsten ist es, jede Kante nur von
+        einer Seite her anzugeben: etwa an allen Zellen die Rahmenlinien
+        unten und rechts und an der Tabelle die oben und links.</para>
+    </section>
+
+    <section xml:id="tables-thickness">
+      <title>Eine Stärke, die bleibt</title>
+      <para><indexterm><primary><literal>line-thickness</literal></primary></indexterm>Gibt eine Rahmenlinie keine eigene Stärke an, so gilt die
+        <literal>line-thickness</literal>, die im Dokument zuletzt vor ihr
+        angegeben wurde, an welchem Flow-Objekt auch immer, nur nicht an einer
+        anderen Rahmenlinie; die geerbte gilt nicht. Wurde noch keine
+        angegeben, ist es 1 Punkt. Eine dicke Linie vor einer Tabelle oder in
+        einer ihrer Zellen macht also die Rahmenlinien dahinter dick:</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-left-behind.dsl 15 21@@</programlisting>
+      <screen>@@lines 07-tables/tables-left-behind.pdf.facts 4 10@@</screen>
+      <para>In einem Dokument mit mehr als einer Stärke gibt deshalb jede
+        Rahmenlinie ihre eigene an, oder ihre Tabelle tut es.</para>
+    </section>
+  </section>
+
+  <section xml:id="tables-rules">
+    <title>Linien</title>
+    <para><indexterm significance="preferred"><primary>gezeichnete Linie</primary></indexterm><indexterm><primary><literal>rule</literal> (Flow-Objekt-Klasse)</primary></indexterm>Die Flow-Objekt-Klasse <literal>rule</literal> zeichnet eine
+      waagerechte Linie. Diese ist ein Block: Sie hat
+      <literal>space-before</literal> und <literal>space-after</literal>,
+      Umbrüche und <literal>keep-with-next?</literal>, und sie ist so hoch,
+      wie sie dick ist. (Die Regeln eines Stylesheets, etwa
+      <literal>(element ...)</literal>, auf Englisch ebenfalls rules, sind
+      etwas anderes.)</para>
+    <programlisting language="dsssl">@@flines 07-tables/tables-rules.dsl 14 31@@</programlisting>
+    <screen>@@lines 07-tables/tables-rules.pdf.facts 4 12@@</screen>
+    <itemizedlist>
+      <listitem>
+        <para>Ohne <literal>length</literal> reicht sie vom
+          <literal>start-indent</literal> bis zum
+          <literal>end-indent</literal>. Eine kürzere steht dort, wohin
+          <literal>display-alignment</literal> sie stellt; eine längere ragt
+          über die Kante hinaus.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><literal>line-thickness</literal></primary></indexterm>Ihre Stärke ist <literal>line-thickness</literal>, ohne Angabe
+          1 Punkt, und sie hat die <literal>color</literal> des Texts. Eine
+          mit der Stärke 0pt wird nicht gezeichnet, aber ihr Abstand bleibt
+          erhalten.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary><literal>line-dash</literal></primary></indexterm><literal>line-dash</literal> ist eine Liste von Längen. Die erste
+          gibt an, an welcher Stelle des Strichmusters die Linie beginnt; die
+          übrigen sind ein Strich, eine Lücke, ein Strich und so weiter, und das Muster wiederholt sich; ist ihre Zahl ungerade, tauschen Striche und Lücken jedes Mal die Rollen. <literal>(list 0pt)</literal>, der
+          Anfangswert, ergibt eine durchgezogene Linie.</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>gezeichnete Linie</primary><secondary>in einem Absatz</secondary></indexterm>Innerhalb eines Absatzes beendet sie die Zeile davor, und der Text
+          geht darunter weiter. In einer Zeile steht sie nicht: Dafür gibt es
+          <literal>leader</literal> (<xref linkend="text-leader"/>) und ein
+          <literal>line-field</literal> in einem <literal>score</literal> (<xref linkend="text-score"/>).</para>
+      </listitem>
+      <listitem>
+        <para><indexterm><primary>gezeichnete Linie</primary><secondary>senkrechte</secondary></indexterm>Bei jeder anderen <literal>orientation</literal> als
+          <literal>'horizontal</literal> wird nichts gezeichnet und nichts
+          gemeldet. Dazu gehört auch <literal>'escapement</literal>, in der
+          Norm die Linie in einer Zeile. Eine senkrechte Linie lässt sich als
+          Rahmenlinie einer Zelle erzeugen.</para>
+      </listitem>
+    </itemizedlist>
+  </section>
+
+  <section xml:id="tables-graphics">
+    <title>Grafiken</title>
+    <para><indexterm significance="preferred"><primary>Grafik</primary></indexterm><indexterm><primary>Bild</primary><see>Grafik</see></indexterm><indexterm><primary>Abbildung</primary><see>Grafik</see></indexterm><indexterm><primary><literal>external-graphic</literal></primary></indexterm>Eine <literal>external-graphic</literal> setzt ein Bild aus einer Datei.
+      Mit <literal>display?: #t</literal> ist sie ein Block, ohne diese Angabe
+      steht sie in der Zeile. Das Bild wird in das PDF übernommen; die Datei
+      wird danach nicht mehr gebraucht.</para>
+
+    <section xml:id="tables-graphics-formats">
+      <title>Formate</title>
+      <para><indexterm><primary>Grafik</primary><secondary>Format</secondary></indexterm><indexterm><primary>PNG</primary></indexterm><indexterm><primary>JPEG</primary></indexterm>PDFsharp liest die Dateien. Was es nicht lesen kann, wird weggelassen,
+        ebenso eine Datei, die es nicht gibt: <emphasis>Gemeldet wird davon
+        nichts</emphasis>, und der Text rückt zusammen, als wäre kein Bild
+        vorgesehen. Wer ein Dokument mit Bildern setzt, sieht sich das PDF an
+        oder lässt das Programm, das es erzeugt, die Dateien prüfen.</para>
+      <informaltable>
+        <tgroup cols="2">
+          <thead><row><entry>Format</entry><entry>Gesetzt</entry></row></thead>
+          <tbody>
+            <row><entry>PNG</entry><entry>ja: 8 Bit, farbig, grau oder mit einer Palette, mit oder ohne Interlacing; Transparenz bleibt erhalten</entry></row>
+            <row><entry>PNG mit 16 Bit je Farbe</entry><entry>nein</entry></row>
+            <row><entry>JPEG</entry><entry>ja</entry></row>
+            <row><entry>BMP</entry><entry>ja, 24 Bit</entry></row>
+            <row><entry>PDF</entry><entry>ja: die erste Seite, als Zeichnung, die in jeder Größe scharf bleibt</entry></row>
+            <row><entry>GIF, TIFF, SVG</entry><entry>nein</entry></row>
+          </tbody>
+        </tgroup>
+      </informaltable>
+      <para>Das Beispiel setzt ein und dasselbe Bild in all diesen Formaten,
+        jeweils mit dem Namen der Datei dahinter. Die letzten fünf Namen
+        stehen allein:</para>
+      <screen>@@lines 07-tables/tables-formats.pdf.facts 4 25@@</screen>
+      <para><indexterm><primary><literal>notation-system-id</literal></primary></indexterm><indexterm><primary>SVG</primary></indexterm>Das Format der Datei wird an ihrem Inhalt erkannt.
+        <literal>notation-system-id</literal> wird nicht gelesen. Eine
+        Zeichnung in SVG muss zuerst in ein PDF umgewandelt werden.</para>
+    </section>
+
+    <section xml:id="tables-graphics-names">
+      <title>Der Name der Datei</title>
+      <para><indexterm><primary><literal>entity-system-id</literal></primary></indexterm><indexterm><primary>Grafik</primary><secondary>Dateiname</secondary></indexterm><literal>entity-system-id</literal> ist der Name der Datei: ein Pfad
+        oder eine Adresse, die mit <literal>file://</literal> beginnt. Ein
+        relativer Pfad gilt von dem Verzeichnis aus, in dem das Programm
+        läuft, nicht von dem des Stylesheets oder des Dokuments aus. Aus dem
+        Netz wird nichts geholt.</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-names.dsl 11 23@@</programlisting>
+      <screen>@@lines 07-tables/tables-names.pdf.facts 4 8@@</screen>
+      <para>Oft kommt der Name aus einem Attribut, durch
+        <literal>(attribute-string "file")</literal>. Hat das Element das
+        Attribut nicht, gibt es keinen Namen, und das wird nicht übergangen:
+        Das Programm bricht ab und schreibt kein PDF.</para>
+      <screen>@@wexp 07-tables/tables-no-name.out@@</screen>
+      <para>Ein Stylesheet fragt deshalb zuerst danach, mit
+        <literal>(if (attribute-string
+        "file") ... (empty-sosofo))</literal>.</para>
+    </section>
+
+    <section xml:id="tables-graphics-size">
+      <title>Größe</title>
+      <para><indexterm><primary>Grafik</primary><secondary>Größe</secondary></indexterm><indexterm><primary><literal>scale</literal></primary></indexterm><indexterm><primary><literal>max-width</literal></primary></indexterm><indexterm><primary><literal>max-height</literal></primary></indexterm>Die eigene Größe eines Bilds ergibt sich aus seinen Pixeln und der
+        Auflösung, die die Datei nennt. Nennt sie keine, gelten 72 Pixel je
+        Zoll: Ein Pixel ist ein Punkt.</para>
+      <itemizedlist>
+        <listitem>
+          <para>Ohne <literal>scale</literal> und ohne einen Höchstwert hat
+            ein Bild seine eigene Größe und wird im gleichen
+            Seitenverhältnis verkleinert, wenn es breiter ist als sein Platz.
+            Für die Höhe geschieht nichts dergleichen. In einer Zeile gilt als
+            Platz die ganze Breite des Satzspiegels, der Spalte oder der
+            Zelle, gleichgültig, welche Einzüge gelten.</para>
+        </listitem>
+        <listitem>
+          <para>Mit <literal>max-width</literal>,
+            <literal>max-height</literal> oder beiden wird es im gleichen
+            Seitenverhältnis so groß gemacht, dass es gerade noch
+            hineinpasst: kleiner <emphasis>oder größer</emphasis>. Es kann
+            dann breiter sein als sein Platz.</para>
+        </listitem>
+        <listitem>
+          <para><literal>scale: 'max</literal> tut das für Breite und Höhe
+            unabhängig voneinander und verzerrt das Bild. Ist nur einer der
+            beiden Höchstwerte angegeben, ist das Ergebnis dasselbe wie ohne
+            <literal>'max</literal>.</para>
+        </listitem>
+        <listitem>
+          <para>Eine Zahl als <literal>scale</literal> ist ein Faktor für die
+            eigene Größe; in einer Liste von zwei Zahlen gilt die erste für die
+            Breite und die zweite für die Höhe. Die Höchstwerte und der Platz
+            zählen dann nicht. Eine Zahl wird mit einer Ziffer vor dem Punkt geschrieben:
+            <literal>0.5</literal>, nicht <literal>.5</literal>.</para>
+        </listitem>
+      </itemizedlist>
+      <programlisting language="dsssl">@@flines 07-tables/tables-scale.dsl 11 35@@</programlisting>
+      <screen>@@lines 07-tables/tables-scale.pdf.facts 4 14@@</screen>
+      <para><indexterm><primary>Grafik</primary><secondary>abgesetzte</secondary></indexterm>Eine abgesetzte Grafik steht zwischen den Einzügen, ausgerichtet nach
+        <literal>display-alignment</literal>, und hat Abstände, Umbrüche und
+        <literal>keep-with-next?</literal> wie ein Absatz. Passt sie nicht
+        mehr auf die Seite, kommt sie auf die nächste.</para>
+    </section>
+
+    <section xml:id="tables-graphics-inline">
+      <title>In einer Zeile</title>
+      <para><indexterm significance="preferred"><primary>Grafik</primary><secondary>in einer Zeile</secondary></indexterm><indexterm><primary><literal>position-point-shift</literal></primary></indexterm>Eine Grafik, die nicht abgesetzt ist, steht mit ihrer Unterkante auf
+        der Grundlinie, auf der die Buchstaben stehen. Die Zeile wird so
+        hoch, wie es nötig ist, mit der Grafik darüber und der Unterlänge
+        des Texts darunter. <literal>position-point-shift</literal> stellt die Grafik
+        höher oder mit einer negativen Länge tiefer, und auch dann schafft
+        die Zeile Platz für sie.</para>
+      <para><indexterm><primary><literal>grows-line?</literal></primary></indexterm>Hat das Erweiterungsmerkmal <literal>grows-line?</literal> den Wert
+        <literal>#f</literal>, behält die Zeile die Höhe, die ihr Text und ihr
+        <literal>line-spacing</literal> ihr geben, und das Bild ragt in das
+        hinein, was darüber und darunter steht:</para>
+      <programlisting language="dsssl">@@flines 07-tables/tables-inline.dsl 11 28@@</programlisting>
+      <screen>@@lines 07-tables/tables-inline.pdf.facts 4 16@@</screen>
+      <para>Auch eine <literal>external-graphic</literal> ohne
+        <literal>display?: #t</literal>, die außerhalb jedes Absatzes steht,
+        beginnt eine Zeile, und Text oder eine Grafik dahinter setzt diese
+        Zeile fort. Ausgerichtet wird die Zeile nach
+        <literal>quadding</literal>, nicht nach
+        <literal>display-alignment</literal>.</para>
+    </section>
+  </section>
+</chapter>

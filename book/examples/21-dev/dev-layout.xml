@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!DOCTYPE doc [
+<!ELEMENT doc (p | table | mark)*>
+<!ELEMENT p (#PCDATA)>
+<!ELEMENT table (row+)>
+<!ELEMENT row (cell+)>
+<!ELEMENT cell (#PCDATA)>
+<!ELEMENT mark EMPTY>
+<!ATTLIST p id ID #IMPLIED role CDATA #IMPLIED>
+<!ATTLIST row id ID #IMPLIED>
+<!ATTLIST mark id ID #IMPLIED>
+]>
+<doc><p id="one">one</p><p>two</p><p>three</p><p>four</p>
+<p id="heading" role="heading">A heading</p><p id="text">its text</p>
+<table><row id="r1"><cell>row one</cell></row><row id="r2"><cell>row two</cell></row>
+<row id="r3"><cell>row three</cell></row><row id="r4"><cell>row four</cell></row></table>
+<mark id="end"/></doc>

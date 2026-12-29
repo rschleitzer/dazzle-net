@@ -1,0 +1,816 @@
+<chapter xml:id="pages">
+  <title>Seiten</title>
+  <para><indexterm><primary>Seitenfolge</primary><secondary>die zwei Klassen</secondary></indexterm>Dieses Kapitel handelt von den Seiten eines PDF: wie groß sie sind, was
+    in ihren Rändern steht, welche Nummern sie tragen und wovon es
+    abhängt, wo eine endet und die nächste beginnt. Eine Seite entsteht aus
+    einer von zwei Flow-Objekt-Klassen: aus
+    <literal>simple-page-sequence</literal>, die Ränder hat und für die
+    meisten Dokumente genügt, oder aus <literal>page-sequence</literal>,
+    deren Seiten nach Seitenmodellen aufgebaut werden. Beide gibt es nur
+    für <option>-t pdf</option>.</para>
+  <para>Die Beispiele setzen kleine Seiten, damit man sieht, wo diese
+    enden. Was ein PDF enthält, wird so gezeigt, wie ein Skript des
+    Repositorys, <filename>book/tools/pdfcheck.py</filename>, es ausliest:
+    für jede Seite ihre Größe, danach jedes Stück Text, und zwar von wo bis
+    wo es in x reicht, wo seine Grundlinie in y liegt, dazu seine Schrift
+    und seine Größe. Längen sind in Punkt angegeben, und x wie y werden von
+    der linken oberen Ecke der Seite aus gezählt.</para>
+
+  <section xml:id="pages-sequence">
+    <title>Eine einfache Seitenfolge</title>
+    <para><indexterm><primary><literal>simple-page-sequence</literal></primary></indexterm><indexterm><primary><literal>page-width</literal></primary></indexterm><indexterm><primary><literal>page-height</literal></primary></indexterm><indexterm><primary>Papierformat</primary><see>Seite, Größe</see></indexterm><indexterm><primary>Seite</primary><secondary>Größe</secondary></indexterm><indexterm><primary>Rand</primary></indexterm><indexterm><primary><literal>top-margin</literal></primary></indexterm><indexterm><primary><literal>bottom-margin</literal></primary></indexterm><indexterm><primary><literal>left-margin</literal></primary></indexterm><indexterm><primary><literal>right-margin</literal></primary></indexterm>Eine <literal>simple-page-sequence</literal> umfasst so viele Seiten
+      gleicher Größe, wie ihr Inhalt füllt. Die Größe und die Ränder sind
+      geerbte Merkmale, die an der Seitenfolge selbst oder um sie herum
+      angegeben werden:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead>
+          <row><entry>Merkmal</entry><entry>Ohne Angabe</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><literal>page-width</literal></entry><entry>595,276 pt, die Breite von A4</entry></row>
+          <row><entry><literal>page-height</literal></entry><entry>841,89 pt, die Höhe von A4</entry></row>
+          <row><entry><literal>left-margin</literal>, <literal>right-margin</literal>, <literal>top-margin</literal>, <literal>bottom-margin</literal></entry><entry>je 72 pt</entry></row>
+          <row><entry><literal>header-margin</literal>, <literal>footer-margin</literal></entry><entry>0 pt: Kopf- und Fußzeile stehen in der Mitte des Rands (<xref linkend="pages-headers"/>)</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Die Ränder werden von den Kanten der Seite aus gemessen; was
+      zwischen ihnen bleibt, ist der Satzspiegel.
+      <literal>start-margin</literal>, <literal>end-margin</literal>,
+      <literal>writing-mode</literal> und
+      <literal>filling-direction</literal> werden übergangen: Eine Seite
+      wird von oben nach unten gefüllt, ihre Zeilen laufen von links nach
+      rechts.</para>
+    <para><indexterm><primary>Seitenfolge</primary><secondary>wo sie steht</secondary></indexterm><indexterm><primary>Flow-Objekt</primary><secondary>außerhalb einer Seitenfolge</secondary></indexterm><indexterm><primary>PDF</primary><secondary>ohne eine Seite</secondary></indexterm>Eine Seitenfolge steht ganz oben in dem, was das Stylesheet
+      erzeugt: als Flow-Objekt der Wurzel oder des Dokumentelements,
+      einzeln oder mehrere hintereinander. Jede Seitenfolge beginnt auf
+      einer neuen Seite. Sonst gehört nichts neben sie: Was hinter einer
+      Seitenfolge steht, kommt nicht in das PDF. Was vor der ersten steht,
+      geht ebenfalls verloren oder erscheint, wenn eine Gruppe beides
+      enthält, oben auf der ersten Seite der Seitenfolge. Gemeldet wird davon
+      nichts. Ein Stylesheet, das überhaupt keine Seitenfolge erzeugt,
+      schreibt keine Datei, und der Beendigungsstatus ist 0. Eine
+      Seitenfolge ohne Inhalt ergibt keine Seite; hat keine Seitenfolge des
+      Dokuments einen Inhalt, bricht das Programm mit der Meldung
+      <quote>Cannot save a PDF document with no pages</quote> ab (ein
+      PDF-Dokument ohne Seiten lässt sich nicht speichern).</para>
+    <para><indexterm><primary>Seitenfolge</primary><secondary>mehrere in einem Dokument</secondary></indexterm>Mehrere Seitenfolgen werden am besten innerhalb einer
+      <literal>sequence</literal> erzeugt, wie es das Beispiel in
+      <xref linkend="pages-numbers"/> tut. Stehen sie nebeneinander, ohne
+      dass etwas sie umgibt, etwa in einem
+      <literal>sosofo-append</literal> unmittelbar in der Wurzelregel,
+      dann gilt ein Merkmal, das an der ersten angegeben ist – ihre Ränder,
+      die Zählart ihrer Seitennummern –, auch noch für die zweite.</para>
+  </section>
+
+  <section xml:id="pages-headers">
+    <title>Kopf- und Fußzeilen</title>
+    <para><indexterm significance="preferred"><primary>Kopfzeile</primary></indexterm><indexterm><primary><literal>left-header</literal></primary></indexterm><indexterm><primary><literal>center-header</literal></primary></indexterm><indexterm><primary><literal>right-header</literal></primary></indexterm><indexterm significance="preferred"><primary>Fußzeile</primary></indexterm><indexterm><primary><literal>left-footer</literal></primary></indexterm><indexterm><primary><literal>center-footer</literal></primary></indexterm><indexterm><primary><literal>right-footer</literal></primary></indexterm>Eine <literal>simple-page-sequence</literal> hat über dem
+      Satzspiegel drei Teile, <literal>left-header</literal>,
+      <literal>center-header</literal> und
+      <literal>right-header</literal>, und drei darunter,
+      <literal>left-footer</literal>, <literal>center-footer</literal>
+      und <literal>right-footer</literal>. Der Wert jedes Teils ist ein
+      Sosofo.</para>
+    <para><indexterm><primary>Seite</primary><secondary>erste, Vorder- und Rückseite</secondary></indexterm><indexterm><primary><literal>if-first-page</literal></primary></indexterm><indexterm><primary><literal>if-front-page</literal></primary></indexterm>Jeder Teil wird viermal erzeugt: für die erste Seite der
+      Seitenfolge und für die übrigen, jeweils für eine Vorderseite und für
+      eine Rückseite. Worin sie sich unterscheiden sollen, wird mit zwei
+      Prozeduren der Engine gesagt, die sich ein Stylesheet über ihre
+      öffentlichen Bezeichner holt.
+      <literal>if-first-page</literal> nimmt zwei Sosofos und liefert auf
+      der ersten Seite der Seitenfolge das erste, auf jeder anderen das
+      zweite; <literal>if-front-page</literal> leistet dasselbe für
+      Vorderseite und Rückseite. Eine Vorderseite ist eine Seite mit
+      ungerader Nummer, gezählt durch das ganze Dokument.</para>
+    <programlisting language="dsssl">(define if-first-page
+  (external-procedure "UNREGISTERED::James Clark//Procedure::if-first-page"))
+(define if-front-page
+  (external-procedure "UNREGISTERED::James Clark//Procedure::if-front-page"))
+
+(element report
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    left-margin: 40pt right-margin: 40pt
+    top-margin: 50pt bottom-margin: 40pt
+    header-margin: 20pt footer-margin: 15pt
+    left-header: (if-first-page (empty-sosofo)
+                   (if-front-page (empty-sosofo) (page-number-sosofo)))
+    center-header: (if-first-page (empty-sosofo) (literal "A Report"))
+    right-header: (if-first-page (empty-sosofo)
+                    (if-front-page (page-number-sosofo) (empty-sosofo)))
+    center-footer: (if-first-page (literal "Not for sale") (empty-sosofo))
+    (process-children)))
+
+(element chapter (make display-group break-before: 'page (process-children)))
+(element title (make paragraph font-size: 14pt line-spacing: 16pt space-after: 6pt
+                 (process-children)))
+(element para (make paragraph (process-children)))</programlisting>
+    <para>Für ein Dokument mit drei kurzen Kapiteln ergibt das eine erste
+      Seite, die nur eine Fußzeile hat, und auf den übrigen Seiten die
+      Seitennummer außen:</para>
+    <screen>pages 3
+font Arial
+page 1: 300.0 x 200.0
+  text 40.0-74.2 y 63.0 Arial 14: "Tides"
+  text 40.0-195.6 y 81.9 Arial 10: "The sea rises and falls twice a day."
+  text 40.0-125.0 y 93.9 Arial 10: "The moon draws it."
+  text 124.4-175.6 y 182.9 Arial 10: "Not for sale"
+page 2: 300.0 x 200.0
+  text 40.0-97.6 y 63.0 Arial 14: "Harbours"
+  text 40.0-167.8 y 81.9 Arial 10: "A harbour is deep or it is dry."
+  text 40.0-45.6 y 29.9 Arial 10: "2"
+  text 130.3-169.7 y 29.9 Arial 10: "A Report"
+page 3: 300.0 x 200.0
+  text 40.0-75.0 y 63.0 Arial 14: "Ships"
+  text 40.0-146.1 y 81.9 Arial 10: "A ship waits for the tide."
+  text 130.3-169.7 y 29.9 Arial 10: "A Report"
+  text 254.4-260.0 y 29.9 Arial 10: "3"</screen>
+    <para><indexterm><primary>Kopfzeile</primary><secondary>Lage</secondary></indexterm><indexterm><primary><literal>header-margin</literal></primary></indexterm><indexterm><primary>Fußzeile</primary><secondary>Lage</secondary></indexterm><indexterm><primary><literal>footer-margin</literal></primary></indexterm>Ist <literal>header-margin</literal> größer als 0pt, so liegt die
+      Oberkante der Kopfzeile um diesen Betrag unter der Oberkante der
+      Seite; ist <literal>footer-margin</literal> größer als 0pt, so
+      liegt die Unterkante der Fußzeile um diesen Betrag über der
+      Unterkante der Seite. Ohne diese Angaben steht die Kopfzeile in der Mitte des oberen
+      Rands und die Fußzeile in der Mitte des unteren, jeder Teil nach
+      seiner eigenen Höhe. Eine Kopfzeile, die höher ist als ihr Rand, ragt
+      in den Satzspiegel hinein: Der Satzspiegel weicht nicht aus.</para>
+    <para><indexterm><primary>Kopfzeile</primary><secondary>Teile nebeneinander</secondary></indexterm>Jeder Teil wird über die ganze Breite des Satzspiegels gesetzt, der
+      linke von der linken Kante an, der mittlere zentriert, der rechte an
+      der rechten Kante. Die Teile wissen nichts voneinander, darum wird
+      ein langer linker Teil über den rechten gedruckt. Ein Teil darf
+      Absätze, mehrere Zeilen, eine Tabelle oder eine Linie enthalten. Ein
+      Absatz darin, dessen <literal>quadding</literal> nicht
+      <literal>'start</literal> ist, wird ausgerichtet, wie er es angibt;
+      bei <literal>'start</literal> gilt die Ausrichtung des Teils. Eine
+      Tabelle, eine Linie oder eine abgesetzte Grafik steht dort, wohin ihr
+      eigenes <literal>display-alignment</literal> sie stellt, und ohne
+      diese Angabe an der linken Kante, gleich in welchem Teil. Ein Teil
+      bezieht seine Merkmale von der Seitenfolge, nicht vom Text der Seite:
+      Eine Kopfzeile folgt weder dem aktuellen Kapitel noch dessen Titel.
+      Ein Stylesheet, das den Titel eines Kapitels in der Kopfzeile haben
+      will, erzeugt für jedes Kapitel eine Seitenfolge.</para>
+  </section>
+
+  <section xml:id="pages-numbers">
+    <title>Seitennummern</title>
+    <para><indexterm significance="preferred"><primary>Seitennummer</primary></indexterm><indexterm><primary><literal>page-number-sosofo</literal></primary></indexterm><indexterm><primary><literal>current-node-page-number-sosofo</literal></primary></indexterm>Zwei Prozeduren liefern die Nummer einer Seite als Sosofo.
+      <literal>(page-number-sosofo)</literal> ist die Nummer der Seite, auf
+      der dieses Sosofo steht. <literal>(current-node-page-number-sosofo)</literal>
+      ist die Nummer der Seite, auf der der aktuelle Knoten beginnt; danach
+      fragen ein Inhaltsverzeichnis und ein Querverweis.</para>
+    <para><indexterm><primary>Seitennummer</primary><secondary>Neubeginn bei 1</secondary></indexterm><indexterm><primary><literal>page-number-restart?</literal></primary></indexterm>Die Seiten werden von 1 an durch das ganze Dokument gezählt. Kein
+      Merkmal lässt die Zählung neu beginnen:
+      <literal>page-number-restart?</literal>, das andere Backends kennen,
+      wird übergangen, ob deklariert oder nicht.</para>
+    <para><indexterm><primary>Seitennummer</primary><secondary>Zählart</secondary></indexterm><indexterm><primary><literal>page-number-format</literal></primary></indexterm>Wie eine Nummer geschrieben wird, legt
+      <literal>page-number-format</literal> an der Seitenfolge fest, eine
+      Zeichenkette:</para>
+    <informaltable>
+      <tgroup cols="2">
+        <thead>
+          <row><entry>Zählart</entry><entry>Die Seiten 1, 2, 3, 4</entry></row>
+        </thead>
+        <tbody>
+          <row><entry><literal>"1"</literal>, wenn nichts angegeben ist</entry><entry>1, 2, 3, 4</entry></row>
+          <row><entry><literal>"i"</literal></entry><entry>i, ii, iii, iv</entry></row>
+          <row><entry><literal>"I"</literal></entry><entry>I, II, III, IV</entry></row>
+          <row><entry><literal>"a"</literal></entry><entry>a, b, c, d; auf z folgt aa</entry></row>
+          <row><entry><literal>"A"</literal></entry><entry>A, B, C, D; auf Z folgt AA</entry></row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+    <para>Jede andere Zeichenkette gilt als <literal>"1"</literal>. An
+      einem Flow-Objekt innerhalb der Seitenfolge bleibt
+      <literal>page-number-format</literal> ohne Wirkung.</para>
+    <programlisting language="dsssl">(element report
+  (make sequence
+    (make simple-page-sequence
+      page-width: 300pt page-height: 200pt page-number-format: "i"
+      center-footer: (page-number-sosofo)
+      (make paragraph (literal "A Report")))
+    (make simple-page-sequence
+      page-width: 300pt page-height: 200pt page-number-format: "1"
+      center-footer: (page-number-sosofo)
+      (with-mode contents (process-children))
+      (process-children))))
+
+(mode contents
+  (element chapter
+    (make paragraph
+      (literal (attribute-string "id") " ")
+      (current-node-page-number-sosofo))))
+
+(element chapter (make display-group break-before: 'page (process-children)))
+(element title (make paragraph (process-children)))
+(element para (make paragraph (process-children)))</programlisting>
+    <screen>pages 5
+font Arial
+page labels from page 1: i, beginning at 1
+page labels from page 2: 1, beginning at 2
+page 1: 300.0 x 200.0
+  text 72.0-111.4 y 81.9 Arial 10: "A Report"
+  text 148.9-151.1 y 167.9 Arial 10: "i"
+page 2: 300.0 x 200.0
+  text 72.0-109.8 y 81.9 Arial 10: "TIDES 3"
+  text 72.0-137.0 y 93.9 Arial 10: "HARBOURS 4"
+  text 72.0-110.3 y 105.9 Arial 10: "SHIPS 5"
+  text 147.2-152.8 y 167.9 Arial 10: "2"</screen>
+
+    <section xml:id="pages-numbers-node">
+      <title>Die Seite eines Elements</title>
+      <para><indexterm significance="preferred"><primary>Querverweis</primary></indexterm><indexterm significance="preferred"><primary>Inhaltsverzeichnis</primary></indexterm>Die Seite eines Elements ist bekannt, wenn das Element irgendwo im
+        Dokument im Anfangsmodus verarbeitet wird, also nicht innerhalb
+        eines <literal>with-mode</literal>. Ein Element, das nur in einem
+        benannten Modus verarbeitet wird, hat keinen Ort, auch dann nicht,
+        wenn der Modus keine Regel dafür hat und eine von außerhalb des
+        Modus genommen wird; seine Seitennummer ist
+        <literal>00</literal>. Auch ein Element, dessen eigene Regel eine
+        Seitenfolge erzeugt, hat keinen: Fragen Sie stattdessen nach dem
+        ersten Element in der Seitenfolge, etwa einem Titel. Eine Ausnahme
+        ist allein die erste Seitenfolge des Dokuments, wenn im Stylesheet
+        irgendein <literal>declare-initial-value</literal> oder
+        <literal>declare-characteristic</literal> steht: Dann hat das
+        Element, das sie erzeugt, seine Seite. Das Dokument wird zweimal gesetzt: Der erste
+        Durchgang ermittelt die Seiten, der zweite trägt die Nummern ein.
+        Ein drittes Mal wird es nicht gesetzt. Verschieben also die Nummern
+        selbst die Seitenumbrüche, kann eine von ihnen um eine Seite
+        danebenliegen.</para>
+      <para><indexterm><primary>Seitennummer</primary><secondary>einer späteren Seite</secondary></indexterm>Die Nummer einer Seite, die weiter hinten liegt, wird in der
+        Zählart der Seitenfolge geschrieben, die danach fragt, nicht in der
+        Zählart, die für jene Seite gilt. Ein Inhaltsverzeichnis in einer Seitenfolge mit der
+        Zählart <literal>"i"</literal> nennt darum römische Nummern für
+        Seiten, die arabische tragen:</para>
+      <screen>pages 4
+font Arial
+page labels from page 1: i, beginning at 1
+page labels from page 2: 1, beginning at 2
+page 1: 300.0 x 200.0
+  text 72.0-108.7 y 81.9 Arial 10: "TIDES ii"
+  text 72.0-138.1 y 93.9 Arial 10: "HARBOURS iii"
+  text 72.0-112.0 y 105.9 Arial 10: "SHIPS iv"
+page 2: 300.0 x 200.0
+  text 72.0-96.4 y 81.9 Arial 10: "Tides"
+  text 72.0-227.6 y 93.9 Arial 10: "The sea rises and falls twice a day."
+  text 72.0-157.0 y 105.9 Arial 10: "The moon draws it."
+  text 147.2-152.8 y 167.9 Arial 10: "2"</screen>
+      <para>(Die IDs stehen in Großbuchstaben, weil sie in einem
+        SGML-Dokument ohne eigene SGML-Deklaration so ankommen.) Die
+        römischen Nummern umgeht man wie im Beispiel davor: Das
+        Inhaltsverzeichnis steht in der Seitenfolge mit der Zählart
+        <literal>"1"</literal>. Die Nummer einer früheren Seite wird in der
+        Zählart jener Seite geschrieben.</para>
+    </section>
+
+    <section xml:id="pages-numbers-body">
+      <title>Eine Seitennummer im Text</title>
+      <para><indexterm><primary>Seitennummer</primary><secondary>im Text</secondary></indexterm><indexterm><primary><literal>page-number-sosofo</literal></primary></indexterm><literal>(page-number-sosofo)</literal> ist für Kopf- und
+        Fußzeilen gedacht, und dort stimmt die Nummer immer. Im
+        Satzspiegel ist es die Nummer der Seite, die gerade gefüllt wird,
+        wenn das Setzen des Absatzes beginnt, in dem sie steht: Geht der
+        Absatz dann auf die nächste Seite über, ist die Nummer immer noch
+        die der Seite davor.</para>
+    </section>
+
+    <section xml:id="pages-numbers-labels">
+      <title>Was ein PDF-Reader anzeigt</title>
+      <para><indexterm><primary>Seitenbezeichnung</primary></indexterm>Hat eine Seitenfolge eine andere Zählart als
+        <literal>"1"</literal>, so erhält das PDF Seitenbezeichnungen,
+        damit ein PDF-Reader die Seiten so nennt, wie sie im Druck
+        nummeriert sind: i, 2, 3 und so weiter in den Beispielen oben. Ein
+        Dokument, das durchgehend die Zählart <literal>"1"</literal> hat,
+        braucht keine und hat keine.</para>
+    </section>
+  </section>
+
+  <section xml:id="pages-breaks">
+    <title>Wo eine Seite endet</title>
+    <para><indexterm significance="preferred"><primary>Seitenumbruch</primary></indexterm>Eine Seite endet, wenn die nächste Zeile, Tabellenzeile, Linie oder
+      Grafik nicht mehr in den Satzspiegel passt oder wenn das Stylesheet
+      einen Umbruch verlangt. Was höher ist als ein ganzer Satzspiegel,
+      wird trotzdem gesetzt und ragt über dessen Unterkante hinaus.</para>
+    <para><indexterm><primary><literal>break-before</literal></primary></indexterm><indexterm><primary><literal>break-after</literal></primary></indexterm>Mit <literal>break-before: 'page</literal> an einem Absatz,
+      einer abgesetzten Gruppe, einem Kasten, einer Tabelle, einer Linie
+      oder einer Grafik beginnt für diesen Block eine neue Seite, mit
+      <literal>break-after: 'page</literal> endet die Seite nach ihm.
+      Umbrüche, die aufeinandertreffen, sind ein einziger Umbruch, und ein
+      Umbruch am Anfang einer Seite ist keiner: Keine Seite bleibt leer.
+      Bei <literal>'column</literal> geht es in der nächsten Spalte eines
+      Spaltensatzes weiter (<xref linkend="pages-columns"/>), außerhalb
+      eines Spaltensatzes auf einer neuen Seite. In einem Spaltensatz zählt
+      jeder Spaltenumbruch, auch am Anfang einer Spalte; zwei, die
+      aufeinandertreffen, lassen also eine Spalte leer, und einer hinter
+      dem letzten Block der letzten Spalte hinterlässt eine leere Seite. Ein
+      <literal>'page</literal> am Anfang einer beliebigen Spalte dagegen
+      bewirkt nichts. Andere Werte werden übergangen oder als ungültiger
+      Wert abgelehnt; zu den abgelehnten gehört <literal>#f</literal>. Wer
+      keinen Umbruch will, lässt das Merkmal weg. In einer Tabellenzelle,
+      einer Kopfzeile oder einer Fußzeile gibt es keinen solchen
+      Umbruch.</para>
+    <para><indexterm><primary>Hurenkind</primary></indexterm><indexterm><primary>Schusterjunge</primary></indexterm>Absätze werden zwischen zwei beliebigen Zeilen geteilt.
+      <literal>widow-count</literal> und
+      <literal>orphan-count</literal> werden nicht gelesen, ebenso wenig
+      <literal>keep</literal>, <literal>keep-with-previous?</literal>,
+      <literal>may-violate-keep-before?</literal> und
+      <literal>may-violate-keep-after?</literal>. Wie sich eine Tabelle über Seiten erstreckt, steht in <xref linkend="tables-breaks"/>.</para>
+
+    <section xml:id="pages-breaks-keep">
+      <title>Eine Überschrift bei ihrem Text halten</title>
+      <para><indexterm significance="preferred"><primary>Zusammenhalt</primary></indexterm><indexterm><primary>Überschrift</primary></indexterm><indexterm significance="preferred"><primary><literal>keep-with-next?</literal></primary></indexterm><literal>keep-with-next?: #t</literal> an einem Absatz hält ihn auf
+        der Seite dessen, was folgt: Passt die erste Zeile des nächsten
+        Absatzes oder die erste Tabellenzeile der nächsten Tabelle nicht
+        mehr, geht der Absatz mit ihr auf die nächste Seite. Mehrere solche
+        Absätze hintereinander gehen gemeinsam auf die nächste Seite, wenn
+        sie zusammen weniger hoch sind als der halbe Satzspiegel; sonst liegt der Seitenumbruch
+        zwischen ihnen und dem, was folgt. Auch eine Linie und eine
+        abgesetzte Grafik lassen sich so halten.</para>
+      <para><indexterm><primary><literal>keep-with-next?</literal></primary></indexterm>An einer Tabelle bewirkt das Merkmal nichts. An einer abgesetzten
+        Gruppe oder einem abgesetzten Kasten hält es nur Text, der
+        unmittelbar darin steht, nicht die Absätze: Für sie gilt nur, was
+        sie selbst angeben. Das Merkmal gehört an den Absatz der
+        Überschrift, nicht an die Gruppe darum herum:</para>
+      <programlisting language="dsssl">(define (page content)
+  (make simple-page-sequence
+    page-width: 300pt page-height: 140pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    content))
+(define (line text) (make paragraph (literal text)))
+(define (heading text) (make paragraph keep-with-next?: #t (literal text)))
+
+(root
+  (page
+    (make sequence
+      (line "first") (line "second") (line "third") (line "fourth")
+      (heading "A heading")
+      (line "its text")
+      (make display-group keep-with-next?: #t
+        break-before: 'page
+        (line "first") (line "second") (line "third") (line "fourth")
+        (line "a line in a group"))
+      (line "the next block"))))</programlisting>
+      <para>Die Überschrift verlässt die erste Seite, obwohl sie selbst
+        dort noch Platz hätte. Die letzte Zeile der Gruppe bleibt auf ihrer
+        Seite, und mit dem Block dahinter beginnt die nächste:</para>
+      <screen>pages 4
+font Arial
+page 1: 300.0 x 140.0
+  text 40.0-56.1 y 49.9 Arial 10: "first"
+  text 40.0-72.2 y 61.9 Arial 10: "second"
+  text 40.0-59.4 y 73.9 Arial 10: "third"
+  text 40.0-65.5 y 85.9 Arial 10: "fourth"
+page 2: 300.0 x 140.0
+  text 40.0-85.0 y 49.9 Arial 10: "A heading"
+  text 40.0-68.9 y 61.9 Arial 10: "its text"
+page 3: 300.0 x 140.0
+  text 40.0-56.1 y 49.9 Arial 10: "first"
+  text 40.0-72.2 y 61.9 Arial 10: "second"
+  text 40.0-59.4 y 73.9 Arial 10: "third"
+  text 40.0-65.5 y 85.9 Arial 10: "fourth"
+  text 40.0-111.2 y 97.9 Arial 10: "a line in a group"
+page 4: 300.0 x 140.0
+  text 40.0-101.7 y 49.9 Arial 10: "the next block"</screen>
+    </section>
+
+    <section xml:id="pages-breaks-space">
+      <title>Abstand zwischen Blöcken</title>
+      <para><indexterm significance="preferred"><primary>Abstand davor und danach</primary></indexterm><indexterm><primary><literal>space-before</literal></primary></indexterm><indexterm><primary><literal>space-after</literal></primary></indexterm><indexterm><primary><literal>display-space</literal></primary></indexterm>Der Wert von <literal>space-before</literal> und
+        <literal>space-after</literal> ist eine Länge oder ein
+        <literal>display-space</literal>. Trifft der Abstand nach einem
+        Block auf den Abstand vor dem nächsten oder der einer Gruppe auf
+        den des ersten Blocks darin, so gilt der größere; sie werden nicht
+        addiert. Von einem <literal>display-space</literal> werden der
+        Sollwert und <literal>conditional?</literal> gelesen, nicht aber
+        die kürzeste und die längste Länge und die Priorität. Ein negativer
+        Abstand ist keiner.</para>
+      <para><indexterm><primary>Abstand davor und danach</primary><secondary>am Anfang einer Seite</secondary></indexterm><indexterm><primary><literal>conditional?</literal></primary></indexterm>Am Anfang einer Seite, einer Spalte und einer Tabellenzelle entfällt
+        der Abstand. Damit er dort erhalten bleibt, wird er mit
+        <literal>conditional?: #f</literal> erzeugt:</para>
+      <programlisting language="dsssl">(root
+  (page
+    (make sequence
+      (make paragraph space-before: 10pt space-after: 12pt
+        (literal "dropped at the top: 10pt before"))
+      (make paragraph space-before: 8pt
+        (literal "12pt after and 8pt before are 12pt"))
+      (make paragraph break-before: 'page
+        space-before: (display-space 10pt conditional?: #f)
+        (literal "10pt that stay at the top")))))</programlisting>
+      <screen>pages 2
+font Arial
+page 1: 300.0 x 160.0
+  text 40.0-177.3 y 49.9 Arial 10: "dropped at the top: 10pt before"
+  text 40.0-189.0 y 73.9 Arial 10: "12pt after and 8pt before are 12pt"
+page 2: 300.0 x 160.0
+  text 40.0-144.5 y 59.9 Arial 10: "10pt that stay at the top"</screen>
+      <para>Ohne Abstand liegt die Grundlinie der ersten Zeile bei 49,9:
+        Die erste Zeile der ersten Seite steht dort, die der zweiten Seite
+        10 Punkt tiefer.</para>
+    </section>
+  </section>
+
+  <section xml:id="pages-models">
+    <title>Eine Seitenfolge mit Seitenmodellen</title>
+    <para><indexterm significance="preferred"><primary>Seitenmodell</primary></indexterm><indexterm><primary><literal>page-sequence</literal></primary></indexterm><indexterm><primary><literal>define-page-model</literal></primary></indexterm><indexterm><primary>Seitenfolge</primary><secondary>mit Seitenmodellen</secondary></indexterm>Eine <literal>page-sequence</literal> hat keine Ränder. Ihre Seiten
+      werden nach Seitenmodellen aufgebaut, die das Stylesheet mit
+      <literal>define-page-model</literal> definiert. Das braucht ein
+      Dokument, dessen erste Seite einen anderen Satzspiegel hat als die
+      übrigen oder dessen linke Seiten anders aussehen als die
+      rechten.</para>
+    <programlisting language="dsssl">(define-page-model opening
+  (width 300pt) (height 200pt)
+  (region (x-origin 40pt) (y-origin 40pt) (width 220pt) (height 90pt)))
+
+(define-page-model left
+  (width 300pt) (height 200pt)
+  (region (x-origin 60pt) (y-origin 40pt) (width 200pt) (height 130pt)
+    (header (height 30pt)
+      (generate (make paragraph (page-number-sosofo))))))
+
+(define-page-model right
+  (width 300pt) (height 200pt)
+  (region (x-origin 40pt) (y-origin 40pt) (width 200pt) (height 130pt)
+    (header (height 30pt)
+      (generate (make paragraph quadding: 'end (page-number-sosofo))))
+    (footer
+      (generate (make paragraph space-before: (display-space 6pt conditional?: #f)
+                  (literal "A Report"))))))
+
+(element report
+  (make page-sequence
+    initial-page-models: (list opening)
+    repeat-page-models: (list left right)
+    (process-children)))
+
+(element chapter (make display-group break-before: 'page (process-children)))
+(element title (make paragraph (process-children)))
+(element para (make paragraph (process-children)))</programlisting>
+    <screen>pages 3
+font Arial
+page 1: 300.0 x 200.0
+  text 40.0-64.4 y 79.9 Arial 10: "Tides"
+  text 40.0-195.6 y 91.9 Arial 10: "The sea rises and falls twice a day."
+  text 40.0-125.0 y 103.9 Arial 10: "The moon draws it."
+page 2: 300.0 x 200.0
+  text 60.0-101.1 y 69.9 Arial 10: "Harbours"
+  text 60.0-187.8 y 81.9 Arial 10: "A harbour is deep or it is dry."
+  text 60.0-65.6 y 39.9 Arial 10: "2"
+page 3: 300.0 x 200.0
+  text 40.0-65.0 y 69.9 Arial 10: "Ships"
+  text 40.0-146.1 y 81.9 Arial 10: "A ship waits for the tide."
+  text 234.4-240.0 y 39.9 Arial 10: "3"
+  text 40.0-79.4 y 157.9 Arial 10: "A Report"</screen>
+    <para><indexterm><primary>Seitenmodell</primary><secondary>Anfangs- und Wiederholungsmodelle</secondary></indexterm><indexterm><primary><literal>initial-page-models</literal></primary></indexterm><indexterm><primary><literal>repeat-page-models</literal></primary></indexterm>Die erste Seite nimmt das erste Modell aus
+      <literal>initial-page-models</literal>, die zweite Seite das zweite
+      und so weiter. Die Seiten danach durchlaufen reihum
+      <literal>repeat-page-models</literal>, vom ersten Modell dieser Liste
+      an. Beide sind Listen von Modellen. Die Wiederholungsmodelle wissen
+      nichts von links und rechts: Dass <literal>left</literal> hier die
+      geraden Seiten bekommt, liegt an der einen Anfangsseite davor. Die
+      Größe, die Ränder und die Teile der Kopf- und Fußzeile, die eine
+      <literal>simple-page-sequence</literal> hat, wirken an einer
+      <literal>page-sequence</literal> nicht; <literal>page-number-format</literal>
+      wirkt. Ein Dokument darf Seitenfolgen beider Klassen haben.</para>
+    <para>Ein Modell kann das Dokument nicht lesen: Wo es definiert wird,
+      gibt es keinen aktuellen Knoten, und auch <literal>generate</literal>
+      hat keinen. Kommen die Maße mit dem Dokument, schreibt das Programm
+      oder Skript, das <command>dazzle</command> aufruft, die Modelle in ein
+      kleines Stylesheet über dem eigentlichen
+      (<xref linkend="library-builtins"/>).</para>
+    <para>Ein Seitenmodell hat diese Klauseln:</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>width</literal>, <literal>height</literal></term>
+        <listitem>
+          <para>die Größe der Seite. Beide sind erforderlich.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>region</literal></term>
+        <listitem>
+          <para><indexterm><primary>Region</primary></indexterm>der Satzspiegel: genau eine Region, mit
+            <literal>x-origin</literal>, <literal>y-origin</literal>,
+            <literal>width</literal> und <literal>height</literal>, die alle
+            vier erforderlich sind. Der Nullpunkt ist die linke untere Ecke
+            der Region, gemessen von der linken unteren Ecke der Seite;
+            <literal>y-origin</literal> ist also der untere Rand.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>header</literal>, <literal>footer</literal></term>
+        <listitem>
+          <para><indexterm><primary>Kopfzeile</primary><secondary>eines Seitenmodells</secondary></indexterm><indexterm><primary>Fußzeile</primary><secondary>eines Seitenmodells</secondary></indexterm>innerhalb der Region, je höchstens einmal.
+            <literal>generate</literal> ist erforderlich: ein Sosofo, das
+            auf jeder Seite des Modells über die Breite der Region gesetzt
+            wird, die Kopfzeile von der Oberkante der Region an, die
+            Fußzeile an deren Unterkante. <literal>height</literal> sagt,
+            wie viel von der Region der Teil dem Text wegnimmt; ohne diese
+            Angabe ist es die Höhe dessen, was erzeugt wird.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>filling-direction</literal></term>
+        <listitem>
+          <para>der Seite, der Region, der Kopfzeile oder der Fußzeile: nur
+            <literal>'top-to-bottom</literal>.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>flow</literal></term>
+        <listitem>
+          <para>der Region: nur <literal>(flow #f)</literal>, was auch ohne
+            die Klausel gilt.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <para>Für eine Kopfzeile, die sich von Seite zu Seite unterscheidet,
+      braucht man verschiedene Modelle. <literal>if-first-page</literal>
+      und <literal>if-front-page</literal> kennen die Seite nur in den
+      Teilen der Kopf- und Fußzeile einer
+      <literal>simple-page-sequence</literal>. In einem Seitenmodell
+      liefern sie, wie im Satzspiegel, keines ihrer beiden Sosofos oder,
+      sobald das Dokument eine <literal>simple-page-sequence</literal>
+      hatte, auf jeder Seite das erste.</para>
+    <para><indexterm><primary>Seitenmodell</primary><secondary>fehlt für eine Seite</secondary></indexterm>Für jede Seite muss es ein Modell geben. Gibt es ein einziges
+      Anfangsmodell, keine Wiederholungsmodelle und eine zweite Seite, so
+      bricht das Programm ab:</para>
+    <screen>Unhandled exception. Dazzle.Pdf.DssslProcessingException: page 2 of a
+    page-sequence has no page model: initial-page-models has 1 and
+    repeat-page-models none</screen>
+    <para><indexterm><primary>Ausnahme</primary></indexterm><indexterm><primary>PDF</primary><secondary>leeres, nach einem Fehler</secondary></indexterm>Es folgt eine Aufrufliste, der Beendigungsstatus ist nicht 0, und
+      die Ausgabedatei bleibt leer zurück.</para>
+  </section>
+
+  <section xml:id="pages-columns">
+    <title>Spalten</title>
+    <para><indexterm><primary>Spalte</primary><see>Spaltensatz</see></indexterm><indexterm><primary><literal>column-set-sequence</literal></primary></indexterm><indexterm significance="preferred"><primary>Spaltensatz</primary></indexterm>Eine <literal>column-set-sequence</literal> setzt ihren Inhalt in
+      Spalten. Sie steht im Satzspiegel einer Seitenfolge der einen oder
+      der anderen Klasse zwischen den übrigen Blöcken, und ihre Spalten
+      beschreibt ein Spaltensatzmodell:</para>
+    <programlisting language="dsssl">(define-column-set-model two
+  (column-subset
+    (column (x-origin 0pt) (width 100pt))
+    (column (x-origin 120pt) (width 100pt))
+    (balance? #t)))
+
+(define (line text) (make paragraph (literal text)))
+
+(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 140pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    (line "above the set")
+    (make column-set-sequence column-set-model: two
+      space-before: 6pt space-after: 6pt
+      (line "one") (line "two") (line "three") (line "four")
+      (line "five") (line "six") (line "seven") (line "eight")
+      (line "nine") (line "ten") (line "eleven"))
+    (line "below the set")))</programlisting>
+    <screen>pages 2
+font Arial
+page 1: 300.0 x 140.0
+  text 40.0-100.0 y 49.9 Arial 10: "above the set"
+  text 40.0-56.7 y 67.9 Arial 10: "one"
+  text 40.0-55.5 y 79.9 Arial 10: "two"
+  text 40.0-62.8 y 91.9 Arial 10: "three"
+  text 160.0-177.2 y 67.9 Arial 10: "four"
+  text 160.0-175.6 y 79.9 Arial 10: "five"
+  text 160.0-172.2 y 91.9 Arial 10: "six"
+page 2: 300.0 x 140.0
+  text 40.0-66.7 y 49.9 Arial 10: "seven"
+  text 40.0-61.7 y 61.9 Arial 10: "eight"
+  text 40.0-58.9 y 73.9 Arial 10: "nine"
+  text 160.0-173.9 y 49.9 Arial 10: "ten"
+  text 160.0-189.5 y 61.9 Arial 10: "eleven"
+  text 40.0-98.9 y 91.9 Arial 10: "below the set"</screen>
+    <para>Der Spaltensatz beginnt unter dem Block davor. Sein Inhalt füllt
+      die erste Spalte bis zum Ende des Satzspiegels, dann die nächste, die
+      auf derselben Höhe beginnt wie die erste; nach der letzten Spalte
+      geht es in der ersten Spalte der nächsten Seite weiter. Der
+      Spaltensatz endet unter seiner längsten Spalte, und was ihm folgt,
+      hat wieder die ganze Breite. Einzüge werden von den Kanten der Spalte
+      aus gezählt.</para>
+    <para><indexterm><primary>Spaltensatz</primary><secondary>Modell</secondary></indexterm><indexterm><primary><literal>define-column-set-model</literal></primary></indexterm><indexterm><primary><literal>column-subset</literal></primary></indexterm>Ein Spaltensatzmodell hat eine einzige Spaltengruppe,
+      <literal>column-subset</literal>, und diese hat eine oder mehrere
+      Klauseln <literal>column</literal>, jede mit
+      <literal>x-origin</literal>, gemessen von der linken Kante des
+      Satzspiegels, und mit <literal>width</literal>. Die Spalten werden
+      in der Reihenfolge gefüllt, in der sie geschrieben sind.</para>
+    <para><indexterm><primary>Spaltensatz</primary><secondary>ausgeglichener</secondary></indexterm><indexterm><primary><literal>balance?</literal></primary></indexterm>Mit <literal>(balance? #t)</literal> in der Spaltengruppe werden
+      die Spalten auf der letzten Seite des Spaltensatzes ungefähr gleich
+      lang, die ersten eher länger als die übrigen; die Seiten davor werden
+      bis zum Ende gefüllt. Ein Spaltenumbruch auf dieser letzten Seite
+      (<literal>break-before: 'column</literal>) schaltet den
+      Spaltenausgleich aus: Der Umbruch entscheidet.</para>
+    <para>Das Modell darf außerdem <literal>width</literal> haben, das
+      angenommen, aber nicht verwendet wird,
+      <literal>(filling-direction 'top-to-bottom)</literal> und
+      <literal>(fill-out #f)</literal>; seine Spaltengruppe darf
+      <literal>(length-deviation 0pt)</literal> und
+      <literal>(flow ((#f body-text)))</literal> haben. Diese Klauseln
+      sagen, was ohnehin geschieht.</para>
+    <para><indexterm><primary>Spaltensatz</primary><secondary>wo er nicht stehen darf</secondary></indexterm><indexterm><primary><literal>span</literal></primary></indexterm>Ein Spaltensatz darf nicht in einem anderen stehen, nicht in einer
+      Tabellenzelle, einer Kopfzeile oder einer Fußzeile: Das Programm
+      bricht ab wie bei einem fehlenden Seitenmodell. Nichts erstreckt sich
+      über mehrere Spalten. Zwei Fehler werden nur einem Programm gemeldet,
+      das die Bibliothek verwendet (<xref linkend="library-errors"/>); der Befehl
+      setzt ohne Meldung etwas anderes: bei einer
+      <literal>column-set-sequence</literal> ohne
+      <literal>column-set-model</literal> eine einzige Spalte, so breit wie
+      der Satzspiegel, und bei einem Absatz in einem Spaltensatz, dessen
+      <literal>span</literal> nicht 1 ist, den Absatz in seiner einen
+      Spalte.</para>
+  </section>
+
+  <section xml:id="pages-outside">
+    <title>Was die Modelle nicht haben</title>
+    <para><indexterm><primary>Seitenmodell</primary><secondary>was abgelehnt wird</secondary></indexterm>Das meiste, was das Programm nicht kann, übergeht es ohne Meldung.
+      Das Seitenmodell ist die Ausnahme: Eine Klausel oder ein Wert, den das
+      Programm nicht hat, wird mit einer Meldung abgelehnt, denn eine Seite,
+      die nach einer anderen Geometrie gesetzt ist, als das Stylesheet
+      verlangt, ist falsch. Abgelehnt werden:</para>
+    <itemizedlist>
+      <listitem>
+        <para>in einem Seitenmodell eine zweite Region,
+          <literal>decorate</literal>, <literal>width</literal> oder
+          <literal>contents-alignment</literal> an einer Kopf- oder
+          Fußzeile;</para>
+      </listitem>
+      <listitem>
+        <para>in einem Spaltensatzmodell eine zweite Spaltengruppe,
+          <literal>tie</literal>, <literal>height</literal>,
+          <literal>(fill-out #t)</literal>, <literal>justify?</literal>
+          und dessen Grenzwerte, eine <literal>length-deviation</literal>
+          ungleich 0pt, Zonen für Gleitobjekte und Fußnoten, Kopf- und
+          Fußzeilen von Spalten;</para>
+      </listitem>
+      <listitem>
+        <para>jeder andere Wert als der Anfangswert bei
+          <literal>force-first-page</literal>,
+          <literal>force-last-page</literal>,
+          <literal>first-page-type</literal>,
+          <literal>blank-back-page-model</literal>,
+          <literal>blank-front-page-model</literal>,
+          <literal>justify-spread?</literal>,
+          <literal>binding-edge</literal> und
+          <literal>column-set-model-map</literal>, und jeder Wert von
+          <literal>page-category</literal>;</para>
+      </listitem>
+      <listitem>
+        <para>an einer <literal>column-set-sequence</literal>
+          <literal>keep</literal>,
+          <literal>position-preference</literal>,
+          <literal>may-violate-keep-before?</literal>,
+          <literal>may-violate-keep-after?</literal> und andere Umbrüche
+          als <literal>'page</literal> und
+          <literal>'column</literal>.</para>
+      </listitem>
+    </itemizedlist>
+    <para>Ein Stylesheet mit mehreren davon, von seiner fünften Zeile
+      an:</para>
+    <programlisting language="dsssl">(define-page-model decorated
+  (width 300pt) (height 200pt)
+  (region (x-origin 40pt) (y-origin 40pt) (width 220pt) (height 120pt)
+    (decorate #t)))
+
+(define-page-model unused
+  (width 300pt)
+  (region (x-origin 40pt) (y-origin 40pt) (width 220pt) (height 120pt)))
+
+(define-column-set-model justified
+  (column-subset
+    (column (x-origin 0pt) (width 100pt))
+    (justify? #t)))
+
+(define-column-set-model filled
+  (column-subset (column (x-origin 0pt) (width 100pt)))
+  (fill-out #t))
+
+(define-column-set-model placeless
+  (column-subset (column (width 100pt))))
+
+(define (columns model)
+  (make column-set-sequence column-set-model: model (literal "text")))
+
+(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    (columns justified)
+    (columns filled)
+    (columns placeless)
+    (make column-set-sequence keep: 'page (literal "text"))))</programlisting>
+    <screen>dazzle:pages-outside.dsl:9:13:E: notSupportedInPageModel: decorate in region
+dazzle:pages-outside.dsl:18:13:E: notSupportedInPageModel: justify? in
+    column-subset
+dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: keep on a
+    column-set-sequence
+dazzle:pages-outside.dsl:36:61:E: notSupportedInPageModel: fill-out #t
+dazzle:pages-outside.dsl:36:61:E: invalidPageModel: missing: x-origin of
+    column
+dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic
+    column-set-model
+dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic
+    column-set-model
+dazzle:pages-outside.dsl:36:61:E: Invalid value for characteristic
+    column-set-model
+[exit 0]</screen>
+    <para><indexterm><primary>Meldung</primary><secondary>zum Seitenmodell</secondary></indexterm><indexterm><primary>notSupportedInPageModel (Meldung)</primary></indexterm><indexterm><primary>invalidPageModel (Meldung)</primary></indexterm><quote>notSupportedInPageModel</quote> steht für etwas, das die Norm
+      hat und das Programm nicht, <quote>invalidPageModel</quote> für etwas,
+      das in keinem Modell fehlen darf. Die Zeile, die eine Meldung nennt,
+      ist um eins zu hoch: <literal>decorate</literal> steht in der achten.
+      Eine Klausel, die das Programm nicht kennt, wird an ihrer eigenen
+      Stelle gemeldet, ob das Modell verwendet wird oder nicht. Was sich
+      erst zeigt, wenn ein Modell erzeugt wird, wird bei dessen Verwendung
+      gemeldet. Als Stelle ist dann nicht das Modell angegeben, sondern das Ende des Stylesheet-Texts, für alle solchen Meldungen
+      dasselbe: hier das Ende der Wurzelregel. Dem Modell
+      <literal>unused</literal> fehlt die Höhe, und davon wird nichts
+      gemeldet.</para>
+    <para><indexterm><primary>Invalid value for characteristic (Meldung)</primary></indexterm>Ein Modell, das abgelehnt wurde, gibt es nicht; das besagt die
+      Meldung <quote>Invalid value for characteristic</quote> (ungültiger
+      Wert für ein Merkmal). Bei einem Spaltensatzmodell läuft der Befehl
+      danach weiter und setzt eine einzige Spalte, mit dem
+      Beendigungsstatus 0. Bei einem Seitenmodell gibt es keine Seiten, und
+      das Programm bricht ab wie in <xref linkend="pages-models"/>. Die
+      Bibliothek bricht in jedem dieser Fälle ab.</para>
+  </section>
+
+  <section xml:id="pages-groups">
+    <title>Abgesetzte Gruppe, Kasten, Scroll-Objekt und Sequenz</title>
+    <para>Vier Flow-Objekt-Klassen halten andere zusammen.</para>
+    <variablelist>
+      <varlistentry>
+        <term><literal>display-group</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>display-group</literal></primary></indexterm>enthält Blöcke. Ihr Abstand davor und danach und ihre Umbrüche
+            sind die der Gruppe als Ganzes, und die Merkmale, die an ihr
+            angegeben sind, werden an ihren Inhalt vererbt. Text, der
+            unmittelbar in ihr steht, bildet eigene Zeilen, ohne einen Absatz.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>box</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>box</literal></primary></indexterm>zeichnet nichts: keine Rahmenlinie und keinen eigenen
+            Hintergrund. <literal>box-type</literal> und die übrigen
+            Merkmale von Kästen werden übergangen. Ein Kasten ist
+            abgesetzt, wenn er nicht <literal>display?: #f</literal>
+            angibt, und ein abgesetzter Kasten wird wie eine abgesetzte
+            Gruppe gesetzt; einer mit <literal>display?: #f</literal> wird
+            wie eine Sequenz gesetzt, in der Zeile. Für eine Rahmenlinie
+            erzeugt man eine Tabelle mit einer einzigen Zelle (<xref linkend="tables-borders"/>).</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>scroll</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>scroll</literal></primary></indexterm>ist für eine Ausgabe ohne Seiten gedacht. In einer Seitenfolge
+            enthält es Blöcke wie eine abgesetzte Gruppe; ohne eine
+            Seitenfolge um seinen Inhalt wird nichts geschrieben.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><literal>sequence</literal></term>
+        <listitem>
+          <para><indexterm><primary><literal>sequence</literal></primary></indexterm>enthält Beliebiges, Blöcke oder Text, fügt nichts hinzu und gibt
+            nur Merkmale nach unten weiter. Sie bricht keine Zeile
+            um.</para>
+        </listitem>
+      </varlistentry>
+    </variablelist>
+    <programlisting language="dsssl">(define yellow
+  (color (color-space "ISO/IEC 10179:1996//Color-Space Family::Device RGB")
+         1 1 0.6))
+(define (line text) (make paragraph (literal text)))
+
+(root
+  (make simple-page-sequence
+    page-width: 300pt page-height: 200pt
+    left-margin: 40pt right-margin: 40pt top-margin: 40pt bottom-margin: 40pt
+    (make box box-type: 'both background-color: yellow
+      start-indent: 10pt space-after: 6pt
+      (line "in a box")
+      (make paragraph space-before: 4pt (literal "4pt below it")))
+    (make paragraph
+      (literal "text, ")
+      (make box display?: #f (literal "a box in it"))
+      (literal ", and text"))
+    (make display-group
+      (literal "text without a paragraph")
+      (line "a paragraph")
+      (literal "text again"))))</programlisting>
+    <screen>pages 1
+font Arial
+page 1: 300.0 x 200.0
+  rect 50.0 40.0 210.0 x 12.0 #ffff99
+  text 50.0-85.0 y 49.9 Arial 10: "in a box"
+  rect 50.0 56.0 210.0 x 12.0 #ffff99
+  text 50.0-100.6 y 65.9 Arial 10: "4pt below it"
+  text 40.0-145.6 y 83.9 Arial 10: "text, a box in it, and text"
+  text 40.0-147.3 y 95.9 Arial 10: "text without a paragraph"
+  text 40.0-93.9 y 107.9 Arial 10: "a paragraph"
+  text 40.0-83.4 y 119.9 Arial 10: "text again"</screen>
+    <para><indexterm><primary>Hintergrund</primary><secondary>einer Gruppe</secondary></indexterm>Das Gelb in diesem Beispiel ist nicht das des Kastens:
+      <literal>background-color</literal> wird von den Absätzen darin
+      geerbt, und jede Zeile eines Absatzes wird eingefärbt, von ihrem
+      Einzug am Anfang bis zu ihrem Einzug am Ende. Die 4 Punkt zwischen
+      den beiden Absätzen bleiben weiß.</para>
+  </section>
+</chapter>
